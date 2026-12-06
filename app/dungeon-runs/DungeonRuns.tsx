@@ -74,6 +74,13 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
   const [sample, setSample] = useState(false);
   const [classFilter, setClassFilter] = useState<string[]>([]);
   const [builder, setBuilder] = useState(false);
+  const [rankings, setRankings] = useState(false);
+  const [rankDungeon, setRankDungeon] = useState("all");
+  const [rankClass, setRankClass] = useState("");
+  const [rankDE, setRankDE] = useState(false);
+  const [rankRuns, setRankRuns] = useState<Run[]>([]);
+  const [rankStatus, setRankStatus] = useState("");
+  const [rankPage, setRankPage] = useState(1);
   const [submissionPicks, setSubmissionPicks] = useState<string[]>([]);
   const [submissionClass, setSubmissionClass] = useState("");
   const [perBoss, setPerBoss] = useState(false);
@@ -88,31 +95,56 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
   const dialog = useRef<HTMLDialogElement>(null);
   const [clear, setClear] = useState("");
   const [reset, setReset] = useState("");
-  const [prices, setPrices] = useState<Record<string, string[]>>({ small: ["0", "88", "94"], large: ["2", "28", "97"] });
+  const [auctionPrices, setAuctionPrices] = useState<Record<string, string[]>>({});
+  const [overrides, setOverrides] = useState<Record<string, Record<string, string[]>>>({});
   const [market, setMarket] = useState(["us", "normal", "alliance"]);
+  const [savedMarket, setSavedMarket] = useState("");
   const [marketStatus, setMarketStatus] = useState("");
   const [loadingPrices, setLoadingPrices] = useState(false);
-  async function loadMarketPrices() {
+  const [region, ruleset, faction] = market;
+  const marketKey = `forever.${ruleset}.${faction}.${region}`;
+  const prices = { ...auctionPrices, ...overrides[marketKey] };
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("wowforever-gold-market") ?? "null");
+      if (Array.isArray(stored?.market) && marketGroups.every(([, options], index) =>
+        options.some(([value]) => value === stored.market[index]))) {
+        const [region, ruleset, faction] = stored.market;
+        setMarket([region, ruleset, faction]);
+        setSavedMarket(`forever.${ruleset}.${faction}.${region}`);
+      }
+      if (stored?.overrides && typeof stored.overrides === "object") setOverrides(stored.overrides);
+    } catch { /* Storage is optional. */ }
+  }, []);
+  function rememberMarket(nextOverrides = overrides) {
+    setSavedMarket(marketKey);
+    try { localStorage.setItem("wowforever-gold-market", JSON.stringify({ market, overrides: nextOverrides })); }
+    catch { /* Storage is optional. */ }
+  }
+  const loadMarketPrices = useCallback(async () => {
     setLoadingPrices(true);
     setMarketStatus("");
     try {
-      const [region, ruleset, faction] = market;
-      const response = await fetch(`/api/dungeon-runs/shard-prices?market=forever.${ruleset}.${faction}.${region}`);
+      const response = await fetch(`/api/dungeon-runs/shard-prices?market=${marketKey}`);
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
       const entries = Object.entries(result.prices) as [string, number][];
       if (!entries.length) {
-        setMarketStatus("No shard listings were found for this market. Your prices are unchanged.");
+        setAuctionPrices({});
+        setMarketStatus("No shard listings were found for this market.");
         return;
       }
-      setPrices(Object.fromEntries(entries.map(([key, value]) => [key, coinParts(value).map(String)])));
-      setMarketStatus(`Lowest listed prices loaded for ${entries.length} shard types. Market scanned ${new Date(result.observedAt).toLocaleString()}. Missing prices are blank.`);
+      setAuctionPrices(Object.fromEntries(entries.map(([key, value]) => [key, coinParts(value).map(String)])));
+      setMarketStatus(`Market scanned ${new Date(result.observedAt).toLocaleString()}. Manual prices take priority.`);
     } catch (error) {
       setMarketStatus(error instanceof Error ? error.message : "Could not load auction prices.");
     } finally {
       setLoadingPrices(false);
     }
-  }
+  }, [marketKey]);
+  useEffect(() => {
+    if (savedMarket === marketKey && (builder || (rankings && rankDE))) void loadMarketPrices();
+  }, [builder, rankings, rankDE, marketKey, savedMarket, loadMarketPrices]);
   const copperPrice = (key: string) => {
     const parts = prices[key] ?? [];
     if (!parts.some(Boolean) || parts.some((part, index) => part && (!/^\d+$/.test(part) || Number(part) > (index ? 99 : 999999)))) return null;
@@ -133,9 +165,17 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
             value={prices[key]?.[index] ?? ""} onChange={(event) => {
               const parts = [...(prices[key] ?? ["", "", ""])];
               parts[index] = event.target.value;
-              setPrices({ ...prices, [key]: parts });
+              const nextOverrides = { ...overrides, [marketKey]: { ...overrides[marketKey], [key]: parts } };
+              setOverrides(nextOverrides);
+              rememberMarket(nextOverrides);
             }} />
         </label>)}
+        {overrides[marketKey]?.[key] && <button type="button" onClick={() => {
+          const marketOverrides = { ...overrides[marketKey] };
+          delete marketOverrides[key];
+          const nextOverrides = { ...overrides, [marketKey]: marketOverrides };
+          setOverrides(nextOverrides); rememberMarket(nextOverrides);
+        }}>Use market price</button>}
       </fieldset>
     ))}</div>;
   }
@@ -153,6 +193,30 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
         max + values.slice(-count).reduce((a, b) => a + b, 0)];
     }, [0, 0, 0]);
   }
+  useEffect(() => {
+    if (!rankings) return;
+    const controller = new AbortController();
+    setRankStatus("Loading published runs...");
+    setRankRuns([]);
+    async function loadRankings() {
+      const all: Run[] = [];
+      let cursor: string | null = null;
+      do {
+        const query = new URLSearchParams();
+        if (cursor) query.set("before", cursor);
+        const response = await fetch("/api/dungeon-runs?" + query, { signal: controller.signal });
+        const data = await response.json();
+        if (!response.ok) throw new Error();
+        all.push(...data.runs);
+        cursor = data.next;
+      } while (cursor && !controller.signal.aborted);
+      if (!controller.signal.aborted) { setRankRuns(all); setRankStatus(""); }
+    }
+    void loadRankings().catch(() => {
+      if (!controller.signal.aborted) setRankStatus("Could not load rankings. Reopen rankings to retry.");
+    });
+    return () => controller.abort();
+  }, [rankings]);
   const sourceRuns = sample && !review ? previewRuns : runs;
   const classes = [...new Set([
     ...Object.keys(classColors),
@@ -186,6 +250,38 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
       : 0
     : readTime(clear);
   const pace = (seconds: number) => seconds > 0 ? Math.min(5, 3600 / (seconds + readTime(reset.trim() || "0"))) : 0;
+  const validReset = Number.isSafeInteger(readTime(reset.trim() || "0"));
+  const rankCandidates = rankRuns.filter((run) =>
+    (rankDungeon === "all" || run.dungeon === rankDungeon) && (!rankClass || run.class_name === rankClass));
+  const ranked = rankings && validReset ? rankCandidates.flatMap((run) => {
+    const model = dungeons[run.dungeon];
+    const bosses = model?.bosses.filter((boss) => run.bosses.includes(boss.name)) ?? [];
+    if (!bosses.length || bosses.length !== run.bosses.length || !bosses.every((boss) => boss.loot.length)) return [];
+    if (rankDE && (savedMarket !== marketKey || loadingPrices || bosses.some((boss) =>
+      boss.disenchantUnverified || boss.loot.some(([, , kind]) => {
+        const material = kind === undefined ? model.material : kind;
+        return typeof material === "string" && copperPrice(material) === null;
+      })))) return [];
+    return [{ run, gold: estimate(rankDE, bosses, model.material)[1] * pace(duration(run)) }];
+  }).sort((a, b) => b.gold - a.gold || duration(a.run) - duration(b.run)) : [];
+
+  function marketFields() {
+    return <div className={styles.form}>
+      {marketGroups.map(([label, options], index) => <label key={label}>{label}
+        <select value={market[index]} disabled={loadingPrices} onChange={(event) => {
+          setMarket(market.map((value, position) => position === index ? event.target.value : value));
+          setAuctionPrices({});
+          setMarketStatus("");
+        }}>
+          {options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+        </select>
+      </label>)}
+      <button type="button" disabled={loadingPrices} onClick={() => {
+        if (savedMarket === marketKey) void loadMarketPrices();
+        else rememberMarket();
+      }}>{loadingPrices ? "Loading prices..." : "Load auction prices"}</button>
+    </div>;
+  }
   const modalRuns = lineup.filter((run) => !runClass || run.class_name === runClass)
     .sort((a, b) => creator && !review && !fastestFirst
       ? (Date.parse(b.submitted_at ?? "") || 0) - (Date.parse(a.submitted_at ?? "") || 0)
@@ -280,22 +376,23 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
       {admin && !creator && <nav className={styles.adminToolbar} aria-label="Dungeon Runs administration">
         <button type="button" aria-pressed={!review && !showReports} disabled={loading || busy} onClick={() => {
           if (review) { setRuns([]); setNext(null); setLoading(true); }
-          setShowReports(false); setBuilder(false); setReview(false);
+          setShowReports(false); setBuilder(false); setRankings(false); setReview(false);
         }}>Browse published runs</button>
         <button type="button" aria-pressed={review && !showReports} disabled={loading || busy} onClick={() => {
           if (!review) { setRuns([]); setNext(null); setLoading(true); }
-          setShowReports(false); setBuilder(false); setSample(false); setReview(true);
+          setShowReports(false); setBuilder(false); setRankings(false); setSample(false); setReview(true);
         }}>Review submissions</button>
-        <button type="button" aria-pressed={showReports} onClick={() => setShowReports(true)}>Issue reports</button>
+        <button type="button" aria-pressed={showReports} onClick={() => { setRankings(false); setShowReports(true); }}>Issue reports</button>
       </nav>}
       {showReports && admin ? <RunReports signedIn={signedIn} admin target={null} close={() => {}} /> : <>
-      <section className={styles.browser} hidden={builder}>
+      <section className={styles.browser} hidden={builder || rankings}>
       <div className={styles.heading}>
         <h2>{review ? "Pending review" : creator ? "Published runs" : "Browse routes"}</h2>
         <button onClick={() => {
           if (builderZone !== zone) { setBuilderZone(zone); setPicks([]); setClear(""); setBossTimes({}); }
           setBuilder(true);
         }}>Build your route</button>
+        {!review && <button onClick={() => { setRankPage(1); setRankings(true); }}>Gold/hr rankings</button>}
       </div>
       <div className={styles.toolbar}>
       {!review && <label>Dungeon <select className={allDungeons ? styles.allDungeons : undefined} value={allDungeons ? "all" : zone} onChange={(event) => {
@@ -343,18 +440,14 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
         <p>{routes.length} routes · {matchingRuns.length} runs{sample && !review && " · Sample submissions"}</p>
         <div className={styles.routeTableScroll}>
         <table className={`${styles.table} ${styles.routesTable}${groupByDungeon ? ` ${styles.byDungeon}` : ""}${singleClass ? ` ${styles.singleClass}` : ""}`}>
-          <thead><tr><th>Boss lineup</th><th>{singleClass ? "Spec" : "Classes"}</th>{singleClass && <><th>Fastest clear</th><th>Est. gold/hr</th></>}<th>Runs</th></tr></thead>
+          <thead><tr><th>Boss lineup</th><th>{singleClass ? "Spec" : "Classes"}</th>{singleClass && <th>Fastest clear</th>}<th>Runs</th></tr></thead>
           <tbody>{routes.map((entries, index) => {
             const first = entries[0];
             const count = first.bosses.length;
             const previous = routes[index - 1]?.[0];
             const newDungeon = groupByDungeon && previous?.dungeon !== first.dungeon;
-            const columns = singleClass ? 5 : 3;
+            const columns = singleClass ? 4 : 3;
             const fastest = entries.reduce((best, run) => duration(run) < duration(best) ? run : best);
-            const model = dungeons[first.dungeon];
-            const bosses = model?.bosses.filter((boss) => first.bosses.includes(boss.name)) ?? [];
-            const gold = singleClass && bosses.length === count && count && bosses.every((boss) => boss.loot.length)
-              ? (estimate(false, bosses, model.material)[1] * pace(duration(fastest)) / 10000).toFixed(2) : null;
             const openRuns = () => {
               setRunClass(""); setRunPage(0); setEditingBosses(null); setLineup(entries); dialog.current?.showModal();
             };
@@ -369,7 +462,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
                   </div> : dungeonName(first.dungeon)}
                 </th>
                 <td>{singleClass ? fastest.spec || "—" : [...new Set(entries.map((run) => run.class_name).filter(Boolean))].sort().map((name) => <span className={styles.classTag} style={{ color: classColors[name], backgroundColor: classColors[name] && `${classColors[name].length === 4 ? "#ffffff" : classColors[name]}25` }} key={name}>{name}</span>)}</td>
-                {singleClass && <><td>{timestamp(duration(fastest))}</td><td>{gold ?? "—"}{gold && <small> vendor</small>}</td></>}
+                {singleClass && <td>{timestamp(duration(fastest))}</td>}
                 <td><button className={styles.runCount} onClick={openRuns}>{entries.length} {entries.length === 1 ? "run" : "runs"}</button></td>
               </tr>
             </Fragment>;
@@ -380,7 +473,45 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
       {!routes.length && (!loading || sample) && (!error || sample) && <p>{review ? "No runs awaiting review." : next && !sample ? "No matches in the runs loaded so far." : "No matching published runs."}</p>}
       {next && (!sample || review) && <button disabled={loading || busy} onClick={() => void load(next)}>Load more</button>}
       </section>
-      <section className={styles.browser} hidden={!builder}>
+      {rankings && <section className={styles.browser}>
+        <div className={styles.heading}><h2>Gold/hr rankings</h2><button onClick={() => setRankings(false)}>Back to routes</button></div>
+        <div className={styles.form}>
+          <label>Valuation<select value={rankDE ? "de" : "vendor"} onChange={(event) => { setRankDE(event.target.value === "de"); setRankPage(1); }}>
+            <option value="vendor">Vendor only</option><option value="de">Vendor or disenchant</option>
+          </select></label>
+          <label>Dungeon<select value={rankDungeon} onChange={(event) => { setRankDungeon(event.target.value); setRankPage(1); }}>
+            <option value="all">All dungeons</option>{dungeonOptions.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
+          </select></label>
+          <label>Class<select value={rankClass} onChange={(event) => { setRankClass(event.target.value); setRankPage(1); }}>
+            <option value="">All classes</option>{Object.keys(classColors).sort().map((name) => <option key={name}>{name}</option>)}
+          </select></label>
+          <label>Run-out and reset (m:ss)<input value={reset} placeholder="0:00" onChange={(event) => { setReset(event.target.value); setRankPage(1); }} /></label>
+        </div>
+        {rankDE && <fieldset className={styles.builderSection}><legend>Auction house market</legend>
+          {marketFields()}
+          {savedMarket !== marketKey && <p>Choose and load your market to rank disenchant yields.</p>}
+          <p role="status">{marketStatus}</p>
+          <details><summary>Manual shard prices</summary>{priceFields(Object.keys(materials))}</details>
+        </fieldset>}
+        {!validReset ? <p role="status">Enter a valid reset time, such as 1:30.</p> : rankStatus ? <p role="status">{rankStatus}</p> : <>
+          <p>{ranked.length} ranked {ranked.length === 1 ? "run" : "runs"}{rankCandidates.length > ranked.length ? ` · ${rankCandidates.length - ranked.length} unranked (loot or price data unavailable)` : ""}</p>
+          {!!ranked.length && <div className={styles.routeTableScroll}><table className={styles.table}>
+            <thead><tr><th>Dungeon and bosses</th><th>Class / spec</th><th>Clear time</th><th>Est. avg. gold/hr</th><th>Run</th></tr></thead>
+            <tbody>{ranked.slice((Math.min(rankPage, Math.ceil(ranked.length / 20)) - 1) * 20, Math.min(rankPage, Math.ceil(ranked.length / 20)) * 20).map(({ run, gold }) => <tr key={run.id}>
+              <th scope="row">{dungeonName(run.dungeon)}<div className={styles.bossLineup}>{run.bosses.map((boss) => <span key={boss}>{boss}</span>)}</div></th>
+              <td>{run.class_name}{run.spec && ` · ${run.spec}`}</td><td>{clockTime(duration(run))}</td><td>{money(gold)}</td>
+              <td><a href={`https://www.youtube.com/watch?v=${run.video_id}&t=${run.start_seconds}s`} target="_blank" rel="noreferrer">Watch on YouTube</a>{" "}
+                <button onClick={() => { setBuilderZone(run.dungeon); setPicks(run.bosses); setClear(clockTime(duration(run))); setPerBoss(false); setBossTimes({}); setRankings(false); setBuilder(true); }}>Load route</button></td>
+            </tr>)}</tbody>
+          </table></div>}
+          {ranked.length > 20 && <div className={styles.heading}>
+            <button disabled={rankPage <= 1} onClick={() => setRankPage(Math.min(rankPage, Math.ceil(ranked.length / 20)) - 1)}>Previous</button>
+            <span>Page {Math.min(rankPage, Math.ceil(ranked.length / 20))} of {Math.ceil(ranked.length / 20)}</span>
+            <button disabled={rankPage >= Math.ceil(ranked.length / 20)} onClick={() => setRankPage(rankPage + 1)}>Next</button>
+          </div>}
+        </>}
+      </section>}
+      <section className={styles.browser} hidden={!builder || rankings}>
         <div className={styles.heading}><h2>Build your route</h2><button onClick={() => setBuilder(false)}>Back to routes</button></div>
         <label>Dungeon <select value={builderZone} onChange={(event) => {
           setBuilderZone(event.target.value); setPicks([]); setClear(""); setBossTimes({});
@@ -400,19 +531,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
           <label>Run-out and reset (m:ss)<input placeholder="2:00" value={reset} aria-invalid={Boolean(reset) && Number.isNaN(readTime(reset))} onChange={(event) => setReset(event.target.value)} /></label>
         </div></fieldset>
         <fieldset className={styles.builderSection}><legend>Shard prices</legend>
-          <div className={styles.form}>
-            {marketGroups.map(([label, options], index) => <label key={label}>{label}
-              <select value={market[index]} disabled={loadingPrices} onChange={(event) => {
-                setMarket(market.map((value, position) => position === index ? event.target.value : value));
-                setMarketStatus("Load prices to apply the selected market.");
-              }}>
-                {options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-              </select>
-            </label>)}
-            <button type="button" disabled={loadingPrices} onClick={() => void loadMarketPrices()}>
-              {loadingPrices ? "Loading prices..." : "Load auction prices"}
-            </button>
-          </div>
+          {marketFields()}
           <p role="status">{marketStatus}</p>
           <p><small>Lowest listed price per shard from <a href="https://ahledger.com/wow-forever">AHledger</a>, before auction house fees.</small></p>
           {relevant.size > 0 ? priceFields([...relevant]) : <p>No shard prices needed for this selection.</p>}
@@ -431,7 +550,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
           {disenchantVerified && !priced && <p>Enter the missing shard prices to estimate disenchant value.</p>}
         </>}
       </section>
-      <details className={styles.submit} hidden={builder || review}>
+      <details className={styles.submit} hidden={builder || review || rankings}>
         <summary>Submit a run</summary>
         {signedIn ? (
           <form onSubmit={submit} className={styles.form}>
@@ -460,7 +579,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
       </details>
       <p role="status">{notice}</p>
       <RunReports signedIn={signedIn} admin={false} target={reportTarget} close={() => setReportTarget(null)} />
-      {!review && <button type="button" onClick={() => setReportTarget({
+      {!review && !rankings && <button type="button" onClick={() => setReportTarget({
         dungeon: builder ? builderZone : allDungeons ? undefined : zone,
       })}>Report an issue</button>}
         <dialog ref={dialog} className={styles.dialog} aria-labelledby="run-lineup">
