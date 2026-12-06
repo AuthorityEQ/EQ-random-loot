@@ -23,6 +23,12 @@ export async function dungeonRunsDb() {
     );
     create index if not exists dungeon_runs_account_time
       on public.dungeon_runs (discord_id, submitted_at);
+    create table if not exists public.dungeon_shard_snapshots (
+      market text primary key,
+      prices jsonb not null,
+      observed_at timestamptz not null
+    );
+    alter table public.dungeon_shard_snapshots enable row level security;
     create table if not exists public.dungeon_guest_settings (
       kind text primary key check (kind in ('runs', 'reports')),
       enabled boolean not null
