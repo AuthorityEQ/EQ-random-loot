@@ -50,6 +50,7 @@
 .table th, .table td { padding: .75rem .5rem; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .table .band th { color: var(--gold); background: #2d251b; border-top: 1px solid #705332; }
 .classTag { display: inline-block; margin: .1rem; padding: .1rem .35rem; border-radius: 4px; background: #293b35; color: #c1ebd6; }
+.classTag { white-space: nowrap; }
 .page .runCount { background: #2a2236; color: #e4cfff; border-color: #705689; white-space: nowrap; }
 .dialog { color: inherit; width: min(55rem, calc(100% - 2rem)); max-height: 85vh; overflow: auto; margin: auto; }
 .dialog::backdrop { background: rgb(0 0 0 / 75%); }
@@ -60,6 +61,21 @@
 @media (max-width: 600px) {
   .page h1 { font-size: 2rem; }
   .table th, .table td { padding-inline: .3rem; }
+  .routesTable:not(.singleClass), .routesTable:not(.singleClass) tbody { display: block; }
+  .routesTable:not(.singleClass) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .routesTable:not(.singleClass) tbody tr { display: block; }
+  .routesTable:not(.singleClass) tbody tr > th,
+  .routesTable:not(.singleClass) .dungeonGap td { display: block; }
+  .routesTable:not(.singleClass) tbody .routeRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .5rem;
+    padding: .75rem .3rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .routesTable:not(.singleClass) .routeRow > th { grid-column: 1 / -1; }
+  .routesTable:not(.singleClass) .routeRow > * { padding: 0; border: 0; }
 }
 
 .page button, .page input:not([type="checkbox"]), .page select {

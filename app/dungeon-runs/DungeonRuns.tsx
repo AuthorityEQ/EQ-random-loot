@@ -342,7 +342,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
       {!!routes.length && <>
         <p>{routes.length} routes · {matchingRuns.length} runs{sample && !review && " · Sample submissions"}</p>
         <div className={styles.routeTableScroll}>
-        <table className={groupByDungeon ? `${styles.table} ${styles.byDungeon}` : styles.table}>
+        <table className={`${styles.table} ${styles.routesTable}${groupByDungeon ? ` ${styles.byDungeon}` : ""}${singleClass ? ` ${styles.singleClass}` : ""}`}>
           <thead><tr><th>Boss lineup</th><th>{singleClass ? "Spec" : "Classes"}</th>{singleClass && <><th>Fastest clear</th><th>Est. gold/hr</th></>}<th>Runs</th></tr></thead>
           <tbody>{routes.map((entries, index) => {
             const first = entries[0];
@@ -362,7 +362,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
               {newDungeon && index > 0 && <tr className={styles.dungeonGap} aria-hidden="true"><td colSpan={columns} /></tr>}
               {newDungeon && <tr className={styles.dungeonBand}><th colSpan={columns}>{dungeonName(first.dungeon)}</th></tr>}
               {(!singleClass || groupByDungeon) && (newDungeon || previous?.bosses.length !== count) && <tr className={styles.band}><th colSpan={columns}>{count ? `${count} ${count === 1 ? "boss" : "bosses"}` : "Unspecified lineup"}</th></tr>}
-              <tr>
+              <tr className={styles.routeRow}>
                 <th scope="row">
                   {count ? <div className={styles.bossLineup}>
                     {first.bosses.map((boss) => <span key={boss}>{boss}</span>)}
