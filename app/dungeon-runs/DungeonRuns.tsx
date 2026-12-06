@@ -57,6 +57,7 @@ const creatorHref = (channel: string) => "/wowforever?" + new URLSearchParams({ 
 
 export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedIn: boolean; admin: boolean; creator?: string }) {
   const [review, setReview] = useState(false);
+  const [showReports, setShowReports] = useState(false);
   const [runs, setRuns] = useState<Run[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -276,6 +277,18 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
         </div>
       </header> : <h1>Dungeon Runs</h1>}
       {!creator && <p className={styles.intro}>Browse community dungeon runs and estimate what each route earns from vendoring or disenchanting.</p>}
+      {admin && !creator && <nav className={styles.adminToolbar} aria-label="Dungeon Runs administration">
+        <button type="button" aria-pressed={!review && !showReports} disabled={loading || busy} onClick={() => {
+          if (review) { setRuns([]); setNext(null); setLoading(true); }
+          setShowReports(false); setBuilder(false); setReview(false);
+        }}>Browse published runs</button>
+        <button type="button" aria-pressed={review && !showReports} disabled={loading || busy} onClick={() => {
+          if (!review) { setRuns([]); setNext(null); setLoading(true); }
+          setShowReports(false); setBuilder(false); setSample(false); setReview(true);
+        }}>Review submissions</button>
+        <button type="button" aria-pressed={showReports} onClick={() => setShowReports(true)}>Issue reports</button>
+      </nav>}
+      {showReports && admin ? <RunReports signedIn={signedIn} admin target={null} close={() => {}} /> : <>
       <section className={styles.browser} hidden={builder}>
       <div className={styles.heading}>
         <h2>{review ? "Pending review" : creator ? "Published runs" : "Browse routes"}</h2>
@@ -446,17 +459,10 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
         ) : <button onClick={() => void signIn("discord", { callbackUrl: "/wowforever" })}>Sign in with Discord</button>}
       </details>
       <p role="status">{notice}</p>
-      <RunReports signedIn={signedIn} admin={admin} target={reportTarget} close={() => setReportTarget(null)} />
+      <RunReports signedIn={signedIn} admin={false} target={reportTarget} close={() => setReportTarget(null)} />
       {!review && <button type="button" onClick={() => setReportTarget({
         dungeon: builder ? builderZone : allDungeons ? undefined : zone,
       })}>Report an issue</button>}
-      {admin && !builder && !creator && <button disabled={loading || busy} onClick={() => {
-        setRuns([]);
-        setSample(false);
-        setNext(null);
-        setLoading(true);
-        setReview(!review);
-      }}>{review ? "Browse published runs" : "Open private review queue"}</button>}
         <dialog ref={dialog} className={styles.dialog} aria-labelledby="run-lineup">
           <div className={styles.heading}>
             <h2 id="run-lineup">{lineup[0]?.bosses.join(" · ") || "Route runs"}</h2>
@@ -537,6 +543,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
             <button disabled={(runPage + 1) * 7 >= modalRuns.length} onClick={() => setRunPage(runPage + 1)}>Next</button>
           </div>
         </dialog>
+      </>}
     </main>
   );
 }

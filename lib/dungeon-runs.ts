@@ -34,6 +34,7 @@ export async function dungeonRunsDb() {
     create index if not exists dungeon_run_reports_account_time
       on public.dungeon_run_reports (discord_id, submitted_at);
     alter table public.dungeon_run_reports enable row level security;
+    alter table public.dungeon_run_reports add column if not exists resolved_at timestamptz;
     alter table public.dungeon_runs
       add column if not exists bosses text[] not null default '{}',
       add column if not exists class_name text not null default '',

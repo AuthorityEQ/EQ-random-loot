@@ -17,16 +17,16 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Loot Goblin",
-  description: "EverQuest loot, spell, and vendor planning tools.",
+  description: "EverQuest loot guides and WoW Forever dungeon runs.",
   openGraph: {
     title: "Loot Goblin",
-    description: "EverQuest loot, spell, and vendor planning tools.",
+    description: "EverQuest loot guides and WoW Forever dungeon runs.",
     siteName: "Loot Goblin",
   },
   twitter: {
     card: "summary_large_image",
     title: "Loot Goblin",
-    description: "EverQuest loot, spell, and vendor planning tools.",
+    description: "EverQuest loot guides and WoW Forever dungeon runs.",
   },
 };
 

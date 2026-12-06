@@ -7,20 +7,42 @@ function reply(data: object, status = 200) {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   if (!isDungeonRunAdmin((await getServerSession(authOptions))?.user?.discordUserId)) {
     return reply({ error: "Admin access required." }, 403);
   }
   try {
+    const resolved = new URL(request.url).searchParams.get("view") === "resolved";
     const db = await dungeonRunsDb();
     const { rows } = await db.query(`
       select r.id, r.run_id, r.dungeon, r.message, r.submitted_at, d.video_id, d.start_seconds
       from public.dungeon_run_reports r left join public.dungeon_runs d on d.id = r.run_id
-      order by r.id desc limit 100
-    `);
+      where (r.resolved_at is not null) = $1
+      order by r.resolved_at desc, r.id desc limit 100
+    `, [resolved]);
     return reply({ reports: rows });
   } catch {
     return reply({ error: "Could not load reports." }, 503);
+  }
+}
+
+export async function PATCH(request: Request) {
+  if (!isDungeonRunAdmin((await getServerSession(authOptions))?.user?.discordUserId)) {
+    return reply({ error: "Admin access required." }, 403);
+  }
+  const body = await request.json().catch(() => null);
+  if (typeof body?.id !== "string" || !/^\d{1,18}$/.test(body.id)) {
+    return reply({ error: "Invalid report." }, 400);
+  }
+  try {
+    const db = await dungeonRunsDb();
+    const { rowCount } = await db.query(
+      "update public.dungeon_run_reports set resolved_at = coalesce(resolved_at, now()) where id = $1",
+      [body.id],
+    );
+    return rowCount ? reply({ message: "Report marked resolved." }) : reply({ error: "Report not found." }, 404);
+  } catch {
+    return reply({ error: "Could not resolve the report. Please try again." }, 503);
   }
 }
 
