@@ -1,0 +1,89 @@
+import { Pool } from "pg";
+
+let pool: Pool | undefined;
+let schema: Promise<unknown> | undefined;
+
+export async function dungeonRunsDb() {
+  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
+  pool ??= new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : undefined,
+  });
+  schema ??= pool.query(`
+    create table if not exists public.dungeon_runs (
+      id bigint generated always as identity primary key,
+      discord_id text not null,
+      dungeon text not null,
+      video_id text not null,
+      start_seconds integer not null check (start_seconds >= 0),
+      end_seconds integer not null check (end_seconds > start_seconds),
+      submitted_at timestamptz not null default clock_timestamp(),
+      status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+      unique (video_id, start_seconds, end_seconds)
+    );
+    create index if not exists dungeon_runs_account_time
+      on public.dungeon_runs (discord_id, submitted_at);
+    alter table public.dungeon_runs
+      add column if not exists bosses text[] not null default '{}',
+      add column if not exists class_name text not null default '',
+      add column if not exists spec text not null default '',
+      add column if not exists youtube_channel text,
+      add column if not exists youtube_channel_url text,
+      add column if not exists notes text not null default '',
+      add column if not exists review_note text not null default '';
+  `).catch((error) => {
+    schema = undefined;
+    throw error;
+  });
+  await schema;
+  return pool;
+}
+
+export function isDungeonRunAdmin(id: string | undefined) {
+  return Boolean(id && id === process.env.ADMIN_DISCORD_ID?.trim());
+}
+
+export function youtubeChannelUrl(value: string) {
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== "https:" || url.port || !["youtube.com", "www.youtube.com", "m.youtube.com"].includes(url.hostname)) return null;
+    const path = url.pathname.replace(/\/$/, "");
+    if (!/^\/(?:@[^/]+|channel\/UC[\w-]{22}|(?:c|user)\/[\w.-]+)$/.test(path) || path.length > 300) return null;
+    return `https://www.youtube.com${path}`;
+  } catch {
+    return null;
+  }
+}
+
+export async function getYoutubeChannel(videoId: string) {
+  const endpoint = new URL("https://www.youtube.com/oembed");
+  endpoint.searchParams.set("url", `https://www.youtube.com/watch?v=${videoId}`);
+  endpoint.searchParams.set("format", "json");
+  try {
+    const response = await fetch(endpoint, { signal: AbortSignal.timeout(2500), cache: "no-store" });
+    if (!response.ok) return null;
+    const data = await response.json();
+    return {
+      name: typeof data?.author_name === "string" ? data.author_name.trim().slice(0, 150) || null : null,
+      url: typeof data?.author_url === "string" ? youtubeChannelUrl(data.author_url) : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function youtubeVideoId(value: string) {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    let id: string | null = null;
+    if (url.hostname === "youtu.be") id = url.pathname.split("/")[1];
+    if (["youtube.com", "www.youtube.com", "m.youtube.com"].includes(url.hostname)) {
+      if (url.pathname === "/watch") id = url.searchParams.get("v");
+      else id = url.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)\/?$/)?.[1] ?? null;
+    }
+    return id && /^[\w-]{11}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}

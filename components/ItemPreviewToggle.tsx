@@ -1,9 +1,12 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useItemPreview } from "@/components/ItemPreviewProvider";
 
 export function ItemPreviewToggle() {
+  const pathname = usePathname();
   const { enabled, setEnabled } = useItemPreview();
+  if (pathname === "/wowforever" || pathname.startsWith("/wowforever/")) return null;
 
   return (
     <div className="item-preview-toggle" aria-label="Item preview">

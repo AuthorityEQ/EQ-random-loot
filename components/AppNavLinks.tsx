@@ -4,10 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-type NavSection = "frostreaver" | "normal-tlp";
+type NavSection = "frostreaver" | "wowforever" | "normal-tlp";
 
 const links = [
   { href: "/", label: "Frostreaver", section: "frostreaver" },
+  { href: "/wowforever", label: "WoW-Forever", section: "wowforever" },
   { href: "/normal-tlp", label: "Normal TLP", section: "normal-tlp" },
 ] as const satisfies Array<{ href: string; label: string; section: NavSection }>;
 
@@ -88,7 +89,9 @@ function useActiveNavSection() {
 }
 
 export function AppNavLinks() {
+  const pathname = usePathname();
   const activeSection = useActiveNavSection();
+  const currentSection = isActive(pathname, "/wowforever") ? "wowforever" : activeSection;
 
   return (
     <div className="app-nav-links">
@@ -96,10 +99,12 @@ export function AppNavLinks() {
         .filter((link) => showNormalTlpNavigation || link.section !== "normal-tlp")
         .map((link) => (
           <Link
-            className={activeSection === link.section ? "is-active" : undefined}
+            className={currentSection === link.section ? "is-active" : undefined}
             href={link.href}
             key={link.href}
-            onClick={() => saveSection(link.section)}
+            onClick={() => {
+              if (link.section !== "wowforever") saveSection(link.section);
+            }}
           >
             {link.label}
           </Link>
@@ -111,6 +116,7 @@ export function AppNavLinks() {
 export function AppSubNavLinks() {
   const pathname = usePathname();
   const activeSection = useActiveNavSection();
+  if (isActive(pathname, "/wowforever")) return null;
   const showNormalTlpSubNav = showNormalTlpNavigation && activeSection === "normal-tlp";
   const subNavLinks = showNormalTlpSubNav ? normalTlpLinks : frostreaverLinks;
   const navLabel = showNormalTlpSubNav ? "Normal TLP navigation" : "Frostreaver navigation";
