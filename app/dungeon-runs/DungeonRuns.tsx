@@ -150,7 +150,9 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
     setLoadingPrices(true);
     setMarketStatus("");
     try {
-      const response = await fetch(`/api/dungeon-runs/shard-prices?market=${marketKey}`);
+      const response = await fetch(`/api/dungeon-runs/shard-prices?market=${marketKey}`, {
+        signal: AbortSignal.timeout(15000),
+      });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
       const entries = Object.entries(result.prices) as [string, number][];
@@ -162,7 +164,9 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
       setAuctionPrices(Object.fromEntries(entries.map(([key, value]) => [key, coinParts(value).map(String)])));
       setMarketStatus(`Market scanned ${new Date(result.observedAt).toLocaleString()}. Manual prices take priority.`);
     } catch (error) {
-      setMarketStatus(error instanceof Error ? error.message : "Could not load auction prices.");
+      setMarketStatus(error instanceof Error && error.name === "TimeoutError"
+        ? "Auction prices took too long to load. Try again or enter shard prices manually."
+        : error instanceof Error ? error.message : "Could not load auction prices.");
     } finally {
       setLoadingPrices(false);
     }
