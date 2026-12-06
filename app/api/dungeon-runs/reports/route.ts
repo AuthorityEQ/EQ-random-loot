@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { dungeonRunsDb, isDungeonRunAdmin } from "@/lib/dungeon-runs";
 import { dungeons } from "@/app/dungeon-runs/route-data";
+import { guestIdentity } from "@/lib/dungeon-run-guests";
 
 function reply(data: object, status = 200) {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -47,9 +48,10 @@ export async function PATCH(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const id = (await getServerSession(authOptions))?.user?.discordUserId;
+  const id = (await getServerSession(authOptions))?.user?.discordUserId ?? await guestIdentity(request, "reports");
   if (!id) return reply({ error: "Sign in with Discord to send a report." }, 401);
   const body = await request.json().catch(() => null);
+  if (body?.website) return reply({ message: "Report sent privately." }, 201);
   const message = typeof body?.message === "string" ? body.message.trim() : "";
   const runId = body?.runId ?? null;
   const dungeon = body?.dungeon ?? null;
@@ -64,6 +66,12 @@ export async function POST(request: Request) {
     try {
       await client.query("begin");
       await client.query("select pg_advisory_xact_lock(hashtext('dungeon_run_reports'), hashtext($1))", [id]);
+      await client.query("select pg_advisory_xact_lock(hashtext('dungeon_run_reports_cap'))");
+      const cap = await client.query("select count(*)::int as total from public.dungeon_run_reports where submitted_at > statement_timestamp() - interval '30 minutes'");
+      if (cap.rows[0].total >= 20) {
+        await client.query("rollback");
+        return reply({ error: "Reports are busy. Please try again later." }, 429);
+      }
       const { rows } = await client.query(
         "select dungeon from public.dungeon_runs where id = $1 and status = 'approved'", [runId],
       );

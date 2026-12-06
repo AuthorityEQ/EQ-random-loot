@@ -56,9 +56,31 @@ function timestamp(seconds: number) {
 
 const creatorHref = (channel: string) => "/wowforever?" + new URLSearchParams({ creator: channel });
 
-export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedIn: boolean; admin: boolean; creator?: string }) {
+export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns = false, guestReports = false }: {
+  signedIn: boolean; admin: boolean; creator?: string; guestRuns?: boolean; guestReports?: boolean;
+}) {
   const [review, setReview] = useState(false);
   const [showReports, setShowReports] = useState(false);
+  const [guestSettings, setGuestSettings] = useState({ runs: guestRuns, reports: guestReports });
+  const [guestSaving, setGuestSaving] = useState(false);
+  const [guestNotice, setGuestNotice] = useState("");
+  async function updateGuestSetting(kind: "runs" | "reports", enabled: boolean) {
+    setGuestSaving(true);
+    setGuestNotice("");
+    try {
+      const response = await fetch("/api/dungeon-runs/guest-settings", {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind, enabled }),
+      });
+      if (!response.ok) throw new Error();
+      setGuestSettings((current) => ({ ...current, [kind]: enabled }));
+      setGuestNotice("Guest settings saved.");
+    } catch {
+      setGuestNotice("Could not save guest settings. Please try again.");
+    } finally {
+      setGuestSaving(false);
+    }
+  }
   const [runs, setRuns] = useState<Run[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -66,7 +88,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [zone, setZone] = useState("zf");
-  const [allDungeons, setAllDungeons] = useState(Boolean(creator));
+  const [allDungeons, setAllDungeons] = useState(true);
   const [builderZone, setBuilderZone] = useState("zf");
   const [picks, setPicks] = useState<string[]>([]);
   const [filters, setFilters] = useState<string[]>([]);
@@ -375,6 +397,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
     const saved = await save("POST", {
       dungeon: zone, bosses: submissionPicks, className: fields.get("class"), spec: fields.get("spec"), video: fields.get("video"),
       channelUrl: fields.get("channelUrl"),
+      website: fields.get("website"),
       start, end, notes: fields.get("notes"),
     });
     if (saved) { form.reset(); setSubmissionPicks([]); setSubmissionClass(""); }
@@ -403,6 +426,14 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
         }}>Review submissions</button>
         <button type="button" aria-pressed={showReports} onClick={() => { setRankings(false); setShowReports(true); }}>Issue reports</button>
       </nav>}
+      {admin && !creator && <fieldset className={styles.builderSection}>
+        <legend>Guest access</legend>
+        <div className={styles.adminToolbar}>
+          <label><input type="checkbox" checked={guestSettings.runs} disabled={guestSaving} onChange={(event) => void updateGuestSetting("runs", event.target.checked)} /> Guest run submissions</label>
+          <label><input type="checkbox" checked={guestSettings.reports} disabled={guestSaving} onChange={(event) => void updateGuestSetting("reports", event.target.checked)} /> Guest issue reports</label>
+        </div>
+        {guestNotice && <small role="status">{guestNotice}</small>}
+      </fieldset>}
       {showReports && admin ? <RunReports signedIn={signedIn} admin target={null} close={() => {}} /> : <>
       <section className={styles.browser} hidden={builder || rankings}>
       <div className={styles.heading}>
@@ -574,8 +605,9 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
       </section>
       <details className={styles.submit} hidden={builder || review || rankings}>
         <summary>Submit a run</summary>
-        {signedIn ? (
+        {signedIn || guestRuns ? (
           <form onSubmit={submit} className={styles.form}>
+            {!signedIn && <div hidden><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>}
             <label>Class<select name="class" value={submissionClass} onChange={(event) => setSubmissionClass(event.target.value)} required>
               <option value="">Choose a class</option>
               {Object.keys(specializations).map((name) => <option key={name}>{name}</option>)}
@@ -600,7 +632,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
         ) : <button onClick={() => void signIn("discord", { callbackUrl: "/wowforever" })}>Sign in with Discord</button>}
       </details>
       <p role="status">{notice}</p>
-      <RunReports signedIn={signedIn} admin={false} target={reportTarget} close={() => setReportTarget(null)} />
+      <RunReports signedIn={signedIn} guest={guestReports} admin={false} target={reportTarget} close={() => setReportTarget(null)} />
       {!review && !rankings && <button type="button" onClick={() => setReportTarget({
         dungeon: builder ? builderZone : allDungeons ? undefined : zone,
       })}>Report an issue</button>}

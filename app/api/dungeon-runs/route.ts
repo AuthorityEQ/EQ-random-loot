@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { dungeonRunsDb, getYoutubeChannel, isDungeonRunAdmin, youtubeChannelUrl, youtubeVideoId } from "@/lib/dungeon-runs";
 import { dungeons } from "@/app/dungeon-runs/route-data";
+import { guestIdentity } from "@/lib/dungeon-run-guests";
 
 function reply(data: object, status = 200) {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -37,9 +38,11 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const id = (await getServerSession(authOptions))?.user?.discordUserId;
+  const account = (await getServerSession(authOptions))?.user?.discordUserId;
+  const id = account ?? await guestIdentity(request, "runs");
   if (!id) return reply({ error: "Sign in with Discord to submit a run." }, 401);
   const body = await request.json().catch(() => null);
+  if (!account && body?.website) return reply({ message: "Run submitted for private review." }, 201);
   const dungeon = typeof body?.dungeon === "string" ? body.dungeon.trim() : "";
   const videoId = typeof body?.video === "string" ? youtubeVideoId(body.video) : null;
   const channelUrl = typeof body?.channelUrl === "string" ? youtubeChannelUrl(body.channelUrl) : null;
@@ -61,27 +64,43 @@ export async function POST(request: Request) {
   }
   try {
     const db = await dungeonRunsDb();
-    const channel = await getYoutubeChannel(videoId);
-    const channelName = channel?.name ?? new URL(channelUrl).pathname.split("/").pop()?.slice(0, 150);
     const client = await db.connect();
     try {
       await client.query("begin");
       await client.query("select pg_advisory_xact_lock(hashtext('dungeon_runs'), hashtext($1))", [id]);
+      if (!account) {
+        await client.query("select pg_advisory_xact_lock(hashtext('dungeon_runs_guest_cap'))");
+        const { rows } = await client.query("select count(*)::int as total from public.dungeon_runs where discord_id like 'guest:%' and submitted_at > statement_timestamp() - interval '30 minutes'");
+        if (rows[0].total >= 20) {
+          await client.query("rollback");
+          return reply({ error: "Guest submissions are busy. Try again later or sign in with Discord." }, 429);
+        }
+      }
+      const channelName = new URL(channelUrl).pathname.split("/").pop()?.slice(0, 150);
       const { rowCount } = await client.query(`
         insert into public.dungeon_runs (discord_id, dungeon, video_id, start_seconds, end_seconds, bosses, class_name, spec, youtube_channel, notes, youtube_channel_url)
         select $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
         where (select count(*) from public.dungeon_runs where discord_id = $1
-          and submitted_at > statement_timestamp() - interval '30 minutes') < 5
+          and submitted_at > statement_timestamp() - interval '30 minutes') < $12
         on conflict (video_id, start_seconds, end_seconds) do nothing
-      `, [id, dungeon, videoId, start, end, bosses, className, spec, channelName, notes, channel?.url ?? channelUrl]);
+      `, [id, dungeon, videoId, start, end, bosses, className, spec, channelName, notes, channelUrl, account ? 5 : 2]);
       const duplicate = !rowCount && (await client.query(
         "select 1 from public.dungeon_runs where video_id = $1 and start_seconds = $2 and end_seconds = $3",
         [videoId, start, end],
       )).rowCount;
       await client.query("commit");
-      if (rowCount) return reply({ message: "Run submitted for private review." }, 201);
+      if (rowCount) {
+        const channel = await getYoutubeChannel(videoId);
+        if (channel?.name || channel?.url) {
+          await client.query(
+            "update public.dungeon_runs set youtube_channel = coalesce($1, youtube_channel), youtube_channel_url = coalesce($2, youtube_channel_url) where video_id = $3 and start_seconds = $4 and end_seconds = $5",
+            [channel.name, channel.url, videoId, start, end],
+          ).catch((error) => console.error("[dungeon-runs] Channel enrichment failed", error));
+        }
+        return reply({ message: "Run submitted for private review." }, 201);
+      }
       if (duplicate) return reply({ error: "This video segment has already been submitted." }, 409);
-      return reply({ error: "You can submit five runs per rolling 30 minutes." }, 429);
+      return reply({ error: account ? "You can submit five runs per rolling 30 minutes." : "You can submit two guest runs per rolling 30 minutes." }, 429);
     } catch (error) {
       await client.query("rollback").catch(() => undefined);
       throw error;

@@ -23,6 +23,11 @@ export async function dungeonRunsDb() {
     );
     create index if not exists dungeon_runs_account_time
       on public.dungeon_runs (discord_id, submitted_at);
+    create table if not exists public.dungeon_guest_settings (
+      kind text primary key check (kind in ('runs', 'reports')),
+      enabled boolean not null
+    );
+    alter table public.dungeon_guest_settings enable row level security;
     create table if not exists public.dungeon_run_reports (
       id bigint generated always as identity primary key,
       discord_id text not null,

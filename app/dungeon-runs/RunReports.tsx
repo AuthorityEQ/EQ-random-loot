@@ -8,8 +8,8 @@ import styles from "./runs.module.css";
 type Report = { id: string; run_id: string | null; dungeon: string | null; message: string; submitted_at: string; video_id: string | null; start_seconds: number | null };
 const endpoint = "/api/dungeon-runs/reports";
 
-export default function RunReports({ signedIn, admin, target, close }: {
-  signedIn: boolean; admin: boolean; target: { runId?: string; dungeon?: string } | null; close: () => void;
+export default function RunReports({ signedIn, guest = false, admin, target, close }: {
+  signedIn: boolean; guest?: boolean; admin: boolean; target: { runId?: string; dungeon?: string } | null; close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [notice, setNotice] = useState("");
@@ -35,7 +35,7 @@ export default function RunReports({ signedIn, admin, target, close }: {
     try {
       const response = await fetch(endpoint, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...target, dungeon: (target?.runId ? target.dungeon : data.get("dungeon")) || null, message: data.get("message") }),
+        body: JSON.stringify({ ...target, dungeon: (target?.runId ? target.dungeon : data.get("dungeon")) || null, message: data.get("message"), website: data.get("website") }),
       });
       const result = await response.json();
       setNotice(result.message ?? result.error);
@@ -89,7 +89,8 @@ export default function RunReports({ signedIn, admin, target, close }: {
         <h2 id="report-title">{target?.runId ? "Report this run" : "Report an issue"}</h2>
         <form method="dialog"><button disabled={busy}>Close</button></form>
       </div>
-      {signedIn ? <form key={target ? JSON.stringify(target) : ""} onSubmit={send} className={styles.reportForm}>
+      {signedIn || guest ? <form key={target ? JSON.stringify(target) : ""} onSubmit={send} className={styles.reportForm}>
+        {!signedIn && <div hidden><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>}
         {!target?.runId && <label>Dungeon (optional)<select name="dungeon" defaultValue={target?.dungeon ?? ""}>
           <option value="">Not dungeon-specific</option>
           {dungeonOptions.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
