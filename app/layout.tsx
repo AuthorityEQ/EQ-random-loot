@@ -5,7 +5,6 @@ import { AppNavLinks, AppSubNavLinks } from "@/components/AppNavLinks";
 import { AuthSessionProvider } from "@/components/AuthSessionProvider";
 import { BucketDisplayProvider } from "@/components/BucketDisplayProvider";
 import { DiscordAuthControl } from "@/components/DiscordAuthControl";
-import { EpicProgressProvider } from "@/components/EpicProgressProvider";
 import { FavoritesProvider } from "@/components/FavoritesProvider";
 import { InstallPromptBanner } from "@/components/InstallPromptBanner";
 import { ItemPreviewProvider } from "@/components/ItemPreviewProvider";
@@ -17,16 +16,16 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Loot Goblin - EverQuest Tools",
+  title: "Loot Goblin",
   description: "EverQuest loot, spell, and vendor planning tools.",
   openGraph: {
-    title: "Loot Goblin - EverQuest Tools",
+    title: "Loot Goblin",
     description: "EverQuest loot, spell, and vendor planning tools.",
     siteName: "Loot Goblin",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Loot Goblin - EverQuest Tools",
+    title: "Loot Goblin",
     description: "EverQuest loot, spell, and vendor planning tools.",
   },
 };
@@ -78,7 +77,6 @@ export default function RootLayout({
           <ServerProvider>
             <FavoritesProvider>
               <BucketDisplayProvider>
-                <EpicProgressProvider>
                   <SavedCraftingRecipesProvider>
                     <ItemPreviewProvider>
                       <nav className="app-nav" aria-label="Primary navigation">
@@ -102,7 +100,6 @@ export default function RootLayout({
                       {children}
                     </ItemPreviewProvider>
                   </SavedCraftingRecipesProvider>
-                </EpicProgressProvider>
               </BucketDisplayProvider>
             </FavoritesProvider>
           </ServerProvider>

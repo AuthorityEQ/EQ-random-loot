@@ -11,7 +11,9 @@ const zf = [
  {name:"Nekrum Gutchewer", note:"Staircase event", loot:[["Desert Ziggurat Drape",7286],["Gutcutter Hatchet",18370],["Undying Headdress",10937]]},
  {name:"Shadowpriest Sezz’ziz", note:"Staircase event", loot:[["Bad Mojo Mask",7862],["Jinxed Hoodoo Skin",13104],["Jinxed Hoodoo Kilt",13104],["Diabolic Skiver",32760]]},
  {name:"Chief Ukorz Sandscalp", loot:[["Big Bad Pauldrons",14694],["The Chief’s Enforcer",35053],["Ripsaw",28042],["Embrace of the Lycan",9854],["Jang’thraze the Protector",28042]]},
- {name:"Ruuzlu", note:"Ukorz’s companion", loot:[["Peacekeeper Wand",17537],["Sandfury Guillotine",26962]]}
+ {name:"Ruuzlu", note:"Ukorz’s companion", loot:[["Peacekeeper Wand",17537],["Sandfury Guillotine",26962]]},
+ // Wowhead Forever items 274646–274648: rare item level 47.
+ {name:"Sergeant Bly", note:"Triggered after the staircase event", reference:true, loot:[["Arch of the Covenant",16929,"large"],["Farraki Kris",22656,"large"],["The Desert Rose",9095,"large"]]}
 ];
 const uldaman = [
  {name:"Eric the Swift",loot:[["Helmet",8087,null],["Boots",5803,8500]]},
@@ -188,4 +190,22 @@ export const dungeons: Record<string, { name: string; levels: string; bosses: Bo
       })],
     }];
   }));
+const wings = [
+  ["sm-graveyard", "sm-library", "sm-armory", "sm-cathedral"],
+  ["dire-maul-east", "dire-maul-west", "dire-maul-north"],
+];
+
+export const dungeonOptions = Object.entries(dungeons)
+  .map(([key, { name, levels }]) => {
+    const [min, max] = levels.split("–").map(Number);
+    return { key, name, min, max };
+  })
+  .sort((a, b) => a.min - b.min || a.max - b.max || a.name.localeCompare(b.name))
+  .flatMap<{ key: string; name: string }>((option) => {
+    const group = wings.find((keys) => keys.includes(option.key));
+    if (!group) return [option];
+    if (group[0] !== option.key) return [];
+    return group.map((key) => ({ key, name: dungeons[key].name }));
+  });
+
 const materials = {small:["Small Radiant Shard","0.8894"],large:["Large Radiant Shard","2.2897"],brilliant:["Small Brilliant Shard",""]};

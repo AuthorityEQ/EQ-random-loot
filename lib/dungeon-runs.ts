@@ -23,6 +23,17 @@ export async function dungeonRunsDb() {
     );
     create index if not exists dungeon_runs_account_time
       on public.dungeon_runs (discord_id, submitted_at);
+    create table if not exists public.dungeon_run_reports (
+      id bigint generated always as identity primary key,
+      discord_id text not null,
+      run_id bigint references public.dungeon_runs(id) on delete set null,
+      dungeon text,
+      message text not null,
+      submitted_at timestamptz not null default clock_timestamp()
+    );
+    create index if not exists dungeon_run_reports_account_time
+      on public.dungeon_run_reports (discord_id, submitted_at);
+    alter table public.dungeon_run_reports enable row level security;
     alter table public.dungeon_runs
       add column if not exists bosses text[] not null default '{}',
       add column if not exists class_name text not null default '',

@@ -196,3 +196,10 @@
 .options { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-block: .5rem; }
 .options label { display: inline-flex; align-items: center; gap: .35rem; }
 .page select option { color: CanvasText; background: Canvas; }
+.reportForm, .reportForm label { display: grid; gap: .5rem; }
+.reportForm { gap: .85rem; }
+.reportForm button { justify-self: start; }
+.reportForm textarea { color: inherit; background: #141210; border: 1px solid var(--line); padding: .5rem; font: inherit; resize: vertical; }
+.reportList { padding-inline-start: 1.25rem; }
+.reportList li { padding-block: .65rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.reportList p { white-space: pre-wrap; }

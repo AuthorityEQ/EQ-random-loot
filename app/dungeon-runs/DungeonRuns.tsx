@@ -3,16 +3,11 @@
 import { signIn } from "next-auth/react";
 import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import styles from "./runs.module.css";
-import { dungeons } from "./route-data";
+import { dungeonOptions, dungeons } from "./route-data";
+import RunReports from "./RunReports";
 
 type Run = { id: string; dungeon: string; video_id: string; start_seconds: number; end_seconds: number; bosses: string[]; class_name: string; spec: string; youtube_channel: string | null; youtube_channel_url?: string | null; notes?: string; review_note?: string; submitted_at?: string };
 const dungeonName = (key: string) => dungeons[key]?.name ?? key;
-const dungeonOptions = Object.entries(dungeons)
-  .map(([key, { name, levels }]) => {
-    const [min, max] = levels.split("–").map(Number);
-    return { key, name, min, max };
-  })
-  .sort((a, b) => a.min - b.min || a.max - b.max || a.name.localeCompare(b.name));
 const materials: Record<string, string> = {
   small: "Small Radiant Shard", large: "Large Radiant Shard", brilliant: "Small Brilliant Shard",
   glimmering: "Large Glimmering Shard", glowing: "Large Glowing Shard",
@@ -86,6 +81,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
   const [runClass, setRunClass] = useState("");
   const [fastestFirst, setFastestFirst] = useState(false);
   const [lineup, setLineup] = useState<Run[]>([]);
+  const [reportTarget, setReportTarget] = useState<{ runId?: string; dungeon?: string } | null>(null);
   const [editingBosses, setEditingBosses] = useState<{ id: string; picks: string[]; start: string; end: string; note: string } | null>(null);
   const editedDuration = editingBosses ? readTime(editingBosses.end) - readTime(editingBosses.start) : 0;
   const dialog = useRef<HTMLDialogElement>(null);
@@ -438,7 +434,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
             <label>YouTube channel link<input name="channelUrl" type="url" required maxLength={350} placeholder="https://www.youtube.com/@YourHandle" /></label>
             <label>Zone-in timestamp<input name="start" placeholder="e.g. 1:11" required /><small>Video time at entry, in m:ss.</small></label>
             <label>Final-kill timestamp<input name="end" placeholder="e.g. 10:03" required /><small>Video time at the last kill. Enter 10:00 for ten minutes.</small></label>
-            <label>Strategy notes (optional)<textarea name="notes" placeholder="Mention any spec swaps here." maxLength={1000} /></label>
+            <label>Notes (optional)<textarea name="notes" maxLength={1000} /></label>
             <label>Dungeon<select value={zone} onChange={(event) => { setZone(event.target.value); setFilters([]); setSubmissionPicks([]); }}>
               {dungeonOptions.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
             </select></label>
@@ -450,6 +446,10 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
         ) : <button onClick={() => void signIn("discord", { callbackUrl: "/wowforever" })}>Sign in with Discord</button>}
       </details>
       <p role="status">{notice}</p>
+      <RunReports signedIn={signedIn} admin={admin} target={reportTarget} close={() => setReportTarget(null)} />
+      {!review && <button type="button" onClick={() => setReportTarget({
+        dungeon: builder ? builderZone : allDungeons ? undefined : zone,
+      })}>Report an issue</button>}
       {admin && !builder && !creator && <button disabled={loading || busy} onClick={() => {
         setRuns([]);
         setSample(false);
@@ -493,6 +493,10 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
               dialog.current?.close();
               setBuilder(true);
             }}>Load route</button>}
+            {!review && !sample && <button type="button" onClick={() => {
+              dialog.current?.close();
+              setReportTarget({ runId: String(run.id), dungeon: run.dungeon });
+            }}>Report this run</button>}
             {review && <div className={styles.decisions}>
               {Object.hasOwn(dungeons, run.dungeon) && <button disabled={busy || Boolean(editingBosses)} onClick={() => {
                 setNotice("");

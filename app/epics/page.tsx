@@ -26,6 +26,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { EpicProgressProvider } from "@/components/EpicProgressProvider";
 import "./epic-page.css";
 
 // Import types and constants from types module (not exported from page itself)
@@ -188,4 +189,6 @@ async function EpicsPageContent() {
   );
 }
 
-export default EpicsPageContent;
+export default async function EpicsPage() {
+  return <EpicProgressProvider>{await EpicsPageContent()}</EpicProgressProvider>;
+}

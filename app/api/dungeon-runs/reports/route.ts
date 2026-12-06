@@ -1,0 +1,69 @@
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { dungeonRunsDb, isDungeonRunAdmin } from "@/lib/dungeon-runs";
+import { dungeons } from "@/app/dungeon-runs/route-data";
+
+function reply(data: object, status = 200) {
+  return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+export async function GET() {
+  if (!isDungeonRunAdmin((await getServerSession(authOptions))?.user?.discordUserId)) {
+    return reply({ error: "Admin access required." }, 403);
+  }
+  try {
+    const db = await dungeonRunsDb();
+    const { rows } = await db.query(`
+      select r.id, r.run_id, r.dungeon, r.message, r.submitted_at, d.video_id, d.start_seconds
+      from public.dungeon_run_reports r left join public.dungeon_runs d on d.id = r.run_id
+      order by r.id desc limit 100
+    `);
+    return reply({ reports: rows });
+  } catch {
+    return reply({ error: "Could not load reports." }, 503);
+  }
+}
+
+export async function POST(request: Request) {
+  const id = (await getServerSession(authOptions))?.user?.discordUserId;
+  if (!id) return reply({ error: "Sign in with Discord to send a report." }, 401);
+  const body = await request.json().catch(() => null);
+  const message = typeof body?.message === "string" ? body.message.trim() : "";
+  const runId = body?.runId ?? null;
+  const dungeon = body?.dungeon ?? null;
+  if (!message || message.length > 1000 ||
+      (runId !== null && (typeof runId !== "string" || !/^\d{1,18}$/.test(runId))) ||
+      (dungeon !== null && (typeof dungeon !== "string" || !Object.hasOwn(dungeons, dungeon)))) {
+    return reply({ error: "Enter a report of up to 1,000 characters." }, 400);
+  }
+  try {
+    const db = await dungeonRunsDb();
+    const client = await db.connect();
+    try {
+      await client.query("begin");
+      await client.query("select pg_advisory_xact_lock(hashtext('dungeon_run_reports'), hashtext($1))", [id]);
+      const { rows } = await client.query(
+        "select dungeon from public.dungeon_runs where id = $1 and status = 'approved'", [runId],
+      );
+      if (runId !== null && !rows.length) {
+        await client.query("rollback");
+        return reply({ error: "This published run is no longer available." }, 404);
+      }
+      const { rowCount } = await client.query(`
+        insert into public.dungeon_run_reports (discord_id, run_id, dungeon, message)
+        select $1, $2, $3, $4 where (select count(*) from public.dungeon_run_reports
+          where discord_id = $1 and submitted_at > statement_timestamp() - interval '30 minutes') < 5
+      `, [id, runId, rows[0]?.dungeon ?? dungeon, message]);
+      await client.query("commit");
+      return rowCount ? reply({ message: "Report sent privately." }, 201)
+        : reply({ error: "You can send five reports per 30 minutes." }, 429);
+    } catch (error) {
+      await client.query("rollback").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  } catch {
+    return reply({ error: "Could not send the report. Please try again." }, 503);
+  }
+}
