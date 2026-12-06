@@ -15,6 +15,7 @@ const materials: Record<string, string> = {
   largeBrilliant: "Large Brilliant Shard",
 };
 const coins = [["Gold", "g", 10000], ["Silver", "s", 100], ["Copper", "c", 1]] as const;
+const rankingEstimates = ["Worst case", "Estimated average", "Best case"] as const;
 const coinParts = (value: number) => [Math.floor(value / 10000), Math.floor(value / 100) % 100, value % 100];
 const money = (value: number) => coinParts(Math.round(value)).map((part, index) => `${part}${coins[index][1]}`).join(" ");
 const clockTime = (value: number) => `${Math.floor(value / 60)}:${String(value % 60).padStart(2, "0")}`;
@@ -78,6 +79,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
   const [rankDungeon, setRankDungeon] = useState("all");
   const [rankClass, setRankClass] = useState("");
   const [rankDE, setRankDE] = useState(false);
+  const [rankEstimate, setRankEstimate] = useState(1);
   const [rankRuns, setRankRuns] = useState<Run[]>([]);
   const [rankStatus, setRankStatus] = useState("");
   const [rankPage, setRankPage] = useState(1);
@@ -94,7 +96,8 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
   const editedDuration = editingBosses ? readTime(editingBosses.end) - readTime(editingBosses.start) : 0;
   const dialog = useRef<HTMLDialogElement>(null);
   const [clear, setClear] = useState("");
-  const [reset, setReset] = useState("");
+  const [resetMinutes, setResetMinutes] = useState("");
+  const [resetSeconds, setResetSeconds] = useState("");
   const [auctionPrices, setAuctionPrices] = useState<Record<string, string[]>>({});
   const [overrides, setOverrides] = useState<Record<string, Record<string, string[]>>>({});
   const [market, setMarket] = useState(["us", "normal", "alliance"]);
@@ -249,8 +252,24 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
       ? selected.reduce((sum, boss) => sum + readTime(bossTimes[boss.name]), 0)
       : 0
     : readTime(clear);
-  const pace = (seconds: number) => seconds > 0 ? Math.min(5, 3600 / (seconds + readTime(reset.trim() || "0"))) : 0;
-  const validReset = Number.isSafeInteger(readTime(reset.trim() || "0"));
+  const resetTotal = Number(resetMinutes) * 60 + Number(resetSeconds);
+  const validReset = /^\d*$/.test(resetMinutes) && /^\d*$/.test(resetSeconds) &&
+    Number(resetSeconds) <= 59 && Number.isSafeInteger(resetTotal);
+  const pace = (seconds: number) => seconds > 0 && validReset ? Math.min(5, 3600 / (seconds + resetTotal)) : 0;
+  function resetFields() {
+    return <fieldset className={styles.builderSection}>
+      <legend>Run-out and reset</legend>
+      <div className={styles.form}>
+        <label>Minutes<input inputMode="numeric" value={resetMinutes} placeholder="0" onChange={(event) => {
+          setResetMinutes(event.target.value); setRankPage(1);
+        }} /></label>
+        <label>Seconds<input inputMode="numeric" value={resetSeconds} placeholder="0" onChange={(event) => {
+          setResetSeconds(event.target.value); setRankPage(1);
+        }} /></label>
+      </div>
+      {!validReset && <small role="status">Enter whole minutes and 0 to 59 seconds.</small>}
+    </fieldset>;
+  }
   const rankCandidates = rankRuns.filter((run) =>
     (rankDungeon === "all" || run.dungeon === rankDungeon) && (!rankClass || run.class_name === rankClass));
   const ranked = rankings && validReset ? rankCandidates.flatMap((run) => {
@@ -262,7 +281,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
         const material = kind === undefined ? model.material : kind;
         return typeof material === "string" && copperPrice(material) === null;
       })))) return [];
-    return [{ run, gold: estimate(rankDE, bosses, model.material)[1] * pace(duration(run)) }];
+    return [{ run, gold: estimate(rankDE, bosses, model.material)[rankEstimate] * pace(duration(run)) }];
   }).sort((a, b) => b.gold - a.gold || duration(a.run) - duration(b.run)) : [];
 
   function marketFields() {
@@ -479,13 +498,16 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
           <label>Valuation<select value={rankDE ? "de" : "vendor"} onChange={(event) => { setRankDE(event.target.value === "de"); setRankPage(1); }}>
             <option value="vendor">Vendor only</option><option value="de">Vendor or disenchant</option>
           </select></label>
+          <label>Rank by<select value={rankEstimate} onChange={(event) => { setRankEstimate(Number(event.target.value)); setRankPage(1); }}>
+            {rankingEstimates.map((label, index) => <option key={label} value={index}>{label}</option>)}
+          </select></label>
           <label>Dungeon<select value={rankDungeon} onChange={(event) => { setRankDungeon(event.target.value); setRankPage(1); }}>
             <option value="all">All dungeons</option>{dungeonOptions.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
           </select></label>
           <label>Class<select value={rankClass} onChange={(event) => { setRankClass(event.target.value); setRankPage(1); }}>
             <option value="">All classes</option>{Object.keys(classColors).sort().map((name) => <option key={name}>{name}</option>)}
           </select></label>
-          <label>Run-out and reset (m:ss)<input value={reset} placeholder="0:00" onChange={(event) => { setReset(event.target.value); setRankPage(1); }} /></label>
+          {resetFields()}
         </div>
         {rankDE && <fieldset className={styles.builderSection}><legend>Auction house market</legend>
           {marketFields()}
@@ -493,10 +515,10 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
           <p role="status">{marketStatus}</p>
           <details><summary>Manual shard prices</summary>{priceFields(Object.keys(materials))}</details>
         </fieldset>}
-        {!validReset ? <p role="status">Enter a valid reset time, such as 1:30.</p> : rankStatus ? <p role="status">{rankStatus}</p> : <>
+        {validReset && (rankStatus ? <p role="status">{rankStatus}</p> : <>
           <p>{ranked.length} ranked {ranked.length === 1 ? "run" : "runs"}{rankCandidates.length > ranked.length ? ` · ${rankCandidates.length - ranked.length} unranked (loot or price data unavailable)` : ""}</p>
           {!!ranked.length && <div className={styles.routeTableScroll}><table className={styles.table}>
-            <thead><tr><th>Dungeon and bosses</th><th>Class / spec</th><th>Clear time</th><th>Est. avg. gold/hr</th><th>Run</th></tr></thead>
+            <thead><tr><th>Dungeon and bosses</th><th>Class / spec</th><th>Clear time</th><th aria-sort="descending">Gold/hr <small>({rankingEstimates[rankEstimate]})</small></th><th>Run</th></tr></thead>
             <tbody>{ranked.slice((Math.min(rankPage, Math.ceil(ranked.length / 20)) - 1) * 20, Math.min(rankPage, Math.ceil(ranked.length / 20)) * 20).map(({ run, gold }) => <tr key={run.id}>
               <th scope="row">{dungeonName(run.dungeon)}<div className={styles.bossLineup}>{run.bosses.map((boss) => <span key={boss}>{boss}</span>)}</div></th>
               <td>{run.class_name}{run.spec && ` · ${run.spec}`}</td><td>{clockTime(duration(run))}</td><td>{money(gold)}</td>
@@ -509,7 +531,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
             <span>Page {Math.min(rankPage, Math.ceil(ranked.length / 20))} of {Math.ceil(ranked.length / 20)}</span>
             <button disabled={rankPage >= Math.ceil(ranked.length / 20)} onClick={() => setRankPage(rankPage + 1)}>Next</button>
           </div>}
-        </>}
+        </>)}
       </section>}
       <section className={styles.browser} hidden={!builder || rankings}>
         <div className={styles.heading}><h2>Build your route</h2><button onClick={() => setBuilder(false)}>Back to routes</button></div>
@@ -528,7 +550,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
           <label>Timing<select value={perBoss ? "boss" : "total"} onChange={(event) => setPerBoss(event.target.value === "boss")}><option value="total">Total clear time</option><option value="boss">Per-boss times</option></select></label>
           {perBoss ? selected.map((boss) => <label key={boss.name}>{boss.name} (m:ss)<input placeholder="2:30" value={bossTimes[boss.name] ?? ""} aria-invalid={Boolean(bossTimes[boss.name]) && Number.isNaN(readTime(bossTimes[boss.name]))} onChange={(event) => setBossTimes({ ...bossTimes, [boss.name]: event.target.value })} /></label>) :
             <label>Zone-in to final kill (m:ss)<input placeholder="12:00" value={clear} aria-invalid={Boolean(clear) && Number.isNaN(readTime(clear))} onChange={(event) => setClear(event.target.value)} /></label>}
-          <label>Run-out and reset (m:ss)<input placeholder="2:00" value={reset} aria-invalid={Boolean(reset) && Number.isNaN(readTime(reset))} onChange={(event) => setReset(event.target.value)} /></label>
+          {resetFields()}
         </div></fieldset>
         <fieldset className={styles.builderSection}><legend>Shard prices</legend>
           {marketFields()}
@@ -564,8 +586,8 @@ export default function DungeonRuns({ signedIn, admin, creator = "" }: { signedI
             </select></label>
             <label>YouTube video URL<input name="video" type="url" required maxLength={2048} /></label>
             <label>YouTube channel link<input name="channelUrl" type="url" required maxLength={350} placeholder="https://www.youtube.com/@YourHandle" /></label>
-            <label>Zone-in timestamp<input name="start" placeholder="e.g. 1:11" required /><small>Video time at entry, in m:ss.</small></label>
-            <label>Final-kill timestamp<input name="end" placeholder="e.g. 10:03" required /><small>Video time at the last kill. Enter 10:00 for ten minutes.</small></label>
+            <label>Zone-in timestamp<input name="start" placeholder="e.g. 1:11" required /><small>Video time at entry, in m:ss or h:mm:ss.</small></label>
+            <label>Final-kill timestamp<input name="end" placeholder="e.g. 10:03" required /><small>Video time at the last kill, in m:ss or h:mm:ss.</small></label>
             <label>Notes (optional)<textarea name="notes" maxLength={1000} /></label>
             <label>Dungeon<select value={zone} onChange={(event) => { setZone(event.target.value); setFilters([]); setSubmissionPicks([]); }}>
               {dungeonOptions.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
