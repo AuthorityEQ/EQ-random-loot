@@ -72,15 +72,19 @@ export async function POST(request: Request) {
       const ids = [...new Set<string>((data.items ?? [])
         .map((item: { id?: { videoId?: string } }) => item.id?.videoId)
         .filter((id: unknown) => typeof id === "string" && /^[\w-]{11}$/.test(id) && !starterVideoIds.includes(id)))];
-      const eligible = new Set<string>();
+      const eligible = new Map<string, string>();
       if (ids.length) {
         const details = new URL("https://www.googleapis.com/youtube/v3/videos");
-        details.search = new URLSearchParams({ key: key!, part: "contentDetails", id: ids.join(",") }).toString();
+        details.search = new URLSearchParams({ key: key!, part: "contentDetails,snippet", hl: "en", id: ids.join(","),
+          fields: "items(id,contentDetails/duration,snippet/localized/title)" }).toString();
         const durations = await fetch(details, { cache: "no-store", signal: AbortSignal.timeout(10000) });
         if (!durations.ok) return reply({ error: "YouTube video duration lookup failed. Try again." }, 503);
         const metadata = await durations.json();
         for (const video of metadata.items ?? []) {
-          if (exceedsShortsDuration(video.contentDetails?.duration)) eligible.add(video.id);
+          if (exceedsShortsDuration(video.contentDetails?.duration)) {
+            const localized = video.snippet?.localized?.title;
+            eligible.set(video.id, typeof localized === "string" ? localized.trim() : "");
+          }
         }
       }
       checked += (data.items ?? []).length;
@@ -89,7 +93,7 @@ export async function POST(request: Request) {
         const s = item.snippet;
         if (!eligible.has(id) || !s?.title || !s.channelTitle) continue;
         eligibleCount++;
-        const title = String(s.title).slice(0, 300);
+        const title = (eligible.get(id) || String(s.title)).slice(0, 300);
         const lower = title.toLowerCase();
         const dungeon = dungeonOptions.find(({ name }) => lower.includes(name.toLowerCase()))?.key ?? "";
         const pov = videoClasses.find((name) => new RegExp(`\\b${name}\\b`, "i").test(title)) ?? "";
