@@ -46,6 +46,7 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, unavailab
     hiddenIds.includes(video.id) === (admin && showRemoved) &&
     (category === "All videos" || (category === "Gold farms" && video.badges.includes("Gold Farm")) ||
       (category === "Dungeon guides" && video.badges.includes("Dungeon Guide")) ||
+      (category === "Other" && video.badges.includes("Other")) ||
       (category === "Class strategies" && (video.badges.includes("Class Strategy") || !!video.pov))) &&
     (!dungeon || dungeon === video.dungeon) && (!pov || pov === video.pov) &&
     [video.title, video.creator, ...video.badges, video.dungeon, video.topic, video.spec, video.pov].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
@@ -85,7 +86,7 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, unavailab
     <div className={styles.toolbar}>
       <label>Search videos<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
       <label>Category<select value={category} onChange={(event) => { setCategory(event.target.value); setDungeon(""); setPov(""); }}>
-        {["All videos", "Dungeon guides", "Gold farms", "Class strategies"].map((name) => <option key={name}>{name}</option>)}
+        {["All videos", "Dungeon guides", "Gold farms", "Class strategies", "Other"].map((name) => <option key={name}>{name}</option>)}
       </select></label>
       {category !== "Gold farms" && <>
         <label>Dungeon<select value={dungeon} onChange={(event) => setDungeon(event.target.value)}>

@@ -7,6 +7,14 @@ import { starterVideoIds, videoBadges, videoClasses } from "@/lib/video-hub";
 const reply = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const account = async () => (await getServerSession(authOptions))?.user?.discordUserId;
 
+function exceedsShortsDuration(value: unknown) {
+  if (typeof value !== "string") return false;
+  const match = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(value);
+  if (!match) return false;
+  const [, hours = "0", minutes = "0", seconds = "0"] = match;
+  return Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds) > 180;
+}
+
 function tags(body: Record<string, unknown>) {
   const { dungeon, pov, spec, badges } = body;
   if (typeof dungeon !== "string" || (dungeon && !Object.hasOwn(dungeons, dungeon)) ||
@@ -49,11 +57,25 @@ export async function POST(request: Request) {
       const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10000) });
       if (!response.ok) return reply({ error: "YouTube search failed. Check the API key and quota." }, 503);
       const data = await response.json();
+      const ids = [...new Set<string>((data.items ?? [])
+        .map((item: { id?: { videoId?: string } }) => item.id?.videoId)
+        .filter((id: unknown) => typeof id === "string" && /^[\w-]{11}$/.test(id) && !starterVideoIds.includes(id)))];
+      const eligible = new Set<string>();
+      if (ids.length) {
+        const details = new URL("https://www.googleapis.com/youtube/v3/videos");
+        details.search = new URLSearchParams({ key: key!, part: "contentDetails", id: ids.join(",") }).toString();
+        const durations = await fetch(details, { cache: "no-store", signal: AbortSignal.timeout(10000) });
+        if (!durations.ok) return reply({ error: "YouTube video duration lookup failed. Try again." }, 503);
+        const metadata = await durations.json();
+        for (const video of metadata.items ?? []) {
+          if (exceedsShortsDuration(video.contentDetails?.duration)) eligible.add(video.id);
+        }
+      }
       let added = 0;
       for (const item of data.items ?? []) {
         const id = item.id?.videoId;
         const s = item.snippet;
-        if (typeof id !== "string" || !/^[\w-]{11}$/.test(id) || starterVideoIds.includes(id) || !s?.title || !s.channelTitle) continue;
+        if (!eligible.has(id) || !s?.title || !s.channelTitle) continue;
         const title = String(s.title).slice(0, 300);
         const lower = title.toLowerCase();
         const dungeon = dungeonOptions.find(({ name }) => lower.includes(name.toLowerCase()))?.key ?? "";

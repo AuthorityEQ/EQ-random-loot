@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { dungeonOptions } from "../../dungeon-runs/route-data";
 import { videoBadges, videoClasses, type VideoCandidate } from "@/lib/video-hub";
@@ -17,7 +17,7 @@ function Fields({ video }: { video?: VideoCandidate }) {
       {videoClasses.map((name) => <option key={name}>{name}</option>)}
     </select></label>
     <label>Spec POV<input name="spec" defaultValue={video?.spec ?? ""} maxLength={30} /></label>
-    <fieldset className={styles.builderSection}><legend>Badges</legend>
+    <fieldset className={`${styles.builderSection} ${styles.videoBadges}`}><legend>Badges</legend>
       {videoBadges.map((badge) => <label key={badge}><input name="badges" type="checkbox" value={badge} defaultChecked={video?.badges.includes(badge)} /> {badge}</label>)}
     </fieldset>
   </>;
@@ -26,8 +26,8 @@ function Fields({ video }: { video?: VideoCandidate }) {
 export default function VideoReview({ admin, signedIn }: { admin: boolean; signedIn: boolean }) {
   const router = useRouter();
   const [items, setItems] = useState<VideoCandidate[]>([]);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [badge, setBadge] = useState<string>(videoBadges[0]);
+  const [edited, setEdited] = useState<string[]>([]);
+  const reviewList = useRef<HTMLUListElement>(null);
   const [days, setDays] = useState(30);
   const [cursor, setCursor] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,9 +52,49 @@ export default function VideoReview({ admin, signedIn }: { admin: boolean; signe
       if ("cursor" in data) setCursor(data.cursor ?? "");
       form?.reset();
       if (admin) await load();
-      if (method === "PATCH") { setSelected([]); router.refresh(); }
+      if (method === "PATCH") {
+        if ("ids" in body && Array.isArray(body.ids)) {
+          setEdited((current) => current.filter((id) => !(body.ids as string[]).includes(id)));
+        }
+        router.refresh();
+      }
     } catch (error) { setNotice(error instanceof Error ? error.message : "Could not complete the request."); }
     finally { setBusy(false); }
+  }
+  async function publishEdited() {
+    if (busy || !reviewList.current) return;
+    const forms = Array.from(reviewList.current.querySelectorAll<HTMLFormElement>("form[data-video-id]"))
+      .filter((form) => edited.includes(form.dataset.videoId!));
+    const videos = forms.map((form) => {
+      const data = new FormData(form);
+      return { id: form.dataset.videoId!, dungeon: data.get("dungeon"), pov: data.get("pov"),
+        spec: data.get("spec"), badges: data.getAll("badges") };
+    });
+    const invalid = videos.findIndex(({ dungeon, pov, spec, badges }) =>
+      !badges.length || (badges.includes("Dungeon Guide") && !dungeon) || (spec && !pov));
+    if (invalid !== -1) {
+      forms[invalid].scrollIntoView({ block: "center" });
+      setNotice("Each edited video needs a badge. Dungeon guides need a dungeon, and specs need a class.");
+      return;
+    }
+    setBusy(true);
+    const published: string[] = [];
+    try {
+      for (const { id, ...tags } of videos) {
+        const response = await fetch(endpoint, { method: "PATCH", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "publish", ids: [id], ...tags }) });
+        if (!response.ok) throw new Error((await response.json()).error ?? "Could not publish video.");
+        published.push(id);
+      }
+      setNotice(`Published ${published.length} videos.`);
+    } catch (error) {
+      setNotice(`Published ${published.length} of ${videos.length}. ${error instanceof Error ? error.message : "Try again."}`);
+    } finally {
+      setItems((current) => current.filter(({ id }) => !published.includes(id)));
+      setEdited((current) => current.filter((id) => !published.includes(id)));
+      if (published.length) router.refresh();
+      setBusy(false);
+    }
   }
   function submit(event: FormEvent<HTMLFormElement>, id?: string) {
     event.preventDefault();
@@ -86,25 +126,29 @@ export default function VideoReview({ admin, signedIn }: { admin: boolean; signe
         <button disabled={busy} onClick={() => void act("POST", { action: "discover", days })}>Find new videos</button>
         {cursor && <button disabled={busy} onClick={() => void act("POST", { action: "discover", days, cursor })}>Find more</button>}
       </div>
-      {!!items.length && <div className={styles.adminToolbar}>
-        <select aria-label="Badge to add" value={badge} onChange={(event) => setBadge(event.target.value)}>
-          {videoBadges.map((value) => <option key={value}>{value}</option>)}
-        </select>
-        <button disabled={busy || !selected.length} onClick={() => void act("PATCH", { action: "tag", ids: selected, dungeon: "", pov: "", spec: "", badges: [badge] })}>Add badge to selected</button>
-      </div>}
-      <ul className={styles.videoGrid}>{items.map((video) => <li key={video.id}>
+      <ul ref={reviewList} className={styles.videoGrid}>{items.map((video) => <li key={video.id}>
         <a href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noreferrer">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`} alt="" width={320} height={180} loading="lazy" />
           <strong>{video.title}</strong><small>{video.creator}{video.uploaded && ` · ${video.uploaded.slice(0, 10)}`}</small>
         </a>
-        <label><input type="checkbox" checked={selected.includes(video.id)} onChange={(event) => setSelected(event.target.checked ? [...selected,video.id] : selected.filter((id) => id !== video.id))} /> Select video</label>
-        <form className={styles.reportForm} onSubmit={(event) => submit(event, video.id)}>
+        <form className={`${styles.reportForm} ${styles.videoReviewForm}`} data-video-id={video.id}
+          onChange={() => setEdited((current) => current.includes(video.id) ? current : [...current, video.id])}
+          onSubmit={(event) => submit(event, video.id)}>
           <Fields key={JSON.stringify(video)} video={video} />
           <button disabled={busy}>Publish</button>
           <button type="button" disabled={busy} onClick={() => void act("PATCH",{ action:"dismiss", ids:[video.id] })}>Dismiss</button>
         </form>
       </li>)}</ul>
+      {!!items.length && <div className={styles.adminToolbar}>
+        <button type="button" disabled={busy || !items.some(({ id }) => edited.includes(id))}
+          onClick={() => void publishEdited()}>Publish edited videos ({items.filter(({ id }) => edited.includes(id)).length})</button>
+        <button type="button" disabled={busy || !items.some(({ id }) => !edited.includes(id))}
+          onClick={() => {
+            const ids = items.filter(({ id }) => !edited.includes(id)).map(({ id }) => id);
+            if (window.confirm(`Skip ${ids.length} untouched videos shown here?`)) void act("PATCH", { action: "dismiss", ids });
+          }}>Skip untouched videos</button>
+      </div>}
       {!items.length && <p>No pending videos.</p>}
     </details>}
     <p role="status">{busy ? "Working..." : notice}</p>
