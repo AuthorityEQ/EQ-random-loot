@@ -51,7 +51,10 @@ export default function VideoReview({ admin, signedIn }: { admin: boolean; signe
       setNotice(data.message);
       if ("cursor" in data) setCursor(data.cursor ?? "");
       form?.reset();
-      if (admin) await load();
+      if (Array.isArray(data.titles)) {
+        const titles = new Map<string, string>(data.titles.map(({ id, title }: { id: string; title: string }) => [id, title]));
+        setItems((current) => current.map((video) => ({ ...video, title: titles.get(video.id) ?? video.title })));
+      } else if (admin) await load();
       if (method === "PATCH") {
         if ("ids" in body && Array.isArray(body.ids)) {
           setEdited((current) => current.filter((id) => !(body.ids as string[]).includes(id)));
@@ -125,6 +128,8 @@ export default function VideoReview({ admin, signedIn }: { admin: boolean; signe
         </select></label>
         <button disabled={busy} onClick={() => void act("POST", { action: "discover", days })}>Find new videos</button>
         {cursor && <button disabled={busy} onClick={() => void act("POST", { action: "discover", days, cursor })}>Find more</button>}
+        <button type="button" disabled={busy || !items.length}
+          onClick={() => void act("POST", { action: "refresh-titles" })}>Refresh English titles</button>
       </div>
       <ul ref={reviewList} className={`${styles.videoGrid} ${styles.videoReviewGrid}`}>{items.map((video) => <li key={video.id}>
         <a href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noreferrer">
@@ -135,7 +140,7 @@ export default function VideoReview({ admin, signedIn }: { admin: boolean; signe
         <form className={`${styles.reportForm} ${styles.videoReviewForm}`} data-video-id={video.id}
           onChange={() => setEdited((current) => current.includes(video.id) ? current : [...current, video.id])}
           onSubmit={(event) => submit(event, video.id)}>
-          <Fields key={JSON.stringify(video)} video={video} />
+          <Fields key={JSON.stringify([video.dungeon, video.pov, video.spec, video.badges])} video={video} />
           <button disabled={busy}>Publish</button>
           <button type="button" disabled={busy} onClick={() => void act("PATCH",{ action:"dismiss", ids:[video.id] })}>Dismiss</button>
         </form>

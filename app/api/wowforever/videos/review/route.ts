@@ -41,14 +41,40 @@ export async function POST(request: Request) {
   if (!user) return reply({ error: "Sign in with Discord to suggest a video." }, 401);
   const body = await request.json().catch(() => null);
   const discover = body?.action === "discover";
-  if (discover && !isDungeonRunAdmin(user)) return reply({ error: "Admin access required." }, 403);
+  const refreshTitles = body?.action === "refresh-titles";
+  if ((discover || refreshTitles) && !isDungeonRunAdmin(user)) return reply({ error: "Admin access required." }, 403);
   const key = process.env.YOUTUBE_DATA_API_KEY;
-  if (discover && !key) return reply({ error: "YouTube discovery is not configured yet. You can still suggest links." }, 503);
+  if ((discover || refreshTitles) && !key) return reply({ error: "YouTube API access is not configured yet." }, 503);
   const proposed = body && tags(body);
   const id = typeof body?.url === "string" ? youtubeVideoId(body.url) : null;
-  if (!discover && (!id || !proposed)) return reply({ error: "Enter a valid YouTube link and tags." }, 400);
+  if (!discover && !refreshTitles && (!id || !proposed)) return reply({ error: "Enter a valid YouTube link and tags." }, 400);
   try {
     const db = await dungeonRunsDb();
+    if (refreshTitles) {
+      const { rows } = await db.query<{ id: string }>(`select id from public.wow_video_candidates
+        where status = 'pending' order by created_at desc, id limit 100`);
+      const titles: { id: string; title: string }[] = [];
+      for (let offset = 0; offset < rows.length; offset += 50) {
+        const ids = rows.slice(offset, offset + 50).map(({ id }) => id);
+        const url = new URL("https://www.googleapis.com/youtube/v3/videos");
+        url.search = new URLSearchParams({ key: key!, part: "snippet,localizations", hl: "en",
+          id: ids.join(","), fields: "items(id,snippet(defaultLanguage,title),localizations)" }).toString();
+        const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10000) });
+        if (!response.ok) return reply({ error: "Could not look up English titles on YouTube." }, 503);
+        const data = await response.json();
+        for (const video of data.items ?? []) {
+          if (!ids.includes(video.id)) continue;
+          const title = video.localizations?.en?.title ??
+            (/^en(?:-|$)/i.test(video.snippet?.defaultLanguage ?? "") ? video.snippet?.title : null);
+          if (typeof title === "string" && title.trim()) titles.push({ id: video.id, title: title.trim().slice(0, 300) });
+        }
+      }
+      const result = await db.query(`update public.wow_video_candidates as candidate set title = source.title
+        from jsonb_to_recordset($1::jsonb) as source(id text, title text)
+        where candidate.id = source.id and candidate.status = 'pending' and candidate.title is distinct from source.title
+        returning candidate.id, candidate.title`, [JSON.stringify(titles)]);
+      return reply({ message: `Checked ${rows.length} videos. Updated ${result.rows.length} titles.`, titles: result.rows });
+    }
     if (discover) {
       const days = [7, 14, 30, 90].includes(body.days) ? body.days : 30;
       const publishedAfter = new Date(Date.now() - days * 86400000).toISOString();
