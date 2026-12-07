@@ -2,16 +2,13 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { dungeonOptions } from "../../dungeon-runs/route-data";
+import { DungeonTags } from "./DungeonTags";
 import { decodeYoutubeText, videoBadges, videoClasses, type VideoCandidate } from "@/lib/video-hub";
 import styles from "../../dungeon-runs/runs.module.css";
 
 function Fields({ video }: { video?: VideoCandidate }) {
   return <>
-    <label>Dungeon<select name="dungeon" defaultValue={video?.dungeon ?? ""}>
-      <option value="">Not specified</option>
-      {dungeonOptions.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
-    </select></label>
+    <DungeonTags dungeon={video?.dungeon} wings={video?.wings} />
     <label>Class POV<select name="pov" defaultValue={video?.pov ?? ""}>
       <option value="">Not specified</option>
       {videoClasses.map((name) => <option key={name}>{name}</option>)}
@@ -32,6 +29,7 @@ export default function VideoReview({ admin, signedIn }: { admin: boolean; signe
   const [cursor, setCursor] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [suggestionVersion, setSuggestionVersion] = useState(0);
   const endpoint = "/api/wowforever/videos/review";
 
   async function load() {
@@ -51,6 +49,7 @@ export default function VideoReview({ admin, signedIn }: { admin: boolean; signe
       setNotice(data.message);
       if ("cursor" in data) setCursor(data.cursor ?? "");
       form?.reset();
+      if (form) setSuggestionVersion((version) => version + 1);
       if (Array.isArray(data.titles)) {
         const titles = new Map<string, string>(data.titles.map(({ id, title }: { id: string; title: string }) => [id, title]));
         setItems((current) => current.map((video) => ({ ...video, title: titles.get(video.id) ?? video.title })));
@@ -71,7 +70,7 @@ export default function VideoReview({ admin, signedIn }: { admin: boolean; signe
     const videos = forms.map((form) => {
       const data = new FormData(form);
       return { id: form.dataset.videoId!, dungeon: data.get("dungeon"), pov: data.get("pov"),
-        spec: data.get("spec"), badges: data.getAll("badges") };
+        spec: data.get("spec"), badges: data.getAll("badges"), wings: data.getAll("wings") };
     });
     const invalid = videos.findIndex(({ dungeon, pov, spec, badges }) =>
       !badges.length || (badges.includes("Dungeon Guide") && !dungeon) || (spec && !pov));
@@ -106,7 +105,7 @@ export default function VideoReview({ admin, signedIn }: { admin: boolean; signe
     void act(id ? "PATCH" : "POST", {
       action: id ? "publish" : "suggest", ids: id ? [id] : undefined,
       url: data.get("url"), dungeon: data.get("dungeon"), pov: data.get("pov"),
-      spec: data.get("spec"), badges: data.getAll("badges"),
+      spec: data.get("spec"), badges: data.getAll("badges"), wings: data.getAll("wings"),
     }, id ? undefined : form);
   }
   return <>
@@ -114,7 +113,7 @@ export default function VideoReview({ admin, signedIn }: { admin: boolean; signe
       <summary>Suggest a video</summary>
       {signedIn ? <form className={styles.reportForm} onSubmit={submit}>
         <label>YouTube link<input name="url" type="url" required maxLength={2048} /></label>
-        <Fields />
+        <Fields key={suggestionVersion} />
         <button disabled={busy}>Send for review</button>
       </form> : <p>Sign in with Discord to suggest a video.</p>}
     </details>
@@ -140,7 +139,7 @@ export default function VideoReview({ admin, signedIn }: { admin: boolean; signe
         <form className={`${styles.reportForm} ${styles.videoReviewForm}`} data-video-id={video.id}
           onChange={() => setEdited((current) => current.includes(video.id) ? current : [...current, video.id])}
           onSubmit={(event) => submit(event, video.id)}>
-          <Fields key={JSON.stringify([video.dungeon, video.pov, video.spec, video.badges])} video={video} />
+          <Fields key={JSON.stringify([video.dungeon, video.wings, video.pov, video.spec, video.badges])} video={video} />
           <button disabled={busy}>Publish</button>
           <button type="button" disabled={busy} onClick={() => void act("PATCH",{ action:"dismiss", ids:[video.id] })}>Dismiss</button>
         </form>

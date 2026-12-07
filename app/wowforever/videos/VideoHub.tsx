@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { dungeonOptions } from "../../dungeon-runs/route-data";
-import { decodeYoutubeText, videoClasses, type DungeonGuide } from "@/lib/video-hub";
+import { decodeYoutubeText, videoClasses, wingGroups, type DungeonGuide } from "@/lib/video-hub";
+import { DungeonTags } from "./DungeonTags";
 import styles from "../../dungeon-runs/runs.module.css";
 import VideoReview from "./VideoReview";
 
@@ -15,12 +16,12 @@ const videos = [
   { id: "i5mudUrqOks", title: "Fishing for gold while leveling", category: "Gold farms", dungeon: "", topic: "Fishing" },
 ] as const;
 
-function Tags({ dungeon = "", pov = "" }: { dungeon?: string; pov?: string }) {
+function Tags({ dungeon = "", pov = "", wings }: { dungeon?: string; pov?: string; wings?: string[] }) {
   return <>
-    <label>Dungeon<select name="dungeon" required defaultValue={dungeon}>
+    {wings ? <DungeonTags dungeon={dungeon} wings={wings} /> : <label>Dungeon<select name="dungeon" required defaultValue={dungeon}>
       <option value="">Choose a dungeon</option>
       {dungeonOptions.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
-    </select></label>
+    </select></label>}
     <label>Class POV<select name="pov" defaultValue={pov}>
       <option value="">Not specified</option>
       {videoClasses.map((name) => <option key={name}>{name}</option>)}
@@ -39,8 +40,8 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, unavailab
   const [editing, setEditing] = useState("");
   const [showRemoved, setShowRemoved] = useState(false);
   const catalog = [
-    ...guides.map((guide) => ({ ...guide, title: decodeYoutubeText(guide.title), creator: decodeYoutubeText(guide.creator), category: "Dungeon guides", topic: "", dungeon: dungeonOptions.find(({ key }) => key === guide.dungeon)?.name ?? guide.dungeon })),
-    ...videos.filter((video) => !guides.some(({ id }) => id === video.id)).map((video) => ({ ...video, creator: "", pov: "", spec: "", badges: [video.category === "Gold farms" ? "Gold Farm" : "Dungeon Guide"] })),
+    ...guides.map((guide) => ({ ...guide, title: decodeYoutubeText(guide.title), creator: decodeYoutubeText(guide.creator), category: "Dungeon guides", topic: "", dungeonKeys: [guide.dungeon, ...(guide.wings ?? [])], dungeon: [guide.dungeon, ...(guide.wings ?? [])].map((wing) => dungeonOptions.find(({ key }) => key === wing)?.name ?? wing).join(" / ") })),
+    ...videos.filter((video) => !guides.some(({ id }) => id === video.id)).map((video) => ({ ...video, dungeonKeys: dungeonOptions.filter(({ name }) => name === video.dungeon).map(({ key }) => key), creator: "", pov: "", spec: "", badges: [video.category === "Gold farms" ? "Gold Farm" : "Dungeon Guide"] })),
   ];
   const matches = catalog.filter((video) =>
     hiddenIds.includes(video.id) === (admin && showRemoved) &&
@@ -48,7 +49,7 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, unavailab
       (category === "Dungeon guides" && video.badges.includes("Dungeon Guide")) ||
       (category === "Other" && video.badges.includes("Other")) ||
       (category === "Class strategies" && (video.badges.includes("Class Strategy") || !!video.pov))) &&
-    (!dungeon || dungeon === video.dungeon) && (!pov || pov === video.pov) &&
+    (!dungeon || video.dungeonKeys.some((key) => (wingGroups.find((group) => group.key === dungeon)?.wings ?? [dungeon]).includes(key))) && (!pov || pov === video.pov) &&
     [video.title, video.creator, ...video.badges, video.dungeon, video.topic, video.spec, video.pov].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
 
   async function submitChange(method: "POST" | "PATCH", body: object) {
@@ -74,7 +75,8 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, unavailab
 
   function save(event: FormEvent<HTMLFormElement>, id?: string) {
     event.preventDefault();
-    void submitChange(id ? "PATCH" : "POST", { ...Object.fromEntries(new FormData(event.currentTarget)), id });
+    const data = new FormData(event.currentTarget);
+    void submitChange(id ? "PATCH" : "POST", { ...Object.fromEntries(data), id, ...(id ? { wings: data.getAll("wings") } : {}) });
   }
 
   return <main className={styles.page}>
@@ -91,7 +93,8 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, unavailab
       {category !== "Gold farms" && <>
         <label>Dungeon<select value={dungeon} onChange={(event) => setDungeon(event.target.value)}>
           <option value="">All dungeons</option>
-          {dungeonOptions.map(({ key, name }) => <option key={key}>{name}</option>)}
+          {wingGroups.map(({ key, name }) => <option key={key} value={key}>{name} (all wings)</option>)}
+          {dungeonOptions.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
         </select></label>
         <label>Class POV<select value={pov} onChange={(event) => setPov(event.target.value)}>
           <option value="">Any class</option>
@@ -125,7 +128,7 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, unavailab
         </a>
         {admin && guides.some(({ id }) => id === video.id) && (editing === video.id
           ? <form className={styles.reportForm} onSubmit={(event) => void save(event, video.id)}>
-            <Tags dungeon={guides.find(({ id }) => id === video.id)?.dungeon} pov={video.pov} />
+            <Tags dungeon={guides.find(({ id }) => id === video.id)?.dungeon} wings={guides.find(({ id }) => id === video.id)?.wings ?? []} pov={video.pov} />
             <button disabled={busy}>Save tags</button>
             <button type="button" onClick={() => setEditing("")}>Cancel</button>
           </form>

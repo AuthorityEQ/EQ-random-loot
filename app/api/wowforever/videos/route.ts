@@ -3,6 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { dungeonRunsDb, getYoutubeChannel, isDungeonRunAdmin, youtubeVideoId } from "@/lib/dungeon-runs";
 import { videoClasses } from "@/lib/video-hub";
 import { dungeons } from "@/app/dungeon-runs/route-data";
+import { parseWings } from "@/lib/video-hub";
 
 async function canEdit() {
   return isDungeonRunAdmin((await getServerSession(authOptions))?.user?.discordUserId);
@@ -67,8 +68,10 @@ export async function PATCH(request: Request) {
   }
   try {
     const db = await dungeonRunsDb();
-    const result = await db.query("update public.wow_dungeon_guides set dungeon = $2, pov = $3 where id = $1",
-      [body.id, body.dungeon, body.pov]);
+    const wings = parseWings(body.dungeon, body.wings);
+    if (!wings) return Response.json({ error: "Choose wings from the same dungeon group." }, { status: 400 });
+    const result = await db.query("update public.wow_dungeon_guides set dungeon = $2, pov = $3, wings = $4 where id = $1",
+      [body.id, body.dungeon, body.pov, wings]);
     return result.rowCount ? Response.json({ results: ["Tags saved."] })
       : Response.json({ error: "Guide not found." }, { status: 404 });
   } catch {
