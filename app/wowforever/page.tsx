@@ -1,23 +1,33 @@
-import { getServerSession } from "next-auth";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { authOptions } from "@/lib/auth";
-import { isDungeonRunAdmin } from "@/lib/dungeon-runs";
-import DungeonRuns from "../dungeon-runs/DungeonRuns";
-import { guestEnabled } from "@/lib/dungeon-run-guests";
+import styles from "../dungeon-runs/runs.module.css";
 
-const description = "Browse community WoW Forever dungeon runs and estimate gold from vendoring or disenchanting boss loot.";
-
+const description = "Browse WoW Forever dungeon runs, group guides, and gold farming videos.";
 export const metadata: Metadata = {
   description,
-  openGraph: { title: "WoW Forever Dungeon Runs", description, siteName: "Loot Goblin" },
-  twitter: { card: "summary", title: "WoW Forever Dungeon Runs", description },
+  openGraph: { title: "WoW Forever | Loot Goblin", description, siteName: "Loot Goblin" },
 };
+
+const sections = [
+  ["Dungeon Runs", "Timed clears and gold-per-hour rankings", "/wowforever/runs"],
+  ["Dungeon Guides", "Group walkthroughs, boss mechanics, and quests", "/wowforever/videos"],
+  ["Gold Farming", "Open-world farms and gathering routes", "/wowforever/videos?category=farms"],
+  ["Class Strategies", "Class POV videos and class-specific tactics", ""],
+  ["Raid Guides", "Raid walkthroughs and encounter guides", ""],
+];
 
 export default async function WowForeverPage({ searchParams }: { searchParams: Promise<{ creator?: string | string[] }> }) {
   const { creator } = await searchParams;
-  const channel = typeof creator === "string" ? creator.trim().slice(0, 150) : "";
-  const id = (await getServerSession(authOptions))?.user?.discordUserId;
-  const [guestRuns, guestReports] = await Promise.all([guestEnabled("runs"), guestEnabled("reports")]);
-  return <DungeonRuns key={channel} creator={channel} signedIn={Boolean(id)} admin={isDungeonRunAdmin(id)}
-    guestRuns={guestRuns} guestReports={guestReports} />;
+  if (typeof creator === "string" && creator.trim()) {
+    redirect("/wowforever/runs?" + new URLSearchParams({ creator }));
+  }
+
+  return <main className={styles.page}>
+    <h1>WoW Forever</h1>
+    <ul className={styles.videoGrid}>{sections.map(([title, detail, href]) => <li key={title}>
+      {href ? <Link className={styles.hubSection} href={href}><strong>{title}</strong><small>{detail}</small></Link>
+        : <div className={styles.hubSection}><strong>{title}</strong><small>{detail}</small><small>Coming soon</small></div>}
+    </li>)}</ul>
+  </main>;
 }

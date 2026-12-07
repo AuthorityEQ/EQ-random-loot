@@ -54,7 +54,7 @@ function timestamp(seconds: number) {
     .map((value) => String(value).padStart(2, "0")).join(":");
 }
 
-const creatorHref = (channel: string) => "/wowforever?" + new URLSearchParams({ creator: channel });
+const creatorHref = (channel: string) => "/wowforever/runs?" + new URLSearchParams({ creator: channel });
 
 export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns = false, guestReports = false }: {
   signedIn: boolean; admin: boolean; creator?: string; guestRuns?: boolean; guestReports?: boolean;
@@ -411,8 +411,9 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
 
   return (
     <main className={styles.page}>
+      {!creator && <nav className={styles.adminToolbar} aria-label="WoW Forever"><a href="/wowforever">WoW Forever</a><a href="/wowforever/videos">Dungeon Guides</a></nav>}
       {creator && !review ? <header className={styles.creatorHeader}>
-        <a href="/wowforever">Back to Dungeon Runs</a>
+        <a href="/wowforever/runs">Back to Dungeon Runs</a>
         <div className={styles.creatorHeading}>
           <h1>{runs[0]?.youtube_channel ?? creator}</h1>
           {channelUrl && <a className={styles.youtubeLink} href={channelUrl} target="_blank" rel="noreferrer">View YouTube channel</a>}
@@ -633,7 +634,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
             ))}</div></fieldset>
             <button disabled={busy || !submissionPicks.length}>Submit for review</button>
           </form>
-        ) : <button onClick={() => void signIn("discord", { callbackUrl: "/wowforever" })}>Sign in with Discord</button>}
+        ) : <button onClick={() => void signIn("discord", { callbackUrl: "/wowforever/runs" })}>Sign in with Discord</button>}
       </details>
       <p role="status">{notice}</p>
       <RunReports signedIn={signedIn} guest={guestReports} admin={false} target={reportTarget} close={() => setReportTarget(null)} />

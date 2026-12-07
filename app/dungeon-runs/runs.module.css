@@ -221,3 +221,12 @@
 .reportList p { white-space: pre-wrap; }
 .adminToolbar { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .5rem 1rem; }
 .page .adminToolbar button[aria-pressed="true"] { border-color: var(--gold); background: #4a3821; }
+.videoGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; padding: 0; list-style: none; }
+.videoGrid li { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.videoGrid a { display: grid; gap: .55rem; color: inherit; padding-bottom: .85rem; text-decoration: none; }
+.videoGrid a:hover strong { text-decoration: underline; }
+.videoGrid img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #141210; }
+.videoGrid strong, .videoGrid small, .videoGrid span { margin-inline: .85rem; }
+.videoGrid span, .adminToolbar a { color: var(--gold); }
+.videoGrid .hubSection { display: grid; gap: .55rem; padding: 1rem 0; }
+.hubSection strong { font-family: Georgia, serif; font-size: 1.25rem; }

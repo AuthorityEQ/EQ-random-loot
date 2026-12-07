@@ -21,6 +21,14 @@ export async function dungeonRunsDb() {
       status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
       unique (video_id, start_seconds, end_seconds)
     );
+    create table if not exists public.wow_dungeon_guides (
+      id text primary key,
+      title text not null,
+      creator text not null,
+      dungeon text not null,
+      pov text not null
+    );
+    alter table public.wow_dungeon_guides enable row level security;
     create index if not exists dungeon_runs_account_time
       on public.dungeon_runs (discord_id, submitted_at);
     create table if not exists public.dungeon_shard_snapshots (
@@ -87,6 +95,7 @@ export async function getYoutubeChannel(videoId: string) {
     if (!response.ok) return null;
     const data = await response.json();
     return {
+      title: typeof data?.title === "string" ? data.title.trim().slice(0, 300) : "",
       name: typeof data?.author_name === "string" ? data.author_name.trim().slice(0, 150) || null : null,
       url: typeof data?.author_url === "string" ? youtubeChannelUrl(data.author_url) : null,
     };
