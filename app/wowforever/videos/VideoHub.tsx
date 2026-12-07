@@ -27,7 +27,7 @@ function Tags({ dungeon = "", pov = "" }: { dungeon?: string; pov?: string }) {
   </>;
 }
 
-export default function VideoHub({ guides, admin, unavailable, initialCategory }: { guides: DungeonGuide[]; admin: boolean; unavailable: boolean; initialCategory: string }) {
+export default function VideoHub({ guides, hiddenIds, admin, unavailable, initialCategory }: { guides: DungeonGuide[]; hiddenIds: string[]; admin: boolean; unavailable: boolean; initialCategory: string }) {
   const router = useRouter();
   const [category, setCategory] = useState(initialCategory);
   const [dungeon, setDungeon] = useState("");
@@ -36,35 +36,41 @@ export default function VideoHub({ guides, admin, unavailable, initialCategory }
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<string[]>([]);
   const [editing, setEditing] = useState("");
+  const [showRemoved, setShowRemoved] = useState(false);
   const catalog = [
     ...guides.map((guide) => ({ ...guide, category: "Dungeon guides", topic: "", dungeon: dungeonOptions.find(({ key }) => key === guide.dungeon)?.name ?? guide.dungeon })),
     ...videos.filter((video) => !guides.some(({ id }) => id === video.id)).map((video) => ({ ...video, creator: "", pov: "" })),
   ];
   const matches = catalog.filter((video) =>
+    hiddenIds.includes(video.id) === (admin && showRemoved) &&
     (category === "All videos" || category === video.category) &&
     (!dungeon || dungeon === video.dungeon) && (!pov || pov === video.pov) &&
     [video.title, video.creator, video.category, video.dungeon, video.topic, video.pov].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
 
-  async function save(event: FormEvent<HTMLFormElement>, id?: string) {
-    event.preventDefault();
+  async function submitChange(method: "POST" | "PATCH", body: object) {
     if (busy) return;
     setBusy(true);
     setResults([]);
     try {
       const response = await fetch("/api/wowforever/videos", {
-        method: id ? "PATCH" : "POST",
+        method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...Object.fromEntries(new FormData(event.currentTarget)), id }),
+        body: JSON.stringify(body),
       });
       const data = await response.json();
       setResults(response.ok ? data.results : [data.error]);
-      if (response.ok && id) setEditing("");
+      if (response.ok && method === "PATCH") setEditing("");
       router.refresh();
     } catch {
       setResults(["Could not save guides. Try again."]);
     } finally {
       setBusy(false);
     }
+  }
+
+  function save(event: FormEvent<HTMLFormElement>, id?: string) {
+    event.preventDefault();
+    void submitChange(id ? "PATCH" : "POST", { ...Object.fromEntries(new FormData(event.currentTarget)), id });
   }
 
   return <main className={styles.page}>
@@ -97,6 +103,9 @@ export default function VideoHub({ guides, admin, unavailable, initialCategory }
         <button disabled={busy}>Publish guides</button>
       </form>
     </details>}
+    {admin && <button type="button" aria-pressed={showRemoved} onClick={() => setShowRemoved(!showRemoved)}>
+      {showRemoved ? "Show listed videos" : "Show removed videos"}
+    </button>}
     {results.length > 0 && <ul role="status">{results.map((result, index) => <li key={index}>{result}</li>)}</ul>}
     {unavailable && <p role="status">Saved guides are temporarily unavailable.</p>}
     <p role="status">{matches.length ? `${matches.length} ${matches.length === 1 ? "video" : "videos"}` : "No matching videos."}</p>
@@ -116,6 +125,9 @@ export default function VideoHub({ guides, admin, unavailable, initialCategory }
             <button type="button" onClick={() => setEditing("")}>Cancel</button>
           </form>
           : <button type="button" onClick={() => setEditing(video.id)}>Edit tags</button>)}
+        {admin && <button type="button" disabled={busy || unavailable} onClick={() => void submitChange("PATCH", { id: video.id, hidden: !showRemoved })}>
+          {showRemoved ? "Restore video" : "Remove from hub"}
+        </button>}
       </li>)}</ul>
   </main>;
 }

@@ -15,12 +15,15 @@ export default async function VideosPage({ searchParams }: { searchParams: Promi
   const admin = isDungeonRunAdmin((await getServerSession(authOptions))?.user?.discordUserId);
   let guides: DungeonGuide[] = [];
   let unavailable = false;
+  let hiddenIds: string[] = [];
   try {
     const db = await dungeonRunsDb();
     const { rows } = await db.query<DungeonGuide>("select id, title, creator, dungeon, pov from public.wow_dungeon_guides order by title, id");
-    guides = rows;
+    const hidden = await db.query<{ id: string }>("select id from public.wow_hidden_videos");
+    hiddenIds = hidden.rows.map(({ id }) => id);
+    guides = admin ? rows : rows.filter(({ id }) => !hiddenIds.includes(id));
   } catch {
     unavailable = true;
   }
-  return <VideoHub key={category} guides={guides} admin={admin} unavailable={unavailable} initialCategory={category === "farms" ? "Gold farms" : "Dungeon guides"} />;
+  return <VideoHub key={category} guides={guides} hiddenIds={hiddenIds} admin={admin} unavailable={unavailable} initialCategory={category === "farms" ? "Gold farms" : "Dungeon guides"} />;
 }

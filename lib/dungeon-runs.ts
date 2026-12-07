@@ -29,6 +29,8 @@ export async function dungeonRunsDb() {
       pov text not null
     );
     alter table public.wow_dungeon_guides enable row level security;
+    create table if not exists public.wow_hidden_videos (id text primary key);
+    alter table public.wow_hidden_videos enable row level security;
     create index if not exists dungeon_runs_account_time
       on public.dungeon_runs (discord_id, submitted_at);
     create table if not exists public.dungeon_shard_snapshots (

@@ -51,6 +51,17 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   if (!await canEdit()) return Response.json({ error: "Admin access required." }, { status: 403 });
   const body = await request.json().catch(() => null);
+  if (typeof body?.hidden === "boolean" && typeof body.id === "string" && /^[\w-]{11}$/.test(body.id)) {
+    try {
+      const db = await dungeonRunsDb();
+      await db.query(body.hidden
+        ? "insert into public.wow_hidden_videos (id) values ($1) on conflict do nothing"
+        : "delete from public.wow_hidden_videos where id = $1", [body.id]);
+      return Response.json({ results: [body.hidden ? "Video removed from the hub." : "Video restored."] });
+    } catch {
+      return Response.json({ error: "Could not update video visibility." }, { status: 503 });
+    }
+  }
   if (!validTags(body) || typeof body.id !== "string" || !/^[\w-]{11}$/.test(body.id)) {
     return Response.json({ error: "Invalid guide or tags." }, { status: 400 });
   }
