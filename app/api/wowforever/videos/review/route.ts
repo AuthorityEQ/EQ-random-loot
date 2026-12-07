@@ -52,7 +52,11 @@ export async function POST(request: Request) {
     if (discover) {
       const days = [7, 14, 30, 90].includes(body.days) ? body.days : 30;
       const publishedAfter = new Date(Date.now() - days * 86400000).toISOString();
-      let cursor = typeof body.cursor === "string" && body.cursor.length < 500 ? body.cursor : null;
+      const continuation = typeof body.cursor === "string" && body.cursor.length < 500
+        ? /^(medium|long):(.*)$/.exec(body.cursor) : null;
+      let duration = continuation?.[1] ?? "medium";
+      let cursor = continuation?.[2] ?? null;
+      let hasMore = true;
       let checked = 0;
       let eligibleCount = 0;
       let added = 0;
@@ -60,7 +64,8 @@ export async function POST(request: Request) {
       const url = new URL("https://www.googleapis.com/youtube/v3/search");
       url.search = new URLSearchParams({ key: key!, part: "snippet", type: "video", maxResults: "50",
         q: '"WoW Forever"|"WoW: Forever"|"World of Warcraft Forever"|"World of Warcraft: Forever"|#WoWForever',
-        publishedAfter, order: "relevance", ...(cursor ? { pageToken: cursor } : {}) }).toString();
+        publishedAfter, order: "relevance", videoDuration: duration,
+        ...(cursor ? { pageToken: cursor } : {}) }).toString();
       const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10000) });
       if (!response.ok) return reply({ error: "YouTube search failed. Check the API key and quota." }, 503);
       const data = await response.json();
@@ -96,10 +101,13 @@ export async function POST(request: Request) {
         added += result.rowCount ?? 0;
       }
       cursor = data.nextPageToken ?? null;
-      if (added >= discoveryBatchTarget || !cursor) break;
+      if (!cursor && duration === "medium") duration = "long";
+      else if (!cursor) hasMore = false;
+      if (added >= discoveryBatchTarget || !hasMore) break;
       }
       const message = `Checked ${checked} YouTube results. ${eligibleCount} passed the duration and metadata checks; ${added} were new to the queue.`;
-      return reply({ message: !cursor ? `${message} No more results in this date range.` : message, cursor });
+      return reply({ message: !hasMore ? `${message} No more results in this date range.` : message,
+        cursor: hasMore ? `${duration}:${cursor ?? ""}` : null });
     }
     if (!id || !proposed || starterVideoIds.includes(id)) return reply({ error: "This video is already listed." }, 409);
     const info = await getYoutubeChannel(id);
