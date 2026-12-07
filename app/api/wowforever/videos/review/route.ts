@@ -6,6 +6,8 @@ import { starterVideoIds, videoBadges, videoClasses } from "@/lib/video-hub";
 
 const reply = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const account = async () => (await getServerSession(authOptions))?.user?.discordUserId;
+const discoveryBatchTarget = 10;
+const discoveryPageLimit = 5;
 
 function exceedsShortsDuration(value: unknown) {
   if (typeof value !== "string") return false;
@@ -49,11 +51,16 @@ export async function POST(request: Request) {
     const db = await dungeonRunsDb();
     if (discover) {
       const days = [7, 14, 30, 90].includes(body.days) ? body.days : 30;
+      const publishedAfter = new Date(Date.now() - days * 86400000).toISOString();
+      let cursor = typeof body.cursor === "string" && body.cursor.length < 500 ? body.cursor : null;
+      let checked = 0;
+      let eligibleCount = 0;
+      let added = 0;
+      for (let page = 0; page < discoveryPageLimit; page++) {
       const url = new URL("https://www.googleapis.com/youtube/v3/search");
       url.search = new URLSearchParams({ key: key!, part: "snippet", type: "video", maxResults: "50",
         q: '"WoW Forever"|"WoW: Forever"|"World of Warcraft Forever"|"World of Warcraft: Forever"|#WoWForever',
-        publishedAfter: new Date(Date.now() - days * 86400000).toISOString(), order: "date",
-        ...(typeof body.cursor === "string" && body.cursor.length < 500 ? { pageToken: body.cursor } : {}) }).toString();
+        publishedAfter, order: "relevance", ...(cursor ? { pageToken: cursor } : {}) }).toString();
       const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10000) });
       if (!response.ok) return reply({ error: "YouTube search failed. Check the API key and quota." }, 503);
       const data = await response.json();
@@ -71,11 +78,12 @@ export async function POST(request: Request) {
           if (exceedsShortsDuration(video.contentDetails?.duration)) eligible.add(video.id);
         }
       }
-      let added = 0;
+      checked += (data.items ?? []).length;
       for (const item of data.items ?? []) {
         const id = item.id?.videoId;
         const s = item.snippet;
         if (!eligible.has(id) || !s?.title || !s.channelTitle) continue;
+        eligibleCount++;
         const title = String(s.title).slice(0, 300);
         const lower = title.toLowerCase();
         const dungeon = dungeonOptions.find(({ name }) => lower.includes(name.toLowerCase()))?.key ?? "";
@@ -87,7 +95,11 @@ export async function POST(request: Request) {
           [id,title,String(s.channelTitle).slice(0,150),dungeon,pov,badges,String(s.publishedAt ?? "").slice(0,30)]);
         added += result.rowCount ?? 0;
       }
-      return reply({ message: `Added ${added} new candidates.`, cursor: data.nextPageToken ?? null });
+      cursor = data.nextPageToken ?? null;
+      if (added >= discoveryBatchTarget || !cursor) break;
+      }
+      const message = `Checked ${checked} YouTube results. ${eligibleCount} passed the duration and metadata checks; ${added} were new to the queue.`;
+      return reply({ message: !cursor ? `${message} No more results in this date range.` : message, cursor });
     }
     if (!id || !proposed || starterVideoIds.includes(id)) return reply({ error: "This video is already listed." }, 409);
     const info = await getYoutubeChannel(id);

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { dungeonOptions } from "../../dungeon-runs/route-data";
-import { videoClasses, type DungeonGuide } from "@/lib/video-hub";
+import { decodeYoutubeText, videoClasses, type DungeonGuide } from "@/lib/video-hub";
 import styles from "../../dungeon-runs/runs.module.css";
 import VideoReview from "./VideoReview";
 
@@ -39,7 +39,7 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, unavailab
   const [editing, setEditing] = useState("");
   const [showRemoved, setShowRemoved] = useState(false);
   const catalog = [
-    ...guides.map((guide) => ({ ...guide, category: "Dungeon guides", topic: "", dungeon: dungeonOptions.find(({ key }) => key === guide.dungeon)?.name ?? guide.dungeon })),
+    ...guides.map((guide) => ({ ...guide, title: decodeYoutubeText(guide.title), creator: decodeYoutubeText(guide.creator), category: "Dungeon guides", topic: "", dungeon: dungeonOptions.find(({ key }) => key === guide.dungeon)?.name ?? guide.dungeon })),
     ...videos.filter((video) => !guides.some(({ id }) => id === video.id)).map((video) => ({ ...video, creator: "", pov: "", spec: "", badges: [video.category === "Gold farms" ? "Gold Farm" : "Dungeon Guide"] })),
   ];
   const matches = catalog.filter((video) =>

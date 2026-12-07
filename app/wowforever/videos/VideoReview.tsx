@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { dungeonOptions } from "../../dungeon-runs/route-data";
-import { videoBadges, videoClasses, type VideoCandidate } from "@/lib/video-hub";
+import { decodeYoutubeText, videoBadges, videoClasses, type VideoCandidate } from "@/lib/video-hub";
 import styles from "../../dungeon-runs/runs.module.css";
 
 function Fields({ video }: { video?: VideoCandidate }) {
@@ -126,11 +126,11 @@ export default function VideoReview({ admin, signedIn }: { admin: boolean; signe
         <button disabled={busy} onClick={() => void act("POST", { action: "discover", days })}>Find new videos</button>
         {cursor && <button disabled={busy} onClick={() => void act("POST", { action: "discover", days, cursor })}>Find more</button>}
       </div>
-      <ul ref={reviewList} className={styles.videoGrid}>{items.map((video) => <li key={video.id}>
+      <ul ref={reviewList} className={`${styles.videoGrid} ${styles.videoReviewGrid}`}>{items.map((video) => <li key={video.id}>
         <a href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noreferrer">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`} alt="" width={320} height={180} loading="lazy" />
-          <strong>{video.title}</strong><small>{video.creator}{video.uploaded && ` · ${video.uploaded.slice(0, 10)}`}</small>
+          <strong>{decodeYoutubeText(video.title)}</strong><small>{decodeYoutubeText(video.creator)}{video.uploaded && ` · ${video.uploaded.slice(0, 10)}`}</small>
         </a>
         <form className={`${styles.reportForm} ${styles.videoReviewForm}`} data-video-id={video.id}
           onChange={() => setEdited((current) => current.includes(video.id) ? current : [...current, video.id])}

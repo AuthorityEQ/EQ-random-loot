@@ -232,6 +232,7 @@
 .page .adminToolbar button[aria-pressed="true"] { border-color: var(--gold); background: #4a3821; }
 .videoGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; padding: 0; list-style: none; }
 .videoGrid li { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.videoReviewGrid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
 .videoGrid a { display: grid; gap: .55rem; color: inherit; padding-bottom: .85rem; text-decoration: none; }
 .videoGrid a:hover strong { text-decoration: underline; }
 .videoGrid img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #141210; }
