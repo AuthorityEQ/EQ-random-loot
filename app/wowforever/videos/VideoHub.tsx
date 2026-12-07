@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { dungeonOptions } from "../../dungeon-runs/route-data";
 import { videoClasses, type DungeonGuide } from "@/lib/video-hub";
 import styles from "../../dungeon-runs/runs.module.css";
+import VideoReview from "./VideoReview";
 
 const videos = [
   { id: "35wGzviefLY", title: "Hall of Thanes: bosses, loot and quests", category: "Dungeon guides", dungeon: "Hall of Thanes", topic: "Walkthrough" },
@@ -27,7 +28,7 @@ function Tags({ dungeon = "", pov = "" }: { dungeon?: string; pov?: string }) {
   </>;
 }
 
-export default function VideoHub({ guides, hiddenIds, admin, unavailable, initialCategory }: { guides: DungeonGuide[]; hiddenIds: string[]; admin: boolean; unavailable: boolean; initialCategory: string }) {
+export default function VideoHub({ guides, hiddenIds, admin, signedIn, unavailable, initialCategory }: { guides: DungeonGuide[]; hiddenIds: string[]; admin: boolean; signedIn: boolean; unavailable: boolean; initialCategory: string }) {
   const router = useRouter();
   const [category, setCategory] = useState(initialCategory);
   const [dungeon, setDungeon] = useState("");
@@ -39,13 +40,15 @@ export default function VideoHub({ guides, hiddenIds, admin, unavailable, initia
   const [showRemoved, setShowRemoved] = useState(false);
   const catalog = [
     ...guides.map((guide) => ({ ...guide, category: "Dungeon guides", topic: "", dungeon: dungeonOptions.find(({ key }) => key === guide.dungeon)?.name ?? guide.dungeon })),
-    ...videos.filter((video) => !guides.some(({ id }) => id === video.id)).map((video) => ({ ...video, creator: "", pov: "" })),
+    ...videos.filter((video) => !guides.some(({ id }) => id === video.id)).map((video) => ({ ...video, creator: "", pov: "", spec: "", badges: [video.category === "Gold farms" ? "Gold Farm" : "Dungeon Guide"] })),
   ];
   const matches = catalog.filter((video) =>
     hiddenIds.includes(video.id) === (admin && showRemoved) &&
-    (category === "All videos" || category === video.category) &&
+    (category === "All videos" || (category === "Gold farms" && video.badges.includes("Gold Farm")) ||
+      (category === "Dungeon guides" && video.badges.includes("Dungeon Guide")) ||
+      (category === "Class strategies" && (video.badges.includes("Class Strategy") || !!video.pov))) &&
     (!dungeon || dungeon === video.dungeon) && (!pov || pov === video.pov) &&
-    [video.title, video.creator, video.category, video.dungeon, video.topic, video.pov].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+    [video.title, video.creator, ...video.badges, video.dungeon, video.topic, video.spec, video.pov].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
 
   async function submitChange(method: "POST" | "PATCH", body: object) {
     if (busy) return;
@@ -82,7 +85,7 @@ export default function VideoHub({ guides, hiddenIds, admin, unavailable, initia
     <div className={styles.toolbar}>
       <label>Search videos<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
       <label>Category<select value={category} onChange={(event) => { setCategory(event.target.value); setDungeon(""); setPov(""); }}>
-        {["All videos", "Dungeon guides", "Gold farms"].map((name) => <option key={name}>{name}</option>)}
+        {["All videos", "Dungeon guides", "Gold farms", "Class strategies"].map((name) => <option key={name}>{name}</option>)}
       </select></label>
       {category !== "Gold farms" && <>
         <label>Dungeon<select value={dungeon} onChange={(event) => setDungeon(event.target.value)}>
@@ -115,7 +118,8 @@ export default function VideoHub({ guides, hiddenIds, admin, unavailable, initia
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`} alt="" width={320} height={180} loading="lazy" />
           <strong>{video.title}</strong>
-          <small>{[video.creator, video.dungeon || video.category, video.topic, video.pov && `Played as ${video.pov}`].filter(Boolean).join(" · ")}</small>
+          <small>{[video.creator, video.dungeon, video.topic, video.pov && `${[video.spec, video.pov].filter(Boolean).join(" ")} POV`].filter(Boolean).join(" · ")}</small>
+          <small>{video.badges.join(" · ")}</small>
           <span>Watch on YouTube</span>
         </a>
         {admin && guides.some(({ id }) => id === video.id) && (editing === video.id
@@ -129,5 +133,6 @@ export default function VideoHub({ guides, hiddenIds, admin, unavailable, initia
           {showRemoved ? "Restore video" : "Remove from hub"}
         </button>}
       </li>)}</ul>
+    <VideoReview admin={admin} signedIn={signedIn} />
   </main>;
 }

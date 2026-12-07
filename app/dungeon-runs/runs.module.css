@@ -230,3 +230,38 @@
 .videoGrid span, .adminToolbar a { color: var(--gold); }
 .videoGrid .hubSection { display: grid; gap: .55rem; padding: 1rem 0; }
 .hubSection strong { font-family: Georgia, serif; font-size: 1.25rem; }
+
+:global(html[data-theme="light"]) .page {
+  --panel: #fffdf8;
+  --line: #b6ab96;
+  --gold: #76500d;
+  --field: #fff;
+  --accent-surface: #eee4cc;
+  --muted: #605747;
+  color: #29251d;
+  background: #f5f2ea;
+  color-scheme: light;
+}
+
+:global(html[data-theme="light"]) .page :is(.intro, .form label > small, .runIdentity small, .toolbar label, .dialogFilters label, .coinFields label, .creatorHeader > a) { color: var(--muted); }
+:global(html[data-theme="light"]) .page :is(input:not([type="checkbox"]), select, textarea) {
+  color: inherit;
+  background: var(--field);
+  border-color: var(--line);
+}
+:global(html[data-theme="light"]) .page :is(.creatorHeader, .searchContext, .toolbar summary, .table .band th, .table .dungeonBand th, .bossLineup span, button:not(.runCount)) {
+  color: var(--gold);
+  background: var(--accent-surface);
+  border-color: #aa9061;
+}
+:global(html[data-theme="light"]) .page .adminToolbar button[aria-pressed="true"] { background: #e6d3a1; border-color: var(--gold); }
+:global(html[data-theme="light"]) .page .table tbody tr:not(.band, .dungeonGap):hover { background: #f1ece0; }
+:global(html[data-theme="light"]) .page .classTag { background: #41434b !important; }
+:global(html[data-theme="light"]) .page .runCount { color: #503469; background: #eee5f5; }
+:global(html[data-theme="light"]) .page :is(.dialog a, .runTime) { color: #1d5479; }
+:global(html[data-theme="light"]) .page .runIdentity strong span { color: inherit !important; }
+:global(html[data-theme="light"]) .page .youtubeLink { color: #842d2a; background: #fae8e5; border-color: #b97770; }
+:global(html[data-theme="light"]) .page :is(.allDungeons, .allDungeonsOption) { color: #225732; background: #e1efe4; border-color: #73987c; }
+:global(html[data-theme="light"]) .page .worst { color: #9b312d; }
+:global(html[data-theme="light"]) .page .average { color: var(--gold); }
+:global(html[data-theme="light"]) .page .best { color: #246430; }

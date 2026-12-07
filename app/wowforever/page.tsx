@@ -13,7 +13,7 @@ const sections = [
   ["Dungeon Runs", "Timed clears and gold-per-hour rankings", "/wowforever/runs"],
   ["Dungeon Guides", "Group walkthroughs, boss mechanics, and quests", "/wowforever/videos"],
   ["Gold Farming", "Open-world farms and gathering routes", "/wowforever/videos?category=farms"],
-  ["Class Strategies", "Class POV videos and class-specific tactics", ""],
+  ["Class Strategies", "Class POV videos and class-specific tactics", "/wowforever/videos?category=classes"],
   ["Raid Guides", "Raid walkthroughs and encounter guides", ""],
 ];
 

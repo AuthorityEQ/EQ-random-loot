@@ -1,0 +1,114 @@
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { dungeonRunsDb, getYoutubeChannel, isDungeonRunAdmin, youtubeVideoId } from "@/lib/dungeon-runs";
+import { dungeonOptions, dungeons } from "@/app/dungeon-runs/route-data";
+import { starterVideoIds, videoBadges, videoClasses } from "@/lib/video-hub";
+
+const reply = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+const account = async () => (await getServerSession(authOptions))?.user?.discordUserId;
+
+function tags(body: Record<string, unknown>) {
+  const { dungeon, pov, spec, badges } = body;
+  if (typeof dungeon !== "string" || (dungeon && !Object.hasOwn(dungeons, dungeon)) ||
+    typeof pov !== "string" || (pov && !videoClasses.includes(pov)) ||
+    typeof spec !== "string" || spec.length > 30 || (spec && !pov) ||
+    !Array.isArray(badges) || !badges.every((badge) => videoBadges.some((valid) => valid === badge))) return null;
+  return { dungeon, pov, spec: spec.trim(), badges: [...new Set(badges)] };
+}
+
+export async function GET() {
+  if (!isDungeonRunAdmin(await account())) return reply({ error: "Admin access required." }, 403);
+  try {
+    const db = await dungeonRunsDb();
+    const { rows } = await db.query(`select id,title,creator,dungeon,pov,spec,badges,uploaded
+      from public.wow_video_candidates where status = 'pending' order by created_at desc, id limit 100`);
+    return reply({ candidates: rows });
+  } catch { return reply({ error: "Could not load the review queue." }, 503); }
+}
+
+export async function POST(request: Request) {
+  const user = await account();
+  if (!user) return reply({ error: "Sign in with Discord to suggest a video." }, 401);
+  const body = await request.json().catch(() => null);
+  const discover = body?.action === "discover";
+  if (discover && !isDungeonRunAdmin(user)) return reply({ error: "Admin access required." }, 403);
+  const key = process.env.YOUTUBE_DATA_API_KEY;
+  if (discover && !key) return reply({ error: "YouTube discovery is not configured yet. You can still suggest links." }, 503);
+  const proposed = body && tags(body);
+  const id = typeof body?.url === "string" ? youtubeVideoId(body.url) : null;
+  if (!discover && (!id || !proposed)) return reply({ error: "Enter a valid YouTube link and tags." }, 400);
+  try {
+    const db = await dungeonRunsDb();
+    if (discover) {
+      const days = [7, 14, 30, 90].includes(body.days) ? body.days : 30;
+      const url = new URL("https://www.googleapis.com/youtube/v3/search");
+      url.search = new URLSearchParams({ key: key!, part: "snippet", type: "video", maxResults: "50",
+        q: '"WoW Forever"|"WoW: Forever"|"World of Warcraft Forever"|"World of Warcraft: Forever"|#WoWForever',
+        publishedAfter: new Date(Date.now() - days * 86400000).toISOString(), order: "date",
+        ...(typeof body.cursor === "string" && body.cursor.length < 500 ? { pageToken: body.cursor } : {}) }).toString();
+      const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10000) });
+      if (!response.ok) return reply({ error: "YouTube search failed. Check the API key and quota." }, 503);
+      const data = await response.json();
+      let added = 0;
+      for (const item of data.items ?? []) {
+        const id = item.id?.videoId;
+        const s = item.snippet;
+        if (typeof id !== "string" || !/^[\w-]{11}$/.test(id) || starterVideoIds.includes(id) || !s?.title || !s.channelTitle) continue;
+        const title = String(s.title).slice(0, 300);
+        const lower = title.toLowerCase();
+        const dungeon = dungeonOptions.find(({ name }) => lower.includes(name.toLowerCase()))?.key ?? "";
+        const pov = videoClasses.find((name) => new RegExp(`\\b${name}\\b`, "i").test(title)) ?? "";
+        const badges = [dungeon && /guide|walkthrough|quest/i.test(title) && "Dungeon Guide", /gold farm|gold farming/i.test(title) && "Gold Farm"].filter(Boolean);
+        const result = await db.query(`insert into public.wow_video_candidates (id,title,creator,dungeon,pov,badges,uploaded)
+          select $1,$2,$3,$4,$5,$6,$7 where not exists (select 1 from public.wow_dungeon_guides where id=$1)
+          and not exists (select 1 from public.wow_hidden_videos where id=$1) on conflict do nothing`,
+          [id,title,String(s.channelTitle).slice(0,150),dungeon,pov,badges,String(s.publishedAt ?? "").slice(0,30)]);
+        added += result.rowCount ?? 0;
+      }
+      return reply({ message: `Added ${added} new candidates.`, cursor: data.nextPageToken ?? null });
+    }
+    if (!id || !proposed || starterVideoIds.includes(id)) return reply({ error: "This video is already listed." }, 409);
+    const info = await getYoutubeChannel(id);
+    if (!info?.title || !info.name) return reply({ error: "YouTube video details unavailable." }, 400);
+    const client = await db.connect();
+    try {
+      await client.query("begin");
+      await client.query("select pg_advisory_xact_lock(hashtext('wow_video_suggestions'),hashtext($1))", [user]);
+      const result = await client.query(`insert into public.wow_video_candidates (id,title,creator,dungeon,pov,spec,badges,submitter)
+        select $1,$2,$3,$4,$5,$6,$7,$8 where not exists (select 1 from public.wow_dungeon_guides where id=$1)
+        and not exists (select 1 from public.wow_hidden_videos where id=$1)
+        and (select count(*) from public.wow_video_candidates where submitter=$8 and created_at > now()-interval '30 minutes') < 5
+        on conflict do nothing`, [id,info.title,info.name,proposed.dungeon,proposed.pov,proposed.spec,proposed.badges,user]);
+      await client.query("commit");
+      return result.rowCount ? reply({ message: "Suggested privately for review." }, 201)
+        : reply({ error: "Already listed or reviewed, or your suggestion limit was reached." }, 409);
+    } catch (error) { await client.query("rollback"); throw error; }
+    finally { client.release(); }
+  } catch { return reply({ error: "Could not save video candidates." }, 503); }
+}
+
+export async function PATCH(request: Request) {
+  if (!isDungeonRunAdmin(await account())) return reply({ error: "Admin access required." }, 403);
+  const body = await request.json().catch(() => null);
+  const action = body?.action;
+  const ids: string[] = Array.isArray(body?.ids) ? [...new Set<string>(body.ids)] : [];
+  const approved = body && tags(body);
+  if (!ids.length || ids.length > 100 || ids.some((id) => typeof id !== "string" || !/^[\w-]{11}$/.test(id)) ||
+    !["publish","dismiss","tag"].includes(action) || (action !== "dismiss" && !approved) ||
+    (action === "publish" && (!approved.badges.length || (approved.badges.includes("Dungeon Guide") && !approved.dungeon)))) {
+    return reply({ error: "Choose a badge, and select a dungeon for dungeon guides." }, 400);
+  }
+  try {
+    const db = await dungeonRunsDb();
+    if (action === "dismiss") await db.query("update public.wow_video_candidates set status='dismissed' where id=any($1) and status='pending'", [ids]);
+    else if (action === "tag") await db.query(`update public.wow_video_candidates set badges=array(
+      select distinct badge from unnest(badges || $2::text[]) as t(badge))
+      where id=any($1) and status='pending'`, [ids,approved.badges]);
+    else await db.query(`with selected as (
+      update public.wow_video_candidates set status='published' where id=any($1) and status='pending' returning id,title,creator
+      ) insert into public.wow_dungeon_guides (id,title,creator,dungeon,pov,spec,badges)
+      select id,title,creator,$2,$3,$4,$5 from selected on conflict do nothing`,
+      [ids,approved.dungeon,approved.pov,approved.spec,approved.badges]);
+    return reply({ message: action === "publish" ? "Published." : action === "dismiss" ? "Dismissed." : "Badges added." });
+  } catch { return reply({ error: "Could not update the review queue." }, 503); }
+}

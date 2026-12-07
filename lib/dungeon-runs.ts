@@ -29,6 +29,16 @@ export async function dungeonRunsDb() {
       pov text not null
     );
     alter table public.wow_dungeon_guides enable row level security;
+    alter table public.wow_dungeon_guides add column if not exists badges text[] not null default '{Dungeon Guide}';
+    alter table public.wow_dungeon_guides add column if not exists spec text not null default '';
+    create table if not exists public.wow_video_candidates (
+      id text primary key, title text not null, creator text not null,
+      dungeon text not null default '', pov text not null default '', spec text not null default '',
+      badges text[] not null default '{}', uploaded text not null default '',
+      submitter text, created_at timestamptz not null default now(),
+      status text not null default 'pending'
+    );
+    alter table public.wow_video_candidates enable row level security;
     create table if not exists public.wow_hidden_videos (id text primary key);
     alter table public.wow_hidden_videos enable row level security;
     create index if not exists dungeon_runs_account_time
