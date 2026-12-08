@@ -1,6 +1,7 @@
 "use client";
 
 import { signIn } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { dungeonOptions, dungeons } from "./route-data";
 import styles from "./runs.module.css";
@@ -12,6 +13,7 @@ export default function RunReports({ signedIn, guest = false, admin, target, clo
   signedIn: boolean; guest?: boolean; admin: boolean; target: { runId?: string; videoId?: string; dungeon?: string } | null; close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const router = useRouter();
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [reports, setReports] = useState<Report[] | null>(null);
@@ -76,6 +78,7 @@ export default function RunReports({ signedIn, guest = false, admin, target, clo
       if (!response.ok) throw new Error();
       setReports((current) => current?.filter((report) => report.id !== id) ?? null);
       setLoadNotice("Report marked resolved.");
+      router.refresh();
     } catch {
       setLoadNotice("Could not resolve the report. Please try again.");
     } finally {

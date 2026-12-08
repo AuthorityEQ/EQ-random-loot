@@ -1,6 +1,7 @@
 "use client";
 
 import { signIn } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { specializations } from "@/lib/wow-specializations";
 import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import styles from "./runs.module.css";
@@ -46,10 +47,12 @@ function timestamp(seconds: number) {
 
 const creatorHref = (channel: string) => "/wowforever/runs?" + new URLSearchParams({ creator: channel });
 
-export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns = false, guestReports = false }: {
+export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns = false, guestReports = false, inbox = false }: {
+  inbox?: boolean;
   signedIn: boolean; admin: boolean; creator?: string; guestRuns?: boolean; guestReports?: boolean;
 }) {
-  const [review, setReview] = useState(false);
+  const [review, setReview] = useState(admin && inbox);
+  const router = useRouter();
   const [showReports, setShowReports] = useState(false);
   const [guestSettings, setGuestSettings] = useState({ runs: guestRuns, reports: guestReports });
   const [guestSaving, setGuestSaving] = useState(false);
@@ -362,6 +365,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
       if (response.ok && method === "PATCH") {
         dialog.current?.close();
         await load();
+        if (inbox) router.refresh();
       }
       return response.ok;
     } catch {
@@ -398,19 +402,20 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
   }
 
   const channelUrl = runs.find((run) => run.youtube_channel_url)?.youtube_channel_url;
+  const Wrapper = inbox ? "div" : "main";
 
   return (
-    <main className={styles.page}>
-      {!creator && <nav className={styles.adminToolbar} aria-label="WoW Forever"><a href="/wowforever">WoW Forever</a><a href="/wowforever/videos">Dungeon Guides</a></nav>}
+    <Wrapper className={inbox ? undefined : styles.page}>
+      {!inbox && !creator && <nav className={styles.adminToolbar} aria-label="WoW Forever"><a href="/wowforever">WoW Forever</a><a href="/wowforever/videos">Dungeon Guides</a></nav>}
       {creator && !review ? <header className={styles.creatorHeader}>
         <a href="/wowforever/runs">Back to Timed Solo Dungeons</a>
         <div className={styles.creatorHeading}>
           <h1>{runs[0]?.youtube_channel ?? creator}</h1>
           {channelUrl && <a className={styles.youtubeLink} href={channelUrl} target="_blank" rel="noreferrer">View YouTube channel</a>}
         </div>
-      </header> : <h1>Timed Solo Dungeons</h1>}
-      {!creator && <p className={styles.intro}>Browse community timed solo clears and estimate what each route earns from vendoring or disenchanting.</p>}
-      {admin && !creator && <nav className={styles.adminToolbar} aria-label="Timed Solo Dungeons administration">
+      </header> : !inbox && <h1>Timed Solo Dungeons</h1>}
+      {!inbox && !creator && <p className={styles.intro}>Browse community timed solo clears and estimate what each route earns from vendoring or disenchanting.</p>}
+      {admin && !inbox && !creator && <nav className={styles.adminToolbar} aria-label="Timed Solo Dungeons administration">
         <button type="button" aria-pressed={!review && !showReports} disabled={loading || busy} onClick={() => {
           if (review) { setRuns([]); setNext(null); setLoading(true); }
           setShowReports(false); setBuilder(false); setRankings(false); setReview(false);
@@ -421,7 +426,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
         }}>Review submissions</button>
         <button className={styles.videoReportAction} type="button" aria-pressed={showReports} onClick={() => { setRankings(false); setShowReports(true); }}>Issue reports</button>
       </nav>}
-      {admin && !creator && <fieldset className={styles.builderSection}>
+      {admin && !inbox && !creator && <fieldset className={styles.builderSection}>
         <legend>Guest access</legend>
         <div className={styles.adminToolbar}>
           <label><input type="checkbox" checked={guestSettings.runs} disabled={guestSaving} onChange={(event) => void updateGuestSetting("runs", event.target.checked)} /> Guest run submissions</label>
@@ -712,6 +717,6 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
           </div>
         </dialog>
       </>}
-    </main>
+    </Wrapper>
   );
 }

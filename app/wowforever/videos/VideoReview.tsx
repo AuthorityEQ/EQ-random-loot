@@ -31,7 +31,7 @@ function Fields({ video }: { video?: VideoCandidate }) {
   </>;
 }
 
-export default function VideoReview({ admin, signedIn, suggestionOnly = false }: { admin: boolean; signedIn: boolean; suggestionOnly?: boolean }) {
+export default function VideoReview({ admin, signedIn, suggestionOnly = false, inbox = false }: { admin: boolean; signedIn: boolean; suggestionOnly?: boolean; inbox?: boolean }) {
   const router = useRouter();
   const [items, setItems] = useState<VideoCandidate[]>([]);
   const [edited, setEdited] = useState<string[]>([]);
@@ -128,7 +128,7 @@ export default function VideoReview({ admin, signedIn, suggestionOnly = false }:
         <button className={styles.videoSuggestAction} disabled={busy}>Send for review</button>
       </form> : <p>Sign in with Discord to suggest a video.</p>}
     </details>}
-    {admin && !suggestionOnly && <details className={styles.submit} onToggle={(event) => {
+    {admin && !suggestionOnly && <details open={inbox || undefined} className={styles.submit} onToggle={(event) => {
       if (event.currentTarget.open) void load().catch(() => setNotice("Could not load the review queue."));
     }}>
       <summary>Video Review</summary>

@@ -22,6 +22,8 @@
   text-align: center;
   text-decoration: none;
 }
+.switcher[data-admin="true"] { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(calc(100% - 2rem), 42rem); }
+.switcher[data-admin="true"] a:nth-child(2)[aria-current="page"] { background: #e4c583; color: #3c2a10; }
 .switcher a:hover { border-color: currentColor; }
 .switcher a[aria-current="page"] { background: #a5d7d0; color: #183934; }
 .switcher a:last-child[aria-current="page"] { background: #e4c583; color: #3c2a10; }
