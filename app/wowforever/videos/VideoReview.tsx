@@ -47,7 +47,7 @@ export default function VideoReview({ admin, signedIn, suggestionOnly = false, i
       (!video.spec || !!video.pov))));
   const selectedIds = new Set(selected.map(({ id }) => id));
   const reviewList = useRef<HTMLUListElement>(null);
-  const [days, setDays] = useState(30);
+  const [days, setDays] = useState(1);
   const [cursor, setCursor] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -156,7 +156,7 @@ export default function VideoReview({ admin, signedIn, suggestionOnly = false, i
       <summary>Video Review</summary>
       <div className={styles.adminToolbar}>
         <label>Uploaded in the last <select value={days} onChange={(event) => { setDays(Number(event.target.value)); setCursor(""); }}>
-          {[7,14,30,90].map((n) => <option key={n} value={n}>{n} days</option>)}
+          {[1, 7, 14, 30, 90].map((n) => <option key={n} value={n}>{n === 1 ? "1 day" : `${n} days`}</option>)}
         </select></label>
         <button disabled={busy} onClick={() => void act("POST", { action: "discover", days })}>Find new videos</button>
         {cursor && <button disabled={busy} onClick={() => void act("POST", { action: "discover", days, cursor })}>Find more</button>}

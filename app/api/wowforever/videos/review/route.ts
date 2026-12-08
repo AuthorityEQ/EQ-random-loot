@@ -79,7 +79,7 @@ export async function POST(request: Request) {
       return reply({ message: `Checked ${rows.length} videos. Updated ${result.rows.length} titles.`, titles: result.rows });
     }
     if (discover) {
-      const days = [7, 14, 30, 90].includes(body.days) ? body.days : 30;
+      const days = [1, 7, 14, 30, 90].includes(body.days) ? body.days : 1;
       const publishedAfter = new Date(Date.now() - days * 86400000).toISOString();
       const continuation = typeof body.cursor === "string" && body.cursor.length < 500
         ? /^(medium|long):(.*)$/.exec(body.cursor) : null;
@@ -104,15 +104,16 @@ export async function POST(request: Request) {
       const eligible = new Map<string, string>();
       if (ids.length) {
         const details = new URL("https://www.googleapis.com/youtube/v3/videos");
-        details.search = new URLSearchParams({ key: key!, part: "contentDetails,snippet", hl: "en", id: ids.join(","),
-          fields: "items(id,contentDetails/duration,snippet/localized/title)" }).toString();
+        details.search = new URLSearchParams({ key: key!, part: "contentDetails,snippet,localizations", id: ids.join(","),
+          fields: "items(id,contentDetails/duration,snippet(defaultLanguage,title),localizations)" }).toString();
         const durations = await fetch(details, { cache: "no-store", signal: AbortSignal.timeout(10000) });
         if (!durations.ok) return reply({ error: "YouTube video duration lookup failed. Try again." }, 503);
         const metadata = await durations.json();
         for (const video of metadata.items ?? []) {
           if (exceedsShortsDuration(video.contentDetails?.duration)) {
-            const localized = video.snippet?.localized?.title;
-            eligible.set(video.id, typeof localized === "string" ? localized.trim() : "");
+            const localized = video.localizations?.en?.title;
+            const title = localized ?? (/^en(?:-|$)/i.test(video.snippet?.defaultLanguage ?? "") ? video.snippet?.title : null);
+            if (typeof title === "string" && title.trim()) eligible.set(video.id, title.trim());
           }
         }
       }
@@ -120,9 +121,10 @@ export async function POST(request: Request) {
       for (const item of data.items ?? []) {
         const id = item.id?.videoId;
         const s = item.snippet;
-        if (!eligible.has(id) || !s?.title || !s.channelTitle) continue;
+        const englishTitle = eligible.get(id);
+        if (!englishTitle || !s?.channelTitle) continue;
         eligibleCount++;
-        const title = (eligible.get(id) || String(s.title)).slice(0, 300);
+        const title = englishTitle.slice(0, 300);
         const lower = title.toLowerCase();
         const dungeon = dungeonOptions.find(({ name }) => lower.includes(name.toLowerCase()))?.key ?? "";
         const pov = videoClasses.find((name) => new RegExp(`\\b${name}\\b`, "i").test(title)) ?? "";
@@ -138,7 +140,7 @@ export async function POST(request: Request) {
       else if (!cursor) hasMore = false;
       if (added >= discoveryBatchTarget || !hasMore) break;
       }
-      const message = `Checked ${checked} YouTube results. ${eligibleCount} passed the duration and metadata checks; ${added} were new to the queue.`;
+      const message = `Checked ${checked} YouTube results. ${eligibleCount} passed the duration and English title checks; ${added} were new to the queue.`;
       return reply({ message: !hasMore ? `${message} No more results in this date range.` : message,
         cursor: hasMore ? `${duration}:${cursor ?? ""}` : null });
     }

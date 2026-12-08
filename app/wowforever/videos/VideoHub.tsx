@@ -110,7 +110,7 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, guestRepo
     <h1>WoW Forever Videos</h1>
     <div className={styles.videoCategories} role="group" aria-label="Video categories">
       {categoryFilters.map(([label, , badge]) => <button key={label} type="button" data-badge={badge} aria-pressed={category === label}
-        onClick={() => { updateFilters(label, ""); setPov(""); }}>{label}</button>)}
+        onClick={() => { if (label !== category) updateFilters(label, label === "Raid guides" ? "" : dungeon); }}>{label}</button>)}
     </div>
     <div className={styles.videoCommunityActions}>
       <VideoReview admin={false} signedIn={signedIn} suggestionOnly />

@@ -20,7 +20,13 @@ export default async function VideosPage({ searchParams }: { searchParams: Promi
   let hiddenIds: string[] = [];
   try {
     const db = await dungeonRunsDb();
-    const { rows } = await db.query<DungeonGuide>("select id, title, creator, dungeon, wings, raid, pov, badges, spec from public.wow_dungeon_guides order by title, id");
+    const { rows } = await db.query<DungeonGuide>(`
+      select g.id, g.title, g.creator, g.dungeon, g.wings, g.raid, g.pov, g.badges, g.spec
+      from public.wow_dungeon_guides g
+      left join public.wow_video_candidates c on c.id = g.id
+      order by case when c.uploaded ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' then c.uploaded end desc nulls last,
+        g.title, g.id
+    `);
     const hidden = await db.query<{ id: string }>("select id from public.wow_hidden_videos");
     hiddenIds = hidden.rows.map(({ id }) => id);
     guides = admin ? rows : rows.filter(({ id }) => !hiddenIds.includes(id));
