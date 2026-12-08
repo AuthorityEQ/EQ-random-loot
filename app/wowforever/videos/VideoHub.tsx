@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { dungeonOptions } from "../../dungeon-runs/route-data";
 import { decodeYoutubeText, videoClasses, wingGroups, type DungeonGuide } from "@/lib/video-hub";
@@ -93,8 +93,13 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, unavailab
       {category !== "Gold farms" && <>
         <label>Dungeon<select value={dungeon} onChange={(event) => setDungeon(event.target.value)}>
           <option value="">All dungeons</option>
-          {wingGroups.map(({ key, name }) => <option key={key} value={key}>{name} (all wings)</option>)}
-          {dungeonOptions.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
+          {dungeonOptions.map(({ key, name }) => {
+            const group = wingGroups.find(({ wings }) => dungeonOptions.find((option) => wings.includes(option.key))?.key === key);
+            return <Fragment key={key}>
+              {group && <option value={group.key}>{group.name} (all wings)</option>}
+              <option value={key}>{name}</option>
+            </Fragment>;
+          })}
         </select></label>
         <label>Class POV<select value={pov} onChange={(event) => setPov(event.target.value)}>
           <option value="">Any class</option>
