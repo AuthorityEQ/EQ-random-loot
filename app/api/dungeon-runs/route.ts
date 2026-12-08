@@ -33,7 +33,7 @@ export async function GET(request: Request) {
     return reply({ runs, next: rows.length > 50 ? rows[49].id : null });
   } catch (error) {
     console.error("[dungeon-runs] Listing failed", error);
-    return reply({ error: "Dungeon runs are temporarily unavailable." }, 503);
+    return reply({ error: "Timed solo dungeons are temporarily unavailable." }, 503);
   }
 }
 

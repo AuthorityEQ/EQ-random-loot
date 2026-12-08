@@ -413,14 +413,14 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
     <main className={styles.page}>
       {!creator && <nav className={styles.adminToolbar} aria-label="WoW Forever"><a href="/wowforever">WoW Forever</a><a href="/wowforever/videos">Dungeon Guides</a></nav>}
       {creator && !review ? <header className={styles.creatorHeader}>
-        <a href="/wowforever/runs">Back to Dungeon Runs</a>
+        <a href="/wowforever/runs">Back to Timed Solo Dungeons</a>
         <div className={styles.creatorHeading}>
           <h1>{runs[0]?.youtube_channel ?? creator}</h1>
           {channelUrl && <a className={styles.youtubeLink} href={channelUrl} target="_blank" rel="noreferrer">View YouTube channel</a>}
         </div>
-      </header> : <h1>Dungeon Runs</h1>}
-      {!creator && <p className={styles.intro}>Browse community dungeon runs and estimate what each route earns from vendoring or disenchanting.</p>}
-      {admin && !creator && <nav className={styles.adminToolbar} aria-label="Dungeon Runs administration">
+      </header> : <h1>Timed Solo Dungeons</h1>}
+      {!creator && <p className={styles.intro}>Browse community timed solo clears and estimate what each route earns from vendoring or disenchanting.</p>}
+      {admin && !creator && <nav className={styles.adminToolbar} aria-label="Timed Solo Dungeons administration">
         <button type="button" aria-pressed={!review && !showReports} disabled={loading || busy} onClick={() => {
           if (review) { setRuns([]); setNext(null); setLoading(true); }
           setShowReports(false); setBuilder(false); setRankings(false); setReview(false);
@@ -440,6 +440,35 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
         {guestNotice && <small role="status">{guestNotice}</small>}
       </fieldset>}
       {showReports && admin ? <RunReports signedIn={signedIn} admin target={null} close={() => {}} /> : <>
+      <details className={styles.submit} hidden={builder || review || rankings}>
+        <summary>Submit a run</summary>
+        {signedIn || guestRuns ? (
+          <form onSubmit={submit} className={styles.form}>
+            {!signedIn && <div hidden><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>}
+            <label>Class<select name="class" value={submissionClass} onChange={(event) => setSubmissionClass(event.target.value)} required>
+              <option value="">Choose a class</option>
+              {Object.keys(specializations).map((name) => <option key={name}>{name}</option>)}
+            </select></label>
+            <label>Specialization<select key={submissionClass} name="spec" defaultValue="" disabled={!submissionClass} required>
+              <option value="">Choose your main spec</option>
+              {specializations[submissionClass]?.map((spec) => <option key={spec}>{spec}</option>)}
+            </select></label>
+            <label>YouTube video URL<input name="video" type="url" required maxLength={2048} /></label>
+            <label>YouTube channel link<input name="channelUrl" type="url" required maxLength={350} placeholder="https://www.youtube.com/@YourHandle" /></label>
+            <label>Zone-in timestamp<input name="start" placeholder="e.g. 1:11" required /><small>Video time at entry, in m:ss or h:mm:ss.</small></label>
+            <label>Final-kill timestamp<input name="end" placeholder="e.g. 10:03" required /><small>Video time at the last kill, in m:ss or h:mm:ss.</small></label>
+            <label>Notes (optional)<textarea name="notes" maxLength={1000} /></label>
+            <label>Dungeon<select value={zone} onChange={(event) => { setZone(event.target.value); setFilters([]); setSubmissionPicks([]); }}>
+              {dungeonOptions.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
+            </select></label>
+            <fieldset className={styles.submissionBosses}><legend>Bosses in {dungeonName(zone)}</legend><div>{route.bosses.map((boss) => (
+              <label key={boss.name}><input type="checkbox" checked={submissionPicks.includes(boss.name)} onChange={(event) => setSubmissionPicks(event.target.checked ? [...submissionPicks, boss.name] : submissionPicks.filter((name) => name !== boss.name))} /><span>{boss.name}</span></label>
+            ))}</div></fieldset>
+            <button disabled={busy || !submissionPicks.length}>Submit for review</button>
+          </form>
+        ) : <button onClick={() => void signIn("discord", { callbackUrl: "/wowforever/runs" })}>Sign in with Discord</button>}
+      </details>
+      <p role="status">{notice}</p>
       <section className={styles.browser} hidden={builder || rankings}>
       <div className={styles.heading}>
         <h2>{review ? "Pending review" : creator ? "Published runs" : "Browse routes"}</h2>
@@ -608,35 +637,6 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
           {disenchantVerified && !priced && <p>Enter the missing shard prices to estimate disenchant value.</p>}
         </>}
       </section>
-      <details className={styles.submit} hidden={builder || review || rankings}>
-        <summary>Submit a run</summary>
-        {signedIn || guestRuns ? (
-          <form onSubmit={submit} className={styles.form}>
-            {!signedIn && <div hidden><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>}
-            <label>Class<select name="class" value={submissionClass} onChange={(event) => setSubmissionClass(event.target.value)} required>
-              <option value="">Choose a class</option>
-              {Object.keys(specializations).map((name) => <option key={name}>{name}</option>)}
-            </select></label>
-            <label>Specialization<select key={submissionClass} name="spec" defaultValue="" disabled={!submissionClass} required>
-              <option value="">Choose your main spec</option>
-              {specializations[submissionClass]?.map((spec) => <option key={spec}>{spec}</option>)}
-            </select></label>
-            <label>YouTube video URL<input name="video" type="url" required maxLength={2048} /></label>
-            <label>YouTube channel link<input name="channelUrl" type="url" required maxLength={350} placeholder="https://www.youtube.com/@YourHandle" /></label>
-            <label>Zone-in timestamp<input name="start" placeholder="e.g. 1:11" required /><small>Video time at entry, in m:ss or h:mm:ss.</small></label>
-            <label>Final-kill timestamp<input name="end" placeholder="e.g. 10:03" required /><small>Video time at the last kill, in m:ss or h:mm:ss.</small></label>
-            <label>Notes (optional)<textarea name="notes" maxLength={1000} /></label>
-            <label>Dungeon<select value={zone} onChange={(event) => { setZone(event.target.value); setFilters([]); setSubmissionPicks([]); }}>
-              {dungeonOptions.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
-            </select></label>
-            <fieldset className={styles.submissionBosses}><legend>Bosses in {dungeonName(zone)}</legend><div>{route.bosses.map((boss) => (
-              <label key={boss.name}><input type="checkbox" checked={submissionPicks.includes(boss.name)} onChange={(event) => setSubmissionPicks(event.target.checked ? [...submissionPicks, boss.name] : submissionPicks.filter((name) => name !== boss.name))} /><span>{boss.name}</span></label>
-            ))}</div></fieldset>
-            <button disabled={busy || !submissionPicks.length}>Submit for review</button>
-          </form>
-        ) : <button onClick={() => void signIn("discord", { callbackUrl: "/wowforever/runs" })}>Sign in with Discord</button>}
-      </details>
-      <p role="status">{notice}</p>
       <RunReports signedIn={signedIn} guest={guestReports} admin={false} target={reportTarget} close={() => setReportTarget(null)} />
       {!review && !rankings && <button type="button" onClick={() => setReportTarget({
         dungeon: builder ? builderZone : allDungeons ? undefined : zone,

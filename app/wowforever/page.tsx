@@ -3,18 +3,15 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import styles from "../dungeon-runs/runs.module.css";
 
-const description = "Browse WoW Forever dungeon runs, group guides, and gold farming videos.";
+const description = "Browse WoW Forever timed solo dungeons, group guides, and gold farming videos.";
 export const metadata: Metadata = {
   description,
   openGraph: { title: "WoW Forever | Loot Goblin", description, siteName: "Loot Goblin" },
 };
 
 const sections = [
-  ["Dungeon Runs", "Timed clears and gold-per-hour rankings", "/wowforever/runs"],
-  ["Dungeon Guides", "Group walkthroughs, boss mechanics, and quests", "/wowforever/videos"],
-  ["Gold Farming", "Open-world farms and gathering routes", "/wowforever/videos?category=farms"],
-  ["Class Strategies", "Class POV videos and class-specific tactics", "/wowforever/videos?category=classes"],
-  ["Raid Guides", "Raid walkthroughs and encounter guides", ""],
+  ["Browse Videos", "Dungeon guides, class POVs, and community videos", "/wowforever/videos?category=all"],
+  ["Timed Solo Dungeons", "Timed solo clears and vendor or disenchant gold-per-hour rankings", "/wowforever/runs"],
 ];
 
 export default async function WowForeverPage({ searchParams }: { searchParams: Promise<{ creator?: string | string[] }> }) {

@@ -4,14 +4,15 @@ import { authOptions } from "@/lib/auth";
 import { dungeonRunsDb, isDungeonRunAdmin } from "@/lib/dungeon-runs";
 import type { DungeonGuide } from "@/lib/video-hub";
 import VideoHub from "./VideoHub";
+import { guestEnabled } from "@/lib/dungeon-run-guests";
 
 export const metadata: Metadata = {
   title: "WoW Forever Videos | Loot Goblin",
   description: "Find WoW Forever dungeon guides and gold farming videos.",
 };
 
-export default async function VideosPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
-  const { category } = await searchParams;
+export default async function VideosPage({ searchParams }: { searchParams: Promise<{ category?: string; dungeon?: string }> }) {
+  const { category, dungeon } = await searchParams;
   const id = (await getServerSession(authOptions))?.user?.discordUserId;
   const admin = isDungeonRunAdmin(id);
   let guides: DungeonGuide[] = [];
@@ -26,5 +27,5 @@ export default async function VideosPage({ searchParams }: { searchParams: Promi
   } catch {
     unavailable = true;
   }
-  return <VideoHub key={category} guides={guides} hiddenIds={hiddenIds} admin={admin} signedIn={Boolean(id)} unavailable={unavailable} initialCategory={category === "farms" ? "Gold farms" : category === "classes" ? "Class strategies" : "Dungeon guides"} />;
+  return <VideoHub key={JSON.stringify([category, dungeon])} guides={guides} hiddenIds={hiddenIds} admin={admin} signedIn={Boolean(id)} guestReports={await guestEnabled("reports")} unavailable={unavailable} initialDungeon={dungeon} initialCategory={category === "all" ? "All videos" : category === "raids" ? "Raid guides" : category === "farms" ? "Gold farms" : category === "classes" ? "Class strategies" : category === "professions" ? "Professions" : category === "leveling" ? "Leveling" : category === "other" ? "Other" : "Dungeon guides"} />;
 }

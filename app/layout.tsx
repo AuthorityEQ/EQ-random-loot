@@ -17,16 +17,16 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Loot Goblin",
-  description: "EverQuest loot guides and WoW Forever dungeon runs.",
+  description: "EverQuest loot guides and WoW Forever timed solo dungeons.",
   openGraph: {
     title: "Loot Goblin",
-    description: "EverQuest loot guides and WoW Forever dungeon runs.",
+    description: "EverQuest loot guides and WoW Forever timed solo dungeons.",
     siteName: "Loot Goblin",
   },
   twitter: {
     card: "summary_large_image",
     title: "Loot Goblin",
-    description: "EverQuest loot guides and WoW Forever dungeon runs.",
+    description: "EverQuest loot guides and WoW Forever timed solo dungeons.",
   },
 };
 
@@ -69,7 +69,6 @@ export default function RootLayout({
   } catch { document.documentElement.dataset.server = "frostreaver"; }
 })();`}
         </Script>
-        <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#2d6a4f" />
       </head>
       <body>

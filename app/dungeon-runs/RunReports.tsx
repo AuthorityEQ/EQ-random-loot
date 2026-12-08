@@ -5,11 +5,11 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { dungeonOptions, dungeons } from "./route-data";
 import styles from "./runs.module.css";
 
-type Report = { id: string; run_id: string | null; dungeon: string | null; message: string; submitted_at: string; video_id: string | null; start_seconds: number | null };
+type Report = { id: string; run_id: string | null; dungeon: string | null; message: string; submitted_at: string; video_id: string | null; hub_video_id: string | null; start_seconds: number | null };
 const endpoint = "/api/dungeon-runs/reports";
 
 export default function RunReports({ signedIn, guest = false, admin, target, close }: {
-  signedIn: boolean; guest?: boolean; admin: boolean; target: { runId?: string; dungeon?: string } | null; close: () => void;
+  signedIn: boolean; guest?: boolean; admin: boolean; target: { runId?: string; videoId?: string; dungeon?: string } | null; close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [notice, setNotice] = useState("");
@@ -35,7 +35,7 @@ export default function RunReports({ signedIn, guest = false, admin, target, clo
     try {
       const response = await fetch(endpoint, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...target, dungeon: (target?.runId ? target.dungeon : data.get("dungeon")) || null, message: data.get("message"), website: data.get("website") }),
+        body: JSON.stringify({ ...target, dungeon: (target?.runId || target?.videoId ? target.dungeon : data.get("dungeon")) || null, message: data.get("message"), website: data.get("website") }),
       });
       const result = await response.json();
       setNotice(result.message ?? result.error);
@@ -86,12 +86,12 @@ export default function RunReports({ signedIn, guest = false, admin, target, clo
   return <>
     <dialog ref={dialog} className={styles.dialog} onClose={close} aria-labelledby="report-title">
       <div className={styles.heading}>
-        <h2 id="report-title">{target?.runId ? "Report this run" : "Report an issue"}</h2>
+        <h2 id="report-title">{target?.videoId ? "Report this video" : target?.runId ? "Report this run" : "Report an issue"}</h2>
         <form method="dialog"><button disabled={busy}>Close</button></form>
       </div>
       {signedIn || guest ? <form key={target ? JSON.stringify(target) : ""} onSubmit={send} className={styles.reportForm}>
         {!signedIn && <div hidden><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>}
-        {!target?.runId && <label>Dungeon (optional)<select name="dungeon" defaultValue={target?.dungeon ?? ""}>
+        {!target?.runId && !target?.videoId && <label>Dungeon (optional)<select name="dungeon" defaultValue={target?.dungeon ?? ""}>
           <option value="">Not dungeon-specific</option>
           {dungeonOptions.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
         </select></label>}
@@ -112,12 +112,12 @@ export default function RunReports({ signedIn, guest = false, admin, target, clo
       <p role="status">{loadNotice}</p>
       {reports?.length === 0 && <p>{resolved ? "No resolved reports." : "No open reports."}</p>}
       {!!reports?.length && <ul className={styles.reportList}>{reports.map((report) => <li key={report.id}>
-        <strong>{report.dungeon ? dungeons[report.dungeon]?.name ?? report.dungeon : "General issue"}</strong>
+        <strong>{report.dungeon ? dungeons[report.dungeon]?.name ?? report.dungeon : report.hub_video_id ? "Video hub issue" : "General issue"}</strong>
         {report.run_id && <> · Run #{report.run_id}</>}
         {" · "}<time dateTime={report.submitted_at}>{new Date(report.submitted_at).toLocaleString()}</time>
         <p>{report.message}</p>
         {!resolved && <button type="button" disabled={resolving} onClick={() => void resolve(report.id)}>Mark resolved</button>}
-        {report.video_id && <a className={styles.youtubeLink} href={`https://www.youtube.com/watch?v=${report.video_id}&t=${report.start_seconds ?? 0}s`} target="_blank" rel="noreferrer">Watch reported run</a>}
+        {report.video_id && <a className={styles.youtubeLink} href={`https://www.youtube.com/watch?v=${report.video_id}&t=${report.start_seconds ?? 0}s`} target="_blank" rel="noreferrer">{report.hub_video_id ? "Watch reported video" : "Watch reported run"}</a>}
       </li>)}</ul>}
     </section>}
   </>;

@@ -238,6 +238,38 @@
 .videoGrid img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #141210; }
 .videoGrid strong, .videoGrid small, .videoGrid span { margin-inline: .85rem; }
 .videoGrid span, .adminToolbar a { color: var(--gold); }
+.videoBadgeRow { display: flex; flex-wrap: wrap; gap: .35rem; }
+.videoCategories { display: flex; flex-wrap: wrap; gap: .45rem; margin-block: .75rem 1rem; }
+.page .videoCategories button { border-color: var(--line); background: transparent; color: var(--muted, inherit); }
+.page .videoCategories button:hover { border-color: var(--video-accent, var(--gold)); }
+.page .videoCategories button[aria-pressed="true"] {
+  border-color: var(--video-accent, var(--gold));
+  background: var(--video-accent, var(--gold));
+  color: var(--video-accent-ink, #171411);
+  font-weight: 700;
+}
+.videoCategories [data-badge="Dungeon Guide"] { --video-accent: #62a7d0; }
+.videoCategories [data-badge="Class Strategy"] { --video-accent: #bb91df; }
+.videoCategories [data-badge="Raid Guide"] { --video-accent: #dc8983; }
+.videoCategories [data-badge="Profession"] { --video-accent: #68b899; }
+.videoCategories [data-badge="Leveling"] { --video-accent: #a7b768; }
+.videoCategories [data-badge="Other"] { --video-accent: #b5aca0; }
+:global(html[data-theme="light"]) .videoCategories :is([data-badge=""], [data-badge="Gold Farm"]) { --video-accent-ink: #fff; }
+.videoGrid .videoCardLink { gap: .45rem; overflow-wrap: anywhere; }
+.videoCardLink strong { font-size: 1.05rem; line-height: 1.35; margin-top: .2rem; }
+.videoCardLink .videoMeta { color: var(--muted, #c0b4a3); line-height: 1.4; }
+.videoBadgeRow b { padding: .15rem .4rem; border: 1px solid currentColor; border-radius: 4px; font-weight: 600; overflow-wrap: anywhere; }
+.videoBadgeRow [data-badge="Dungeon Guide"] { color: #62a7d0; }
+.videoBadgeRow [data-badge="Gold Farm"] { color: var(--gold); }
+.videoBadgeRow [data-badge="Class Strategy"] { color: #bb91df; }
+.videoBadgeRow [data-badge="Raid Guide"] { color: #dc8983; }
+.videoBadgeRow [data-badge="Profession"] { color: #68b899; }
+.videoBadgeRow [data-badge="Leveling"] { color: #a7b768; }
+:global(html[data-theme="light"]) .videoBadgeRow [data-badge="Dungeon Guide"] { color: #245b7d; }
+:global(html[data-theme="light"]) .videoBadgeRow [data-badge="Class Strategy"] { color: #69418b; }
+:global(html[data-theme="light"]) .videoBadgeRow [data-badge="Raid Guide"] { color: #963f36; }
+:global(html[data-theme="light"]) .videoBadgeRow [data-badge="Profession"] { color: #24664f; }
+:global(html[data-theme="light"]) .videoBadgeRow [data-badge="Leveling"] { color: #536216; }
 .videoGrid .hubSection { display: grid; gap: .55rem; padding: 1rem 0; }
 .hubSection strong { font-family: Georgia, serif; font-size: 1.25rem; }
 

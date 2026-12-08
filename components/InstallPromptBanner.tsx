@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 
 /** The browser's BeforeInstallPromptEvent is not in the standard lib yet. */
 interface BeforeInstallPromptEvent extends Event {
@@ -25,6 +26,12 @@ const SHOW_DELAY_MS = 30_000;
  *   <InstallPromptBanner />
  */
 export function InstallPromptBanner() {
+  const pathname = usePathname();
+  if (!pathname || pathname === "/wowforever" || pathname.startsWith("/wowforever/")) return null;
+  return <FrostreaverInstallPrompt />;
+}
+
+function FrostreaverInstallPrompt() {
   const [visible, setVisible] = useState(false);
   const deferredPrompt = useRef<BeforeInstallPromptEvent | null>(null);
 
@@ -83,9 +90,11 @@ export function InstallPromptBanner() {
     }
   }
 
-  if (!visible) return null;
+  if (!visible) return <link rel="manifest" href="/manifest.json" />;
 
   return (
+    <>
+    <link rel="manifest" href="/manifest.json" />
     <div className="install-prompt-banner" role="banner" aria-live="polite">
       <p className="install-prompt-text">
         Install Frostreaver Loot Buckets for offline access
@@ -109,5 +118,6 @@ export function InstallPromptBanner() {
         </button>
       </div>
     </div>
+    </>
   );
 }

@@ -5,12 +5,12 @@ import { isDungeonRunAdmin } from "@/lib/dungeon-runs";
 import DungeonRuns from "../../dungeon-runs/DungeonRuns";
 import { guestEnabled } from "@/lib/dungeon-run-guests";
 
-const description = "Browse community WoW Forever dungeon runs and estimate gold from vendoring or disenchanting boss loot.";
+const description = "Browse community WoW Forever timed solo dungeons and estimate gold from vendoring or disenchanting boss loot.";
 
 export const metadata: Metadata = {
   description,
-  openGraph: { title: "WoW Forever Dungeon Runs", description, siteName: "Loot Goblin" },
-  twitter: { card: "summary", title: "WoW Forever Dungeon Runs", description },
+  openGraph: { title: "WoW Forever Timed Solo Dungeons", description, siteName: "Loot Goblin" },
+  twitter: { card: "summary", title: "WoW Forever Timed Solo Dungeons", description },
 };
 
 export default async function WowForeverPage({ searchParams }: { searchParams: Promise<{ creator?: string | string[] }> }) {
