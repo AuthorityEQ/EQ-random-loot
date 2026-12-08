@@ -3,7 +3,7 @@
 import { Fragment, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { dungeonOptions } from "../../dungeon-runs/route-data";
-import { decodeYoutubeText, videoClasses, wingGroups, type DungeonGuide } from "@/lib/video-hub";
+import { decodeYoutubeText, videoClasses, videoRaids, wingGroups, type DungeonGuide } from "@/lib/video-hub";
 import { DungeonTags } from "./DungeonTags";
 import styles from "../../dungeon-runs/runs.module.css";
 import VideoReview from "./VideoReview";
@@ -39,10 +39,12 @@ function Tags({ dungeon = "", pov = "", wings }: { dungeon?: string; pov?: strin
 export default function VideoHub({ guides, hiddenIds, admin, signedIn, guestReports, unavailable, initialCategory, initialDungeon }: { guides: DungeonGuide[]; hiddenIds: string[]; admin: boolean; signedIn: boolean; guestReports: boolean; unavailable: boolean; initialCategory: string; initialDungeon?: string }) {
   const router = useRouter();
   const [category, setCategory] = useState(initialCategory);
+  const [raid, setRaid] = useState("");
   const [dungeon, setDungeon] = useState(() => [...dungeonOptions, ...wingGroups].some(({ key }) => key === initialDungeon) ? initialDungeon! : "");
   const [visibleCount, setVisibleCount] = useState(pageSize);
   function updateFilters(nextCategory: string, nextDungeon: string) {
     setCategory(nextCategory);
+    setRaid("");
     setDungeon(nextDungeon);
     setVisibleCount(pageSize);
     const url = new URL(window.location.href);
@@ -62,7 +64,7 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, guestRepo
   const [reportTarget, setReportTarget] = useState<{ videoId?: string; dungeon?: string } | null>(null);
   const catalog = [
     ...guides.map((guide) => ({ ...guide, title: decodeYoutubeText(guide.title), creator: decodeYoutubeText(guide.creator), category: "Dungeon guides", topic: "", dungeonKeys: [guide.dungeon, ...(guide.wings ?? [])], dungeon: [guide.dungeon, ...(guide.wings ?? [])].map((wing) => dungeonOptions.find(({ key }) => key === wing)?.name ?? wing).join(" / ") })),
-    ...videos.filter((video) => !guides.some(({ id }) => id === video.id)).map((video) => ({ ...video, dungeonKeys: dungeonOptions.filter(({ name }) => name === video.dungeon).map(({ key }) => key), creator: "", pov: "", spec: "", badges: [video.category === "Gold farms" ? "Gold Farm" : "Dungeon Guide"] })),
+    ...videos.filter((video) => !guides.some(({ id }) => id === video.id)).map((video) => ({ ...video, raid: "", dungeonKeys: dungeonOptions.filter(({ name }) => name === video.dungeon).map(({ key }) => key), creator: "", pov: "", spec: "", badges: [video.category === "Gold farms" ? "Gold Farm" : "Dungeon Guide"] })),
   ];
   const matches = catalog.filter((video) =>
     hiddenIds.includes(video.id) === (admin && showRemoved) &&
@@ -73,6 +75,7 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, guestRepo
       (category === "Professions" && video.badges.includes("Profession")) ||
       (category === "Leveling" && video.badges.includes("Leveling")) ||
       (category === "Class strategies" && (video.badges.includes("Class Strategy") || !!video.pov))) &&
+    (category !== "Raid guides" || !raid || video.raid === raid) &&
     (!dungeon || video.dungeonKeys.some((key) => (wingGroups.find((group) => group.key === dungeon)?.wings ?? [dungeon]).includes(key))) && (!pov || pov === video.pov) &&
     [video.title, video.creator, ...video.badges, video.dungeon, video.topic, video.spec, video.pov].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
 
@@ -115,8 +118,10 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, guestRepo
     </div>
     <div className={styles.toolbar}>
       <label>Search videos<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
-      {category !== "Gold farms" && <>
-        <label>Dungeon<select value={dungeon} onChange={(event) => updateFilters(category, event.target.value)}>
+        {category === "Raid guides" ? <label>Raid<select value={raid} onChange={(event) => { setRaid(event.target.value); setVisibleCount(pageSize); }}>
+          <option value="">All raids</option>
+          {videoRaids.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
+        </select></label> : <label>Dungeon<select value={dungeon} onChange={(event) => updateFilters(category, event.target.value)}>
           <option value="">All dungeons</option>
           {dungeonOptions.map(({ key, name }) => {
             const group = wingGroups.find(({ wings }) => dungeonOptions.find((option) => wings.includes(option.key))?.key === key);
@@ -125,12 +130,11 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, guestRepo
               <option value={key}>{name}</option>
             </Fragment>;
           })}
-        </select></label>
+        </select></label>}
         <label>Class POV<select value={pov} onChange={(event) => setPov(event.target.value)}>
           <option value="">Any class</option>
           {videoClasses.map((name) => <option key={name}>{name}</option>)}
         </select></label>
-      </>}
     </div>
     {admin && <details className={styles.submit}>
       <summary>Batch add dungeon guides</summary>
@@ -152,7 +156,7 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, guestRepo
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`} alt="" width={320} height={180} loading="lazy" />
           <strong>{video.title}</strong>
-          <small className={styles.videoMeta}>{[video.creator, video.dungeon, video.topic].filter(Boolean).join(" · ")}</small>
+          <small className={styles.videoMeta}>{[video.creator, video.dungeon, videoRaids.find(({ key }) => key === video.raid)?.name, video.topic].filter(Boolean).join(" · ")}</small>
           <small className={styles.videoBadgeRow}>
             {video.badges.map((badge) => <b key={badge} data-badge={badge}>{badge}</b>)}
             {video.pov && <b data-badge="Class Strategy">{[video.spec, video.pov, "POV"].filter(Boolean).join(" ")}</b>}

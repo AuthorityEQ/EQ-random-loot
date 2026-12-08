@@ -1,6 +1,14 @@
 export const videoClasses = ["Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Warrior"];
 
-export type DungeonGuide = { id: string; title: string; creator: string; dungeon: string; wings?: string[]; pov: string; badges: string[]; spec: string };
+export type DungeonGuide = { id: string; title: string; creator: string; dungeon: string; wings?: string[]; raid?: string; pov: string; badges: string[]; spec: string };
+export const videoRaids = [
+  { key: "barrow-deeps", name: "Barrow Deeps" },
+  { key: "hyjal-summit", name: "Hyjal Summit" },
+  { key: "onyxias-lair", name: "Onyxia's Lair" },
+] as const;
+export function validVideoRaid(value: unknown): value is string {
+  return typeof value === "string" && (value === "" || videoRaids.some(({ key }) => key === value));
+}
 export const wingGroups = [
   { key: "dire-maul", name: "Dire Maul", wings: ["dire-maul-east", "dire-maul-west", "dire-maul-north"] },
   { key: "scarlet-monastery", name: "Scarlet Monastery", wings: ["sm-graveyard", "sm-library", "sm-armory", "sm-cathedral"] },

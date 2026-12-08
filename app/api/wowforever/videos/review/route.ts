@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { dungeonRunsDb, getYoutubeChannel, isDungeonRunAdmin, youtubeVideoId } from "@/lib/dungeon-runs";
 import { dungeonOptions, dungeons } from "@/app/dungeon-runs/route-data";
-import { parseWings, starterVideoIds, videoBadges, videoClasses } from "@/lib/video-hub";
+import { parseWings, validVideoRaid, starterVideoIds, videoBadges, videoClasses } from "@/lib/video-hub";
 
 const reply = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const account = async () => (await getServerSession(authOptions))?.user?.discordUserId;
@@ -24,14 +24,16 @@ function tags(body: Record<string, unknown>) {
     typeof spec !== "string" || spec.length > 30 || (spec && !pov) ||
     !Array.isArray(badges) || !badges.every((badge) => videoBadges.some((valid) => valid === badge))) return null;
   const wings = parseWings(dungeon, body.wings);
-  return wings && { dungeon, wings, pov, spec: spec.trim(), badges: [...new Set(badges)] };
+  const raid = body.raid ?? "";
+  if (!validVideoRaid(raid) || (raid && !badges.includes("Raid Guide"))) return null;
+  return wings && { raid, dungeon, wings, pov, spec: spec.trim(), badges: [...new Set(badges)] };
 }
 
 export async function GET() {
   if (!isDungeonRunAdmin(await account())) return reply({ error: "Admin access required." }, 403);
   try {
     const db = await dungeonRunsDb();
-    const { rows } = await db.query(`select id,title,creator,dungeon,wings,pov,spec,badges,uploaded
+    const { rows } = await db.query(`select id,title,creator,dungeon,wings,raid,pov,spec,badges,uploaded
       from public.wow_video_candidates where status = 'pending' order by created_at desc, id limit 100`);
     return reply({ candidates: rows });
   } catch { return reply({ error: "Could not load the review queue." }, 503); }
@@ -147,11 +149,11 @@ export async function POST(request: Request) {
     try {
       await client.query("begin");
       await client.query("select pg_advisory_xact_lock(hashtext('wow_video_suggestions'),hashtext($1))", [user]);
-      const result = await client.query(`insert into public.wow_video_candidates (id,title,creator,dungeon,pov,spec,badges,submitter,wings)
-        select $1,$2,$3,$4,$5,$6,$7,$8,$9 where not exists (select 1 from public.wow_dungeon_guides where id=$1)
+      const result = await client.query(`insert into public.wow_video_candidates (id,title,creator,dungeon,pov,spec,badges,submitter,wings,raid)
+        select $1,$2,$3,$4,$5,$6,$7,$8,$9,$10 where not exists (select 1 from public.wow_dungeon_guides where id=$1)
         and not exists (select 1 from public.wow_hidden_videos where id=$1)
         and (select count(*) from public.wow_video_candidates where submitter=$8 and created_at > now()-interval '30 minutes') < 5
-        on conflict do nothing`, [id,info.title,info.name,proposed.dungeon,proposed.pov,proposed.spec,proposed.badges,user,proposed.wings]);
+        on conflict do nothing`, [id,info.title,info.name,proposed.dungeon,proposed.pov,proposed.spec,proposed.badges,user,proposed.wings,proposed.raid]);
       await client.query("commit");
       return result.rowCount ? reply({ message: "Suggested privately for review." }, 201)
         : reply({ error: "Already listed or reviewed, or your suggestion limit was reached." }, 409);
@@ -179,9 +181,9 @@ export async function PATCH(request: Request) {
       where id=any($1) and status='pending'`, [ids,approved.badges]);
     else await db.query(`with selected as (
       update public.wow_video_candidates set status='published' where id=any($1) and status='pending' returning id,title,creator
-      ) insert into public.wow_dungeon_guides (id,title,creator,dungeon,pov,spec,badges,wings)
-      select id,title,creator,$2,$3,$4,$5,$6 from selected on conflict do nothing`,
-      [ids,approved.dungeon,approved.pov,approved.spec,approved.badges,approved.wings]);
+      ) insert into public.wow_dungeon_guides (id,title,creator,dungeon,pov,spec,badges,wings,raid)
+      select id,title,creator,$2,$3,$4,$5,$6,$7 from selected on conflict do nothing`,
+      [ids,approved.dungeon,approved.pov,approved.spec,approved.badges,approved.wings,approved.raid]);
     return reply({ message: action === "publish" ? "Published." : action === "dismiss" ? "Dismissed." : "Badges added." });
   } catch { return reply({ error: "Could not update the review queue." }, 503); }
 }
