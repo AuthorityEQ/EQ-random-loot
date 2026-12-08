@@ -41,9 +41,9 @@
 .bossLineup { display: flex; flex-wrap: wrap; gap: .4rem .55rem; font-size: .9em; }
 .bossLineup span {
   white-space: nowrap;
-  color: #f5ddb2;
-  background: #31271b;
-  border: 1px solid #6b5232;
+  color: #dcebe7;
+  background: #202d2a;
+  border: 1px solid #4c6d65;
   border-radius: 4px;
   padding: .15rem .45rem;
 }
@@ -344,10 +344,15 @@
   background: var(--field);
   border-color: var(--line);
 }
-:global(html[data-theme="light"]) .page :is(.creatorHeader, .searchContext, .toolbar summary, .table .band th, .table .dungeonBand th, .bossLineup span, button:not(.runCount, :where(.videoReportAction, .videoSuggestAction))) {
+:global(html[data-theme="light"]) .page :is(.creatorHeader, .searchContext, .toolbar summary, .table .band th, .table .dungeonBand th, button:not(.runCount, :where(.videoReportAction, .videoSuggestAction))) {
   color: var(--gold);
   background: var(--accent-surface);
   border-color: #aa9061;
+}
+:global(html[data-theme="light"]) .page .bossLineup span {
+  color: #24443e;
+  background: #e6f0ed;
+  border-color: #83a59d;
 }
 :global(html[data-theme="light"]) .page .adminToolbar button[aria-pressed="true"] { background: #e6d3a1; border-color: var(--gold); }
 :global(html[data-theme="light"]) .page .table tbody tr:not(.band, .dungeonGap):hover { background: #f1ece0; }
