@@ -12,7 +12,7 @@ export function DungeonTags({ dungeon = "", wings = [], required = false }: {
   const [extra, setExtra] = useState(wings);
   const siblings = siblingWings(primary);
   return <>
-    <label>Dungeon<select name="dungeon" required={required} value={primary} onChange={(event) => {
+    <label>{required ? "Dungeon (required)" : "Dungeon (optional)"}<select name="dungeon" required={required} value={primary} onChange={(event) => {
       const next = event.target.value;
       setExtra(extra.filter((wing) => siblingWings(next).includes(wing)));
       setPrimary(next);
@@ -20,13 +20,13 @@ export function DungeonTags({ dungeon = "", wings = [], required = false }: {
       <option value="">{required ? "Choose a dungeon" : "Not specified"}</option>
       {dungeonOptions.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
     </select></label>
-    {!!siblings.length && <details key={primary} open={extra.length > 0 || undefined} className={styles.videoBadges}>
-      <summary>{extra.length ? `Additional wings (${extra.length})` : "+ Add another wing"}</summary>
-      {siblings.map((wing) => <label key={wing}>
+    {!!siblings.length && <details key={primary} open className={styles.videoWings}>
+      <summary>{extra.length ? `Additional wings (${extra.length})` : "Add another wing"}</summary>
+      <div className={styles.videoBadges}>{siblings.map((wing) => <label key={wing}>
         <input type="checkbox" name="wings" value={wing} checked={extra.includes(wing)}
           onChange={(event) => setExtra(event.target.checked ? [...extra, wing] : extra.filter((value) => value !== wing))} />
         {dungeonOptions.find(({ key }) => key === wing)?.name ?? wing}
-      </label>)}
+      </label>)}</div>
     </details>}
   </>;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { signIn } from "next-auth/react";
+import { specializations } from "@/lib/wow-specializations";
 import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import styles from "./runs.module.css";
 import { dungeonOptions, dungeons } from "./route-data";
@@ -25,17 +26,6 @@ const marketGroups = [
   ["Faction", [["alliance", "Alliance"], ["horde", "Horde"]]],
 ] as const;
 const classColors: Record<string, string> = { Druid: "#ff9b55", Hunter: "#aad77c", Warlock: "#c7a6ff", Mage: "#80dafa", Paladin: "#ffaad4", Priest: "#fff", Rogue: "#fff275", Shaman: "#81adff", Warrior: "#dfae8c" };
-const specializations: Record<string, string[]> = {
-  Druid: ["Balance", "Feral", "Restoration"],
-  Hunter: ["Beast Mastery", "Marksmanship", "Survival"],
-  Mage: ["Arcane", "Fire", "Frost"],
-  Paladin: ["Holy", "Protection", "Retribution"],
-  Priest: ["Discipline", "Holy", "Shadow"],
-  Rogue: ["Assassination", "Combat", "Subtlety"],
-  Shaman: ["Elemental", "Enhancement", "Restoration"],
-  Warlock: ["Affliction", "Demonology", "Destruction"],
-  Warrior: ["Arms", "Fury", "Protection"],
-};
 function readTime(value: FormDataEntryValue | null) {
   const raw = String(value ?? "").trim();
   if (!/^\d+(?::[0-5]\d){0,2}$/.test(raw)) return NaN;
@@ -429,7 +419,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
           if (!review) { setRuns([]); setNext(null); setLoading(true); }
           setShowReports(false); setBuilder(false); setRankings(false); setSample(false); setReview(true);
         }}>Review submissions</button>
-        <button type="button" aria-pressed={showReports} onClick={() => { setRankings(false); setShowReports(true); }}>Issue reports</button>
+        <button className={styles.videoReportAction} type="button" aria-pressed={showReports} onClick={() => { setRankings(false); setShowReports(true); }}>Issue reports</button>
       </nav>}
       {admin && !creator && <fieldset className={styles.builderSection}>
         <legend>Guest access</legend>
@@ -441,7 +431,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
       </fieldset>}
       {showReports && admin ? <RunReports signedIn={signedIn} admin target={null} close={() => {}} /> : <>
       <details className={styles.submit} hidden={builder || review || rankings}>
-        <summary>Submit a run</summary>
+        <summary className={styles.videoSuggestAction}>Submit a run</summary>
         {signedIn || guestRuns ? (
           <form onSubmit={submit} className={styles.form}>
             {!signedIn && <div hidden><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>}
@@ -464,7 +454,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
             <fieldset className={styles.submissionBosses}><legend>Bosses in {dungeonName(zone)}</legend><div>{route.bosses.map((boss) => (
               <label key={boss.name}><input type="checkbox" checked={submissionPicks.includes(boss.name)} onChange={(event) => setSubmissionPicks(event.target.checked ? [...submissionPicks, boss.name] : submissionPicks.filter((name) => name !== boss.name))} /><span>{boss.name}</span></label>
             ))}</div></fieldset>
-            <button disabled={busy || !submissionPicks.length}>Submit for review</button>
+            <button className={styles.videoSuggestAction} disabled={busy || !submissionPicks.length}>Submit for review</button>
           </form>
         ) : <button onClick={() => void signIn("discord", { callbackUrl: "/wowforever/runs" })}>Sign in with Discord</button>}
       </details>
@@ -472,11 +462,11 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
       <section className={styles.browser} hidden={builder || rankings}>
       <div className={styles.heading}>
         <h2>{review ? "Pending review" : creator ? "Published runs" : "Browse routes"}</h2>
-        <button onClick={() => {
+        <button className={styles.runRouteAction} onClick={() => {
           if (builderZone !== zone) { setBuilderZone(zone); setPicks([]); setClear(""); setBossTimes({}); }
           setBuilder(true);
         }}>Build your route</button>
-        {!review && <button onClick={() => { setRankPage(1); setRankings(true); }}>Gold/hr rankings</button>}
+        {!review && <button className={styles.runGoldAction} onClick={() => { setRankPage(1); setRankings(true); }}>Gold/hr rankings</button>}
       </div>
       <div className={styles.toolbar}>
       {!review && <label>Dungeon <select className={allDungeons ? styles.allDungeons : undefined} value={allDungeons ? "all" : zone} onChange={(event) => {
@@ -558,7 +548,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
       {next && (!sample || review) && <button disabled={loading || busy} onClick={() => void load(next)}>Load more</button>}
       </section>
       {rankings && <section className={styles.browser}>
-        <div className={styles.heading}><h2>Gold/hr rankings</h2><button onClick={() => setRankings(false)}>Back to routes</button></div>
+        <div className={styles.heading}><h2>Gold/hr rankings</h2><button className={styles.runGoldAction} onClick={() => setRankings(false)}>Back to routes</button></div>
         <div className={styles.form}>
           <label>Valuation<select value={rankDE ? "de" : "vendor"} onChange={(event) => { setRankDE(event.target.value === "de"); setRankPage(1); }}>
             <option value="vendor">Vendor only</option><option value="de">Vendor or disenchant</option>
@@ -588,7 +578,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
               <th scope="row">{dungeonName(run.dungeon)}<div className={styles.bossLineup}>{run.bosses.map((boss) => <span key={boss}>{boss}</span>)}</div></th>
               <td>{run.class_name}{run.spec && ` · ${run.spec}`}</td><td>{clockTime(duration(run))}</td><td>{money(gold)}</td>
               <td><a href={`https://www.youtube.com/watch?v=${run.video_id}&t=${run.start_seconds}s`} target="_blank" rel="noreferrer">Watch on YouTube</a>{" "}
-                <button onClick={() => { setBuilderZone(run.dungeon); setPicks(run.bosses); setClear(clockTime(duration(run))); setPerBoss(false); setBossTimes({}); setRankings(false); setBuilder(true); }}>Load route</button></td>
+                <button className={styles.runRouteAction} onClick={() => { setBuilderZone(run.dungeon); setPicks(run.bosses); setClear(clockTime(duration(run))); setPerBoss(false); setBossTimes({}); setRankings(false); setBuilder(true); }}>Load route</button></td>
             </tr>)}</tbody>
           </table></div>}
           {ranked.length > 20 && <div className={styles.heading}>
@@ -638,7 +628,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
         </>}
       </section>
       <RunReports signedIn={signedIn} guest={guestReports} admin={false} target={reportTarget} close={() => setReportTarget(null)} />
-      {!review && !rankings && <button type="button" onClick={() => setReportTarget({
+      {!review && !rankings && <button className={styles.videoReportAction} type="button" onClick={() => setReportTarget({
         dungeon: builder ? builderZone : allDungeons ? undefined : zone,
       })}>Report an issue</button>}
         <dialog ref={dialog} className={styles.dialog} aria-labelledby="run-lineup">
@@ -677,7 +667,7 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
               dialog.current?.close();
               setBuilder(true);
             }}>Load route</button>}
-            {!review && !sample && <button type="button" onClick={() => {
+            {!review && !sample && <button className={styles.videoReportAction} type="button" onClick={() => {
               dialog.current?.close();
               setReportTarget({ runId: String(run.id), dungeon: run.dungeon });
             }}>Report this run</button>}
@@ -686,8 +676,8 @@ export default function DungeonRuns({ signedIn, admin, creator = "", guestRuns =
                 setNotice("");
                 setEditingBosses({ id: run.id, picks: run.bosses, start: clockTime(run.start_seconds), end: clockTime(run.end_seconds), note: run.review_note ?? "" });
               }}>Edit submission</button>}
-              <button disabled={busy || Boolean(editingBosses)} onClick={() => void save("PATCH", { id: run.id, status: "approved" })}>Approve</button>
-              <button disabled={busy || Boolean(editingBosses)} onClick={() => void save("PATCH", { id: run.id, status: "rejected" })}>Reject</button>
+              <button className={styles.videoSuggestAction} disabled={busy || Boolean(editingBosses)} onClick={() => void save("PATCH", { id: run.id, status: "approved" })}>Approve</button>
+              <button className={styles.videoReportAction} disabled={busy || Boolean(editingBosses)} onClick={() => void save("PATCH", { id: run.id, status: "rejected" })}>Reject</button>
             </div>}
             {review && editingBosses?.id === run.id && <fieldset className={styles.builderSection}>
               <legend>Edit submission</legend>

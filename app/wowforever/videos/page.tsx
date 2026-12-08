@@ -27,5 +27,5 @@ export default async function VideosPage({ searchParams }: { searchParams: Promi
   } catch {
     unavailable = true;
   }
-  return <VideoHub key={JSON.stringify([category, dungeon])} guides={guides} hiddenIds={hiddenIds} admin={admin} signedIn={Boolean(id)} guestReports={await guestEnabled("reports")} unavailable={unavailable} initialDungeon={dungeon} initialCategory={category === "all" ? "All videos" : category === "raids" ? "Raid guides" : category === "farms" ? "Gold farms" : category === "classes" ? "Class strategies" : category === "professions" ? "Professions" : category === "leveling" ? "Leveling" : category === "other" ? "Other" : "Dungeon guides"} />;
+  return <VideoHub key={JSON.stringify([category, dungeon])} guides={guides} hiddenIds={hiddenIds} admin={admin} signedIn={Boolean(id)} guestReports={await guestEnabled("reports")} unavailable={unavailable} initialDungeon={dungeon} initialCategory={category === "dungeons" ? "Dungeon guides" : category === "raids" ? "Raid guides" : category === "farms" ? "Gold farms" : category === "classes" ? "Class strategies" : category === "professions" ? "Professions" : category === "leveling" ? "Leveling" : category === "other" ? "Other" : "All videos"} />;
 }

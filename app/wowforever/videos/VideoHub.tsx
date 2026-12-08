@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Fragment, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { dungeonOptions } from "../../dungeon-runs/route-data";
@@ -11,7 +10,7 @@ import VideoReview from "./VideoReview";
 import RunReports from "../../dungeon-runs/RunReports";
 
 const categoryFilters = [
-  ["All videos", "all", ""], ["Dungeon guides", "", "Dungeon Guide"], ["Gold farms", "farms", "Gold Farm"],
+  ["All videos", "", ""], ["Dungeon guides", "dungeons", "Dungeon Guide"], ["Gold farms", "farms", "Gold Farm"],
   ["Class strategies", "classes", "Class Strategy"], ["Raid guides", "raids", "Raid Guide"], ["Professions", "professions", "Profession"],
   ["Leveling", "leveling", "Leveling"], ["Other", "other", "Other"],
 ] as const;
@@ -30,7 +29,7 @@ function Tags({ dungeon = "", pov = "", wings }: { dungeon?: string; pov?: strin
       <option value="">Choose a dungeon</option>
       {dungeonOptions.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
     </select></label>}
-    <label>Class POV<select name="pov" defaultValue={pov}>
+    <label>Class POV (optional)<select name="pov" defaultValue={pov}>
       <option value="">Not specified</option>
       {videoClasses.map((name) => <option key={name}>{name}</option>)}
     </select></label>
@@ -60,7 +59,7 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, guestRepo
   const [results, setResults] = useState<string[]>([]);
   const [editing, setEditing] = useState("");
   const [showRemoved, setShowRemoved] = useState(false);
-  const [reportTarget, setReportTarget] = useState<{ videoId: string; dungeon?: string } | null>(null);
+  const [reportTarget, setReportTarget] = useState<{ videoId?: string; dungeon?: string } | null>(null);
   const catalog = [
     ...guides.map((guide) => ({ ...guide, title: decodeYoutubeText(guide.title), creator: decodeYoutubeText(guide.creator), category: "Dungeon guides", topic: "", dungeonKeys: [guide.dungeon, ...(guide.wings ?? [])], dungeon: [guide.dungeon, ...(guide.wings ?? [])].map((wing) => dungeonOptions.find(({ key }) => key === wing)?.name ?? wing).join(" / ") })),
     ...videos.filter((video) => !guides.some(({ id }) => id === video.id)).map((video) => ({ ...video, dungeonKeys: dungeonOptions.filter(({ name }) => name === video.dungeon).map(({ key }) => key), creator: "", pov: "", spec: "", badges: [video.category === "Gold farms" ? "Gold Farm" : "Dungeon Guide"] })),
@@ -105,16 +104,15 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, guestRepo
   }
 
   return <main className={styles.page}>
-    <nav className={styles.adminToolbar} aria-label="WoW Forever">
-      <Link href="/wowforever">WoW Forever</Link>
-      <Link href="/wowforever/runs">Timed Solo Dungeons</Link>
-    </nav>
     <h1>WoW Forever Videos</h1>
     <div className={styles.videoCategories} role="group" aria-label="Video categories">
       {categoryFilters.map(([label, , badge]) => <button key={label} type="button" data-badge={badge} aria-pressed={category === label}
         onClick={() => { updateFilters(label, ""); setPov(""); }}>{label}</button>)}
     </div>
-    <VideoReview admin={false} signedIn={signedIn} suggestionOnly />
+    <div className={styles.videoCommunityActions}>
+      <VideoReview admin={false} signedIn={signedIn} suggestionOnly />
+      <button className={styles.videoReportAction} type="button" onClick={() => setReportTarget({})}>Report an issue</button>
+    </div>
     <div className={styles.toolbar}>
       <label>Search videos<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
       {category !== "Gold farms" && <>
@@ -161,7 +159,7 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, guestRepo
           </small>
           <span>Watch on YouTube</span>
         </a>
-        {!showRemoved && <button type="button" onClick={() => setReportTarget({ videoId: video.id, dungeon: video.dungeonKeys[0] })}>Report video</button>}
+        {!showRemoved && <button className={styles.videoReportAction} type="button" onClick={() => setReportTarget({ videoId: video.id, dungeon: video.dungeonKeys[0] })}>Report video</button>}
         {admin && guides.some(({ id }) => id === video.id) && (editing === video.id
           ? <form className={styles.reportForm} onSubmit={(event) => void save(event, video.id)}>
             <Tags dungeon={guides.find(({ id }) => id === video.id)?.dungeon} wings={guides.find(({ id }) => id === video.id)?.wings ?? []} pov={video.pov} />
@@ -172,8 +170,11 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, guestRepo
         {admin && <button type="button" disabled={busy || unavailable} onClick={() => void submitChange("PATCH", { id: video.id, hidden: !showRemoved })}>
           {showRemoved ? "Restore video" : "Remove from hub"}
         </button>}
-      </li>)}</ul>
-    {matches.length > visibleCount && <button type="button" onClick={() => setVisibleCount((count) => count + pageSize)}>Show more videos</button>}
+    </li>)}
+      {matches.length > visibleCount && <li className={styles.videoMore}>
+        <button type="button" onClick={() => setVisibleCount((count) => count + pageSize)}>Show more videos</button>
+      </li>}
+    </ul>
     <VideoReview admin={admin} signedIn={signedIn} />
     <RunReports signedIn={signedIn} guest={guestReports} admin={false} target={reportTarget} close={() => setReportTarget(null)} />
   </main>;

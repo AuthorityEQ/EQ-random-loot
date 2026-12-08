@@ -3,17 +3,28 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { DungeonTags } from "./DungeonTags";
+import { specializations } from "@/lib/wow-specializations";
 import { decodeYoutubeText, videoBadges, videoClasses, type VideoCandidate } from "@/lib/video-hub";
 import styles from "../../dungeon-runs/runs.module.css";
 
 function Fields({ video }: { video?: VideoCandidate }) {
+  const [pov, setPov] = useState(video?.pov ?? "");
+  const [spec, setSpec] = useState(video?.spec ?? "");
+  const choices = specializations[pov] ?? [];
   return <>
     <DungeonTags dungeon={video?.dungeon} wings={video?.wings} />
-    <label>Class POV<select name="pov" defaultValue={video?.pov ?? ""}>
+    <label>Class POV (optional)<select name="pov" value={pov} onChange={(event) => {
+      setPov(event.target.value);
+      setSpec("");
+    }}>
       <option value="">Not specified</option>
       {videoClasses.map((name) => <option key={name}>{name}</option>)}
     </select></label>
-    <label>Spec POV<input name="spec" defaultValue={video?.spec ?? ""} maxLength={30} /></label>
+    <label>Spec POV (optional)<select name="spec" value={spec} disabled={!pov} onChange={(event) => setSpec(event.target.value)}>
+      <option value="">{pov ? "Not specified" : "Choose a class first"}</option>
+      {choices.map((choice) => <option key={choice}>{choice}</option>)}
+      {spec && !choices.includes(spec) && <option>{spec}</option>}
+    </select></label>
     <fieldset className={`${styles.builderSection} ${styles.videoBadges}`}><legend>Badges</legend>
       {videoBadges.map((badge) => <label key={badge}><input name="badges" type="checkbox" value={badge} defaultChecked={video?.badges.includes(badge)} /> {badge}</label>)}
     </fieldset>
@@ -70,7 +81,7 @@ export default function VideoReview({ admin, signedIn, suggestionOnly = false }:
     const videos = forms.map((form) => {
       const data = new FormData(form);
       return { id: form.dataset.videoId!, dungeon: data.get("dungeon"), pov: data.get("pov"),
-        spec: data.get("spec"), badges: data.getAll("badges"), wings: data.getAll("wings") };
+        spec: data.get("spec") ?? "", badges: data.getAll("badges"), wings: data.getAll("wings") };
     });
     const invalid = videos.findIndex(({ dungeon, pov, spec, badges }) =>
       !badges.length || (badges.includes("Dungeon Guide") && !dungeon) || (spec && !pov));
@@ -105,16 +116,16 @@ export default function VideoReview({ admin, signedIn, suggestionOnly = false }:
     void act(id ? "PATCH" : "POST", {
       action: id ? "publish" : "suggest", ids: id ? [id] : undefined,
       url: data.get("url"), dungeon: data.get("dungeon"), pov: data.get("pov"),
-      spec: data.get("spec"), badges: data.getAll("badges"), wings: data.getAll("wings"),
+      spec: data.get("spec") ?? "", badges: data.getAll("badges"), wings: data.getAll("wings"),
     }, id ? undefined : form);
   }
   return <>
     {suggestionOnly && <details className={styles.submit}>
-      <summary>Suggest a video</summary>
+      <summary className={styles.videoSuggestAction}>Suggest a video</summary>
       {signedIn ? <form className={styles.reportForm} onSubmit={submit}>
-        <label>YouTube link<input name="url" type="url" required maxLength={2048} /></label>
+        <label>YouTube link (required)<input name="url" type="url" required maxLength={2048} /></label>
         <Fields key={suggestionVersion} />
-        <button disabled={busy}>Send for review</button>
+        <button className={styles.videoSuggestAction} disabled={busy}>Send for review</button>
       </form> : <p>Sign in with Discord to suggest a video.</p>}
     </details>}
     {admin && !suggestionOnly && <details className={styles.submit} onToggle={(event) => {

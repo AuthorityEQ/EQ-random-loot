@@ -96,7 +96,7 @@ export default function RunReports({ signedIn, guest = false, admin, target, clo
           {dungeonOptions.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
         </select></label>}
         <label>What went wrong?<textarea name="message" rows={4} required maxLength={1000} /></label>
-        <button disabled={busy}>Send private report</button>
+        <button className={styles.videoReportAction} disabled={busy}>Send private report</button>
       </form> : <button onClick={() => void signIn("discord", { callbackUrl: window.location.pathname + window.location.search })}>Sign in with Discord</button>}
       <p role="status">{notice}</p>
     </dialog>

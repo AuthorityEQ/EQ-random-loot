@@ -55,7 +55,7 @@
 .dialog { color: inherit; width: min(55rem, calc(100% - 2rem)); max-height: 85vh; overflow: auto; margin: auto; }
 .dialog::backdrop { background: rgb(0 0 0 / 75%); }
 .dialog a { color: #addcff; }
-.heading button, .page button:not(.runCount) { color: var(--gold); background: #2d251b; border-color: #6b5232; }
+.heading button, .page button:not(.runCount, :where(.videoReportAction, .videoSuggestAction)) { color: var(--gold); background: #2d251b; border-color: #6b5232; }
 .page input:not([type="checkbox"]), .page select { background: #141210; border-color: var(--line); max-width: 100%; }
 .table tbody tr:not(.band, .dungeonGap):hover { background: #24201b; }
 @media (max-width: 600px) {
@@ -225,6 +225,30 @@
 .videoBadges label + label { margin-top: .4rem; }
 .videoBadges input { flex: none; margin: 0; }
 .reportForm textarea { color: inherit; background: #141210; border: 1px solid var(--line); padding: .5rem; font: inherit; resize: vertical; }
+.videoWings { --wing-ink: #a9d9f3; }
+:global(html[data-theme="light"]) .videoWings { --wing-ink: #245b7d; }
+.videoWings summary {
+  width: fit-content;
+  max-width: 100%;
+  padding: .45rem .65rem;
+  border: 1px solid color-mix(in srgb, var(--wing-ink) 65%, var(--line));
+  border-radius: 4px;
+  color: var(--wing-ink);
+  cursor: pointer;
+}
+.videoWings summary:hover, .videoWings[open] summary {
+  background: color-mix(in srgb, var(--wing-ink) 15%, var(--panel));
+}
+.videoWings > div {
+  margin-top: .5rem;
+  padding: .45rem .65rem;
+  border-inline-start: 2px solid var(--wing-ink);
+}
+.page summary.videoSuggestAction + form { margin-top: .75rem; }
+.videoCommunityActions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem; margin-block: 1rem; }
+.videoCommunityActions > .submit { margin: 0; min-width: 0; }
+.videoCommunityActions > .submit[open] { flex: 1 1 20rem; }
+.videoCommunityActions > p:empty { display: none; }
 .reportList { padding-inline-start: 1.25rem; }
 .reportList li { padding-block: .65rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .reportList p { white-space: pre-wrap; }
@@ -232,6 +256,14 @@
 .page .adminToolbar button[aria-pressed="true"] { border-color: var(--gold); background: #4a3821; }
 .videoGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; padding: 0; list-style: none; }
 .videoGrid li { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.videoGrid .videoMore {
+  display: grid;
+  place-items: center;
+  min-height: 5rem;
+  padding: .75rem;
+  background: transparent;
+  border-style: dashed;
+}
 .videoReviewGrid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
 .videoGrid a { display: grid; gap: .55rem; color: inherit; padding-bottom: .85rem; text-decoration: none; }
 .videoGrid a:hover strong { text-decoration: underline; }
@@ -239,6 +271,27 @@
 .videoGrid strong, .videoGrid small, .videoGrid span { margin-inline: .85rem; }
 .videoGrid span, .adminToolbar a { color: var(--gold); }
 .videoBadgeRow { display: flex; flex-wrap: wrap; gap: .35rem; }
+.page .videoReportAction { --action-ink: #efa9a5; }
+.page .videoSuggestAction { --action-ink: #a9dabb; }
+.page .runRouteAction { --action-ink: #8ed8d0; }
+.page .runGoldAction { --action-ink: var(--gold); }
+:global(html[data-theme="light"]) .page .runRouteAction { --action-ink: #246d65; }
+:global(html[data-theme="light"]) .page .videoReportAction { --action-ink: #963f36; }
+:global(html[data-theme="light"]) .page .videoSuggestAction { --action-ink: #24664f; }
+.page.page :is(.videoReportAction, .videoSuggestAction, .runRouteAction, .runGoldAction) {
+  color: var(--action-ink);
+  border-color: color-mix(in srgb, var(--action-ink) 55%, var(--line));
+  background: color-mix(in srgb, var(--action-ink) 12%, var(--panel));
+}
+.page.page :is(.videoReportAction, .videoSuggestAction, .runRouteAction, .runGoldAction):not(:disabled):hover {
+  background: color-mix(in srgb, var(--action-ink) 20%, var(--panel));
+}
+.page summary.videoSuggestAction {
+  width: fit-content;
+  border: 1px solid color-mix(in srgb, var(--action-ink) 55%, var(--line));
+  border-radius: 4px;
+  padding: .45rem .65rem;
+}
 .videoCategories { display: flex; flex-wrap: wrap; gap: .45rem; margin-block: .75rem 1rem; }
 .page .videoCategories button { border-color: var(--line); background: transparent; color: var(--muted, inherit); }
 .page .videoCategories button:hover { border-color: var(--video-accent, var(--gold)); }
@@ -291,7 +344,7 @@
   background: var(--field);
   border-color: var(--line);
 }
-:global(html[data-theme="light"]) .page :is(.creatorHeader, .searchContext, .toolbar summary, .table .band th, .table .dungeonBand th, .bossLineup span, button:not(.runCount)) {
+:global(html[data-theme="light"]) .page :is(.creatorHeader, .searchContext, .toolbar summary, .table .band th, .table .dungeonBand th, .bossLineup span, button:not(.runCount, :where(.videoReportAction, .videoSuggestAction))) {
   color: var(--gold);
   background: var(--accent-surface);
   border-color: #aa9061;
