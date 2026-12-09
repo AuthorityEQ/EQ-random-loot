@@ -4,6 +4,7 @@ import { dungeonRunsDb, getYoutubeChannel, isDungeonRunAdmin, youtubeVideoId } f
 import { videoClasses } from "@/lib/video-hub";
 import { dungeons } from "@/app/dungeon-runs/route-data";
 import { parseWings } from "@/lib/video-hub";
+import { youtubeUploadDates } from "@/lib/youtube-upload-dates";
 
 async function canEdit() {
   return isDungeonRunAdmin((await getServerSession(authOptions))?.user?.discordUserId);
@@ -26,6 +27,8 @@ export async function POST(request: Request) {
   }
   try {
     const db = await dungeonRunsDb();
+    const ids = [...new Set(links.map(youtubeVideoId).filter((id): id is string => !!id))];
+    const dates = await youtubeUploadDates(ids).catch(() => new Map<string, string>());
     const results: string[] = [];
     for (let i = 0; i < links.length; i += 5) {
       results.push(...await Promise.all(links.slice(i, i + 5).map(async (link, offset) => {
@@ -37,8 +40,8 @@ export async function POST(request: Request) {
         const info = await getYoutubeChannel(id);
         if (!info?.title || !info.name) return `Line ${line}: YouTube details unavailable. Try again later.`;
         const result = await db.query(
-          "insert into public.wow_dungeon_guides (id, title, creator, dungeon, pov) values ($1,$2,$3,$4,$5) on conflict do nothing",
-          [id, info.title, info.name, body.dungeon, body.pov],
+          "insert into public.wow_dungeon_guides (id, title, creator, dungeon, pov, uploaded_at) values ($1,$2,$3,$4,$5,$6) on conflict do nothing",
+          [id, info.title, info.name, body.dungeon, body.pov, dates.get(id) ?? null],
         );
         return `Line ${line}: ${result.rowCount ? "published" : "already listed"}.`;
       })));

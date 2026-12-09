@@ -1,4 +1,5 @@
 import { getServerSession } from "next-auth";
+import { youtubeUploadDates } from "@/lib/youtube-upload-dates";
 import { authOptions } from "@/lib/auth";
 import { dungeonRunsDb, getYoutubeChannel, isDungeonRunAdmin, youtubeVideoId } from "@/lib/dungeon-runs";
 import { dungeonOptions, dungeons } from "@/app/dungeon-runs/route-data";
@@ -146,16 +147,17 @@ export async function POST(request: Request) {
     }
     if (!id || !proposed || starterVideoIds.includes(id)) return reply({ error: "This video is already listed." }, 409);
     const info = await getYoutubeChannel(id);
+    const uploaded = await youtubeUploadDates([id]).then((dates) => dates.get(id) ?? "").catch(() => "");
     if (!info?.title || !info.name) return reply({ error: "YouTube video details unavailable." }, 400);
     const client = await db.connect();
     try {
       await client.query("begin");
       await client.query("select pg_advisory_xact_lock(hashtext('wow_video_suggestions'),hashtext($1))", [user]);
-      const result = await client.query(`insert into public.wow_video_candidates (id,title,creator,dungeon,pov,spec,badges,submitter,wings,raid)
-        select $1,$2,$3,$4,$5,$6,$7,$8,$9,$10 where not exists (select 1 from public.wow_dungeon_guides where id=$1)
+      const result = await client.query(`insert into public.wow_video_candidates (id,title,creator,dungeon,pov,spec,badges,submitter,wings,raid,uploaded)
+        select $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11 where not exists (select 1 from public.wow_dungeon_guides where id=$1)
         and not exists (select 1 from public.wow_hidden_videos where id=$1)
         and (select count(*) from public.wow_video_candidates where submitter=$8 and created_at > now()-interval '30 minutes') < 5
-        on conflict do nothing`, [id,info.title,info.name,proposed.dungeon,proposed.pov,proposed.spec,proposed.badges,user,proposed.wings,proposed.raid]);
+        on conflict do nothing`, [id,info.title,info.name,proposed.dungeon,proposed.pov,proposed.spec,proposed.badges,user,proposed.wings,proposed.raid,uploaded]);
       await client.query("commit");
       return result.rowCount ? reply({ message: "Suggested privately for review." }, 201)
         : reply({ error: "Already listed or reviewed, or your suggestion limit was reached." }, 409);

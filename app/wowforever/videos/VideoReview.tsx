@@ -85,6 +85,32 @@ export default function VideoReview({ admin, signedIn, suggestionOnly = false, i
     } catch (error) { setNotice(error instanceof Error ? error.message : "Could not complete the request."); }
     finally { setBusy(false); }
   }
+  async function backfillDates() {
+    if (busy) return;
+    setBusy(true);
+    let after = "";
+    let checked = 0, updated = 0, unavailable = 0;
+    try {
+      do {
+        setNotice(`Checking upload dates: ${checked} checked, ${updated} saved.`);
+        const response = await fetch("/api/wowforever/videos/upload-dates", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ after }),
+        });
+        const batch = await response.json();
+        if (!response.ok) throw new Error(batch.error ?? "Date lookup failed.");
+        checked += batch.checked;
+        updated += batch.updated;
+        unavailable += batch.unavailable;
+        after = batch.next ?? "";
+      } while (after);
+      setNotice(`Checked ${checked} videos. Saved ${updated} dates; ${unavailable} unavailable.`);
+    } catch (error) {
+      setNotice(`Saved ${updated} dates before stopping. ${error instanceof Error ? error.message : "Try again."}`);
+    } finally {
+      if (updated) router.refresh();
+      setBusy(false);
+    }
+  }
   async function publishEdited() {
     if (busy || !reviewList.current) return;
     const forms = Array.from(reviewList.current.querySelectorAll<HTMLFormElement>("form[data-video-id]"))
@@ -162,6 +188,7 @@ export default function VideoReview({ admin, signedIn, suggestionOnly = false, i
         {cursor && <button disabled={busy} onClick={() => void act("POST", { action: "discover", days, cursor })}>Find more</button>}
         <button type="button" disabled={busy || !items.length}
           onClick={() => void act("POST", { action: "refresh-titles" })}>Refresh English titles</button>
+        <button type="button" disabled={busy} onClick={() => void backfillDates()}>Backfill upload dates</button>
       </div>
       <ul ref={reviewList} className={`${styles.videoGrid} ${styles.videoReviewGrid}`}>{items.map((video) => <li key={video.id}>
         <a href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noreferrer">
@@ -194,6 +221,6 @@ export default function VideoReview({ admin, signedIn, suggestionOnly = false, i
       </div>}
       {!items.length && <p>No pending videos.</p>}
     </details>}
-    <p role="status">{busy ? "Working..." : notice}</p>
+    <p role="status">{notice || (busy ? "Working..." : "")}</p>
   </>;
 }
