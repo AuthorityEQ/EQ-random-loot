@@ -3,6 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { dungeonRunsDb } from "@/lib/dungeon-runs";
 import { starterVideoIds } from "@/lib/video-hub";
 import { parseVideoTags } from "@/lib/wow-video-tags";
+import { suggestVideoTags } from "@/lib/wow-video-discovery";
 
 const videoId = /^[\w-]{11}$/;
 const channelId = /^UC[\w-]{22}$/;
@@ -62,7 +63,7 @@ export async function POST(request: Request) {
         union select id from public.wow_hidden_videos where id = any($1)`, [videos.map(({ id }) => id)]);
       const known = new Set([...starterVideoIds, ...rows.map(({ id }) => id)]);
       return Response.json({ channelId: channel.id, name: channel.snippet?.title, cursor: uploads.nextPageToken ?? "",
-        videos: videos.map((video) => ({ ...video, known: known.has(video.id) })) });
+        videos: videos.filter(({ id }) => !known.has(id)).map((video) => ({ ...video, ...suggestVideoTags(video.title) })) });
     }
     const inputs: unknown[] = Array.isArray(body?.videos) ? body.videos : [];
     if (body?.action !== "submit" || typeof body.channelId !== "string" || !channelId.test(body.channelId) || !inputs.length || inputs.length > pageSize)

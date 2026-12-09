@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef, useState, type ComponentType, type FormEvent } from "react";
+import { useRef, useState, type ComponentType } from "react";
 import { decodeYoutubeText, type VideoCandidate } from "@/lib/video-hub";
 import styles from "../../dungeon-runs/runs.module.css";
 
-type Upload = { id: string; title: string; known: boolean };
+type Upload = Pick<VideoCandidate, "id" | "title" | "dungeon" | "pov" | "badges">;
 type Channel = { channelId: string; name: string; cursor: string; videos: Upload[] };
 
 function readTags(form: HTMLFormElement) {
@@ -28,85 +28,81 @@ export default function ChannelSubmission({ TagFields }: {
 }) {
   const [input, setInput] = useState("");
   const [channel, setChannel] = useState<Channel | null>(null);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [overrides, setOverrides] = useState<Record<string, ReturnType<typeof readTags>>>({});
+  const [edited, setEdited] = useState<string[]>([]);
+  const [dismissed, setDismissed] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
-  const defaults = useRef<HTMLFormElement>(null);
+  const forms = useRef(new Map<string, HTMLFormElement>());
+  const visible = channel?.videos.filter(({ id }) => !dismissed.includes(id)) ?? [];
+  const editedIds = visible.filter(({ id }) => edited.includes(id)).map(({ id }) => id);
 
   async function load(more = false) {
+    if (busy) return;
     setBusy(true);
     setNote("");
     try {
       const next: Channel = await send({ action: "load", channel: more ? channel?.channelId : input,
         cursor: more ? channel?.cursor : undefined });
       setChannel(next);
-      setSelected([]);
-      setOverrides({});
+      setEdited([]);
+      setDismissed([]);
     } catch (error) { setNote(error instanceof Error ? error.message : "Could not load uploads."); }
     finally { setBusy(false); }
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!channel || !selected.length || busy) return;
-    const shared = readTags(event.currentTarget);
+  async function submit(ids: string[]) {
+    if (!channel || !ids.length || busy) return;
+    const videos = ids.flatMap((id) => {
+      const form = forms.current.get(id);
+      return form ? [{ id, ...readTags(form) }] : [];
+    });
+    if (!videos.length) return;
     setBusy(true);
     setNote("");
     try {
-      const result = await send({ action: "submit", channelId: channel.channelId,
-        videos: selected.map((id) => ({ id, ...(overrides[id] ?? shared) })) });
-      const added = new Set<string>(result.ids);
-      setChannel({ ...channel, videos: channel.videos.map((video) => added.has(video.id) ? { ...video, known: true } : video) });
-      setSelected([]);
-      setOverrides({});
+      const result = await send({ action: "submit", channelId: channel.channelId, videos });
+      const sent = new Set(ids);
+      setChannel({ ...channel, videos: channel.videos.filter(({ id }) => !sent.has(id)) });
+      setEdited((current) => current.filter((id) => !sent.has(id)));
       setNote(`Sent ${result.added} videos for review.${result.skipped ? ` Skipped ${result.skipped} already known or unavailable.` : ""}`);
-    } catch (error) { setNote(error instanceof Error ? error.message : "Could not send the batch."); }
+    } catch (error) { setNote(error instanceof Error ? error.message : "Could not send the videos."); }
     finally { setBusy(false); }
   }
 
   return <details className={styles.submit}>
     <summary className={styles.videoSuggestAction}>Submit from a channel</summary>
-      <form className={styles.reportForm} onSubmit={(event) => { event.preventDefault(); if (!busy) void load(); }}>
-        <label>YouTube channel link or @handle<input required maxLength={300} value={input} onChange={(event) => setInput(event.target.value)} /></label>
-        <button disabled={busy}>Find uploads</button>
-      </form>
-      {channel && <>
-        <h2>{decodeYoutubeText(channel.name ?? "")}</h2>
-        {!channel.videos.length && <p>No uploads found.</p>}
-        <form ref={defaults} className={styles.reportForm} onSubmit={submit}>
-          <fieldset className={styles.builderSection} disabled={busy}>
-            <legend>Shared tags (optional)</legend>
-            <TagFields />
-          </fieldset>
-          <button className={styles.videoSuggestAction} disabled={busy || !selected.length}>Send {selected.length} for review</button>
+    <form className={styles.reportForm} onSubmit={(event) => { event.preventDefault(); void load(); }}>
+      <label>YouTube channel link or @handle<input required maxLength={300} value={input} onChange={(event) => setInput(event.target.value)} /></label>
+      <button disabled={busy}>Find uploads</button>
+    </form>
+    {note && <p role="status">{note}</p>}
+    {channel && <>
+      <h2>{decodeYoutubeText(channel.name ?? "")}</h2>
+      {!visible.length && <p>No new uploads on this page.</p>}
+      <ul className={`${styles.videoGrid} ${styles.videoReviewGrid}`}>{visible.map((video) => {
+        const { id, title } = video;
+        return <li key={id}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} alt="" loading="lazy" />
+        <a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noreferrer">{decodeYoutubeText(title)}</a>
+        <form ref={(form) => { if (form) forms.current.set(id, form); else forms.current.delete(id); }}
+          className={styles.reportForm}
+          onChange={() => setEdited((current) => current.includes(id) ? current : [...current, id])}
+          onSubmit={(event) => { event.preventDefault(); void submit([id]); }}>
+          <TagFields video={{ ...video, creator: channel.name, uploaded: "", spec: "" }} />
+          <button className={styles.videoSuggestAction} disabled={busy}>Send for review</button>
+          <button disabled={busy} type="button" onClick={() => {
+            setDismissed((current) => [...current, id]);
+            setEdited((current) => current.filter((item) => item !== id));
+          }}>Dismiss</button>
         </form>
-        <button type="button" disabled={busy || !channel.videos.some(({ known }) => !known)}
-          onClick={() => setSelected(channel.videos.filter(({ known }) => !known).map(({ id }) => id))}>Select available uploads</button>
-        <ul className={styles.videoGrid}>{channel.videos.map(({ id, title, known }) => <li key={id}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} alt="" loading="lazy" />
-          <a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noreferrer">{decodeYoutubeText(title)}</a>
-          {known ? <p>Already queued, listed, or reviewed</p> : <label><input type="checkbox" disabled={busy} checked={selected.includes(id)}
-            onChange={(event) => setSelected(event.target.checked ? [...selected, id] : selected.filter((item) => item !== id))} /> Select video</label>}
-          {!known && selected.includes(id) && <details>
-            <summary>{overrides[id] ? "Edit individual tags" : "Customize tags"}</summary>
-            <form className={styles.reportForm} onSubmit={(event) => {
-              event.preventDefault();
-              setOverrides({ ...overrides, [id]: readTags(event.currentTarget) });
-            }}>
-              <TagFields video={{ id, title, creator: channel.name, uploaded: "", ...(overrides[id] ?? (defaults.current ? readTags(defaults.current) : {
-                dungeon: "", pov: "", spec: "", badges: [],
-              })) }} />
-              <button disabled={busy}>Apply individual tags</button>
-              {overrides[id] && <button disabled={busy} type="button" onClick={() => {
-                const next = { ...overrides }; delete next[id]; setOverrides(next);
-              }}>Use shared tags</button>}
-            </form>
-          </details>}
-        </li>)}</ul>
-        {channel.cursor && <button disabled={busy || selected.length > 0} type="button" onClick={() => void load(true)}>Next uploads</button>}
-      </>}
-      {note && <p role="status">{note}</p>}
+      </li>; })}</ul>
+      <div className={styles.adminToolbar}>
+        {!!visible.length && <button className={styles.videoSuggestAction} disabled={busy || !editedIds.length}
+          type="button" onClick={() => void submit(editedIds)}>Send tagged videos ({editedIds.length})</button>}
+        {!!dismissed.length && <button disabled={busy} type="button" onClick={() => setDismissed([])}>Restore dismissed ({dismissed.length})</button>}
+        {channel.cursor && <button disabled={busy || editedIds.length > 0} type="button" onClick={() => void load(true)}>Next uploads</button>}
+      </div>
+    </>}
   </details>;
 }

@@ -2,6 +2,14 @@ import type { Pool, PoolClient } from "pg";
 import { dungeonOptions } from "@/app/dungeon-runs/route-data";
 import { starterVideoIds, videoClasses } from "@/lib/video-hub";
 
+export function suggestVideoTags(title: string) {
+  const lower = title.toLowerCase();
+  const dungeon = dungeonOptions.find(({ name }) => lower.includes(name.toLowerCase()))?.key ?? "";
+  const pov = videoClasses.find((name) => new RegExp(`\\b${name}\\b`, "i").test(title)) ?? "";
+  const badges = [dungeon && /guide|walkthrough|quest/i.test(title) && "Dungeon Guide", /gold farm|gold farming/i.test(title) && "Gold Farm"].filter(Boolean);
+  return { dungeon, pov, badges };
+}
+
 function exceedsShortsDuration(value: unknown) {
   if (typeof value !== "string") return false;
   const match = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(value);
@@ -55,10 +63,7 @@ export async function discoverVideos(db: Pool | PoolClient, key: string, publish
         if (!englishTitle || !s?.channelTitle) continue;
         eligibleCount++;
         const title = englishTitle.slice(0, 300);
-        const lower = title.toLowerCase();
-        const dungeon = dungeonOptions.find(({ name }) => lower.includes(name.toLowerCase()))?.key ?? "";
-        const pov = videoClasses.find((name) => new RegExp(`\\b${name}\\b`, "i").test(title)) ?? "";
-        const badges = [dungeon && /guide|walkthrough|quest/i.test(title) && "Dungeon Guide", /gold farm|gold farming/i.test(title) && "Gold Farm"].filter(Boolean);
+        const { dungeon, pov, badges } = suggestVideoTags(title);
         const result = await db.query(`insert into public.wow_video_candidates (id,title,creator,dungeon,pov,badges,uploaded)
           select $1,$2,$3,$4,$5,$6,$7 where not exists (select 1 from public.wow_dungeon_guides where id=$1)
           and not exists (select 1 from public.wow_hidden_videos where id=$1) on conflict do nothing`,
