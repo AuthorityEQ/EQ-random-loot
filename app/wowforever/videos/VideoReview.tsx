@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { DungeonTags } from "./DungeonTags";
+import ChannelSubmission from "./ChannelSubmission";
 import { specializations } from "@/lib/wow-specializations";
 import { decodeYoutubeText, videoBadges, videoClasses, videoRaids, type VideoCandidate } from "@/lib/video-hub";
 import styles from "../../dungeon-runs/runs.module.css";
@@ -201,6 +202,7 @@ export default function VideoReview({ admin, signedIn, suggestionOnly = false, i
         <button className={styles.videoSuggestAction} disabled={busy}>Send for review</button>
       </form> : <p>Sign in with Discord to suggest a video.</p>}
     </details>}
+    {suggestionOnly && <ChannelSubmission TagFields={VideoTagFields} />}
     {admin && !suggestionOnly && <details open={inbox || undefined} className={styles.submit} onToggle={(event) => {
       if (event.currentTarget.open) void load().catch(() => setNotice("Could not load the review queue."));
     }}>

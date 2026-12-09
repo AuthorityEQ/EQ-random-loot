@@ -4,9 +4,9 @@ import { randomUUID } from "node:crypto";
 import { youtubeUploadDates } from "@/lib/youtube-upload-dates";
 import { authOptions } from "@/lib/auth";
 import { dungeonRunsDb, getYoutubeChannel, isDungeonRunAdmin, youtubeVideoId } from "@/lib/dungeon-runs";
-import { dungeons } from "@/app/dungeon-runs/route-data";
+import { parseVideoTags as tags } from "@/lib/wow-video-tags";
 import { discoverVideos } from "@/lib/wow-video-discovery";
-import { parseWings, validVideoRaid, starterVideoIds, videoBadges, videoClasses } from "@/lib/video-hub";
+import { starterVideoIds } from "@/lib/video-hub";
 
 const reply = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const account = async () => (await getServerSession(authOptions))?.user?.discordUserId;
@@ -22,17 +22,6 @@ export async function GET() {
   } catch { return reply({ error: "Could not load the review queue." }, 503); }
 }
 
-function tags(body: Record<string, unknown>) {
-  const { dungeon, pov, spec, badges } = body;
-  if (typeof dungeon !== "string" || (dungeon && !Object.hasOwn(dungeons, dungeon)) ||
-    typeof pov !== "string" || (pov && !videoClasses.includes(pov)) ||
-    typeof spec !== "string" || spec.length > 30 || (spec && !pov) ||
-    !Array.isArray(badges) || !badges.every((badge) => videoBadges.some((valid) => valid === badge))) return null;
-  const wings = parseWings(dungeon, body.wings);
-  const raid = body.raid ?? "";
-  if (!validVideoRaid(raid) || (raid && !badges.includes("Raid Guide"))) return null;
-  return wings && { raid, dungeon, wings, pov, spec: spec.trim(), badges: [...new Set(badges)] };
-}
 
 export async function POST(request: Request) {
   const user = await account();
