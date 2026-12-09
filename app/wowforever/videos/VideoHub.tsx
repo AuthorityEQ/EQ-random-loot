@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, type FormEvent } from "react";
+import { Fragment, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { dungeonOptions } from "../../dungeon-runs/route-data";
 import { decodeYoutubeText, newestVideoFirst, videoClasses, videoRaids, wingGroups, type DungeonGuide } from "@/lib/video-hub";
@@ -38,6 +38,7 @@ function Tags({ dungeon = "", pov = "", wings }: { dungeon?: string; pov?: strin
 
 export default function VideoHub({ guides, starterDates, hiddenIds, admin, signedIn, guestReports, unavailable, initialCategory, initialDungeon }: { guides: DungeonGuide[]; starterDates: Record<string, string>; hiddenIds: string[]; admin: boolean; signedIn: boolean; guestReports: boolean; unavailable: boolean; initialCategory: string; initialDungeon?: string }) {
   const router = useRouter();
+  const [refreshing, startRefresh] = useTransition();
   const [category, setCategory] = useState(initialCategory);
   const [raid, setRaid] = useState("");
   const [dungeon, setDungeon] = useState(() => [...dungeonOptions, ...wingGroups].some(({ key }) => key === initialDungeon) ? initialDungeon! : "");
@@ -148,7 +149,10 @@ export default function VideoHub({ guides, starterDates, hiddenIds, admin, signe
       {showRemoved ? "Show listed videos" : "Show removed videos"}
     </button>}
     {results.length > 0 && <ul role="status">{results.map((result, index) => <li key={index}>{result}</li>)}</ul>}
-    {unavailable && <p role="status">Saved guides are temporarily unavailable.</p>}
+    {unavailable ? <section>
+      <p role="status">{refreshing ? "Refreshing videos..." : "The video library is temporarily unavailable."}</p>
+      <button type="button" disabled={refreshing} onClick={() => startRefresh(() => router.refresh())}>Refresh videos</button>
+    </section> : <>
     <p role="status">{matches.length ? `${matches.length} ${matches.length === 1 ? "video" : "videos"}` : "No matching videos."}</p>
     <ul className={styles.videoGrid}>{matches.slice(0, visibleCount).map((video) =>
       <li key={video.id}>
@@ -179,6 +183,7 @@ export default function VideoHub({ guides, starterDates, hiddenIds, admin, signe
         <button type="button" onClick={() => setVisibleCount((count) => count + pageSize)}>Show more videos</button>
       </li>}
     </ul>
+    </>}
     <VideoReview admin={admin} signedIn={signedIn} />
     <RunReports signedIn={signedIn} guest={guestReports} admin={false} target={reportTarget} close={() => setReportTarget(null)} />
   </main>;

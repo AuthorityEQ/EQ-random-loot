@@ -30,9 +30,14 @@ export default async function VideosPage({ searchParams }: { searchParams: Promi
     const hidden = await db.query<{ id: string }>("select id from public.wow_hidden_videos");
     hiddenIds = hidden.rows.map(({ id }) => id);
     guides = admin ? rows : rows.filter(({ id }) => !hiddenIds.includes(id));
-    const dates = await db.query<{ id: string; uploaded_at: Date }>("select id, uploaded_at from public.wow_starter_video_dates");
-    starterDates = Object.fromEntries(dates.rows.map(({ id, uploaded_at }) => [id, uploaded_at.toISOString()]));
-  } catch {
+    try {
+      const dates = await db.query<{ id: string; uploaded_at: Date }>("select id, uploaded_at from public.wow_starter_video_dates");
+      starterDates = Object.fromEntries(dates.rows.map(({ id, uploaded_at }) => [id, uploaded_at.toISOString()]));
+    } catch (error) {
+      console.error("[wow-video-hub] Could not load built-in video dates", error);
+    }
+  } catch (error) {
+    console.error("[wow-video-hub] Could not load video catalog", error);
     unavailable = true;
   }
   return <VideoHub key={JSON.stringify([category, dungeon])} guides={guides} starterDates={starterDates} hiddenIds={hiddenIds} admin={admin} signedIn={Boolean(id)} guestReports={await guestEnabled("reports")} unavailable={unavailable} initialDungeon={dungeon} initialCategory={category === "dungeons" ? "Dungeon guides" : category === "raids" ? "Raid guides" : category === "farms" ? "Gold farms" : category === "classes" ? "Class strategies" : category === "professions" ? "Professions" : category === "leveling" ? "Leveling" : category === "other" ? "Other" : "All videos"} />;
