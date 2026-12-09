@@ -6,9 +6,13 @@ import type { DungeonGuide } from "@/lib/video-hub";
 import VideoHub from "./VideoHub";
 import { guestEnabled } from "@/lib/dungeon-run-guests";
 
+const description = "Find WoW Forever dungeon guides and gold farming videos.";
+
 export const metadata: Metadata = {
   title: "WoW Forever Videos | Loot Goblin",
-  description: "Find WoW Forever dungeon guides and gold farming videos.",
+  description,
+  openGraph: { title: "WoW Forever Videos", description, siteName: "Loot Goblin" },
+  twitter: { card: "summary_large_image", title: "WoW Forever Videos", description },
 };
 
 export default async function VideosPage({ searchParams }: { searchParams: Promise<{ category?: string; dungeon?: string }> }) {
