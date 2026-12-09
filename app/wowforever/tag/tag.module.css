@@ -1,0 +1,12 @@
+.heading, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.heading span { border: 1px solid currentColor; color: var(--gold); border-radius: 4px; padding: .2rem .5rem; }
+.filter { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 1rem 0; }
+.layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.5rem; }
+.layout h2 { overflow-wrap: anywhere; }
+.player { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 6px; background: #111; }
+.player iframe, .player .play { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; }
+.play img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.play span { position: absolute; inset: 0; margin: auto; display: grid; place-items: center; width: 3.5rem; height: 3rem; border-radius: 6px; background: #171717; color: white; }
+@media (max-width: 740px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+}

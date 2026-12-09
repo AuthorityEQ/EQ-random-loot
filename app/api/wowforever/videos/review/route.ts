@@ -1,4 +1,6 @@
 import { getServerSession } from "next-auth";
+import { cookies } from "next/headers";
+import { randomUUID } from "node:crypto";
 import { youtubeUploadDates } from "@/lib/youtube-upload-dates";
 import { authOptions } from "@/lib/auth";
 import { dungeonRunsDb, getYoutubeChannel, isDungeonRunAdmin, youtubeVideoId } from "@/lib/dungeon-runs";
@@ -18,6 +20,17 @@ function exceedsShortsDuration(value: unknown) {
   return Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds) > 180;
 }
 
+export async function GET() {
+  if (!isDungeonRunAdmin(await account())) return reply({ error: "Admin access required." }, 403);
+  try {
+    const db = await dungeonRunsDb();
+    const { rows } = await db.query(`select id,title,creator,dungeon,wings,raid,pov,spec,badges,uploaded,
+      coalesce((select jsonb_agg(value) from jsonb_each(community_votes)), '[]'::jsonb) as community_votes
+      from public.wow_video_candidates where status = 'pending' order by (community_votes <> '{}'::jsonb) desc, created_at desc, id limit 100`);
+    return reply({ candidates: rows });
+  } catch { return reply({ error: "Could not load the review queue." }, 503); }
+}
+
 function tags(body: Record<string, unknown>) {
   const { dungeon, pov, spec, badges } = body;
   if (typeof dungeon !== "string" || (dungeon && !Object.hasOwn(dungeons, dungeon)) ||
@@ -30,20 +43,30 @@ function tags(body: Record<string, unknown>) {
   return wings && { raid, dungeon, wings, pov, spec: spec.trim(), badges: [...new Set(badges)] };
 }
 
-export async function GET() {
-  if (!isDungeonRunAdmin(await account())) return reply({ error: "Admin access required." }, 403);
-  try {
-    const db = await dungeonRunsDb();
-    const { rows } = await db.query(`select id,title,creator,dungeon,wings,raid,pov,spec,badges,uploaded
-      from public.wow_video_candidates where status = 'pending' order by created_at desc, id limit 100`);
-    return reply({ candidates: rows });
-  } catch { return reply({ error: "Could not load the review queue." }, 503); }
-}
-
 export async function POST(request: Request) {
   const user = await account();
-  if (!user) return reply({ error: "Sign in with Discord to suggest a video." }, 401);
   const body = await request.json().catch(() => null);
+  if (body?.action === "community-tags") {
+    const proposed = tags(body);
+    if (!proposed?.badges.length || typeof body.id !== "string" || !/^[\w-]{11}$/.test(body.id))
+      return reply({ error: "Choose at least one badge and check your tags." }, 400);
+    try {
+      const jar = await cookies();
+      const existing = jar.get("wow_tag_guest")?.value;
+      const guest = existing && /^[a-f0-9-]{36}$/.test(existing) ? existing : randomUUID();
+      if (!user && guest !== existing) jar.set("wow_tag_guest", guest, {
+        httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 90,
+      });
+      const db = await dungeonRunsDb();
+      const result = await db.query(`update public.wow_video_candidates
+        set community_votes = community_votes || jsonb_build_object($2::text, $3::jsonb)
+        where id = $1 and status = 'pending' and submitter is null and not (community_votes ? $2::text)`,
+        [body.id, user ?? `guest:${guest}`, JSON.stringify(proposed)]);
+      return result.rowCount ? reply({ message: "Tags sent for review." })
+        : reply({ error: "You already tagged this video, or it has been reviewed. Skip to the next one." }, 409);
+    } catch { return reply({ error: "Could not save your tags. Try again." }, 503); }
+  }
+  if (!user) return reply({ error: "Sign in with Discord to suggest a video." }, 401);
   const discover = body?.action === "discover";
   const refreshTitles = body?.action === "refresh-titles";
   if ((discover || refreshTitles) && !isDungeonRunAdmin(user)) return reply({ error: "Admin access required." }, 403);

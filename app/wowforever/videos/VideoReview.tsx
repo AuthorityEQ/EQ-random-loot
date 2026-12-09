@@ -6,8 +6,31 @@ import { DungeonTags } from "./DungeonTags";
 import { specializations } from "@/lib/wow-specializations";
 import { decodeYoutubeText, videoBadges, videoClasses, videoRaids, type VideoCandidate } from "@/lib/video-hub";
 import styles from "../../dungeon-runs/runs.module.css";
+import { dungeons } from "@/app/dungeon-runs/route-data";
 
-function Fields({ video }: { video?: VideoCandidate }) {
+function CommunityTally({ video }: { video: VideoCandidate }) {
+  const votes = video.community_votes ?? [];
+  if (!votes.length) return null;
+  const counts = new Map<string, number>();
+  for (const vote of votes) {
+    const labels = new Set([
+      ...vote.badges,
+      ...[vote.dungeon, ...(vote.wings ?? [])].filter(Boolean).map((key) => `Dungeon: ${dungeons[key]?.name ?? key}`),
+      ...(vote.raid ? [`Raid: ${videoRaids.find(({ key }) => key === vote.raid)?.name ?? vote.raid}`] : []),
+      ...(vote.pov ? [`${vote.pov} POV`] : []),
+      ...(vote.pov && vote.spec ? [`${vote.spec} ${vote.pov} POV`] : []),
+    ]);
+    for (const label of labels) counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  return <details open>
+    <summary>{votes.length} {votes.length === 1 ? "contributor" : "contributors"}</summary>
+    <ul>{[...counts].sort(([a, x], [b, y]) => y - x || a.localeCompare(b)).map(([label, count]) =>
+      <li key={label}>{label} · {count}/{votes.length}</li>)}</ul>
+    <small>Automatic badges: {video.badges.join(", ") || "None"}</small>
+  </details>;
+}
+
+export function VideoTagFields({ video }: { video?: VideoCandidate }) {
   const [pov, setPov] = useState(video?.pov ?? "");
   const [spec, setSpec] = useState(video?.spec ?? "");
   const [raidGuide, setRaidGuide] = useState(video?.badges.includes("Raid Guide") ?? false);
@@ -42,9 +65,11 @@ export default function VideoReview({ admin, signedIn, suggestionOnly = false, i
   const [edited, setEdited] = useState<string[]>([]);
   const [publishError, setPublishError] = useState<{ id: string; message: string } | null>(null);
   const [cleared, setCleared] = useState<Record<string, boolean>>({});
-  const selected = items.filter((video) => !cleared[video.id] && (edited.includes(video.id) ||
-    (video.badges.length > 0 && (!video.badges.includes("Dungeon Guide") || !!video.dungeon) &&
-      (!video.spec || !!video.pov))));
+  const selected = items.filter((video) => {
+    const tags = video;
+    return !cleared[video.id] && (edited.includes(video.id) ||
+      (tags.badges.length > 0 && (!tags.badges.includes("Dungeon Guide") || !!tags.dungeon) && (!tags.spec || !!tags.pov)));
+  });
   const selectedIds = new Set(selected.map(({ id }) => id));
   const reviewList = useRef<HTMLUListElement>(null);
   const [days, setDays] = useState(1);
@@ -172,7 +197,7 @@ export default function VideoReview({ admin, signedIn, suggestionOnly = false, i
       <summary className={styles.videoSuggestAction}>Suggest a video</summary>
       {signedIn ? <form className={styles.reportForm} onSubmit={submit}>
         <label>YouTube link (required)<input name="url" type="url" required maxLength={2048} /></label>
-        <Fields key={suggestionVersion} />
+        <VideoTagFields key={suggestionVersion} />
         <button className={styles.videoSuggestAction} disabled={busy}>Send for review</button>
       </form> : <p>Sign in with Discord to suggest a video.</p>}
     </details>}
@@ -195,6 +220,7 @@ export default function VideoReview({ admin, signedIn, suggestionOnly = false, i
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`} alt="" width={320} height={180} loading="lazy" />
           <strong>{decodeYoutubeText(video.title)}</strong><small>{decodeYoutubeText(video.creator)}{video.uploaded && ` · ${video.uploaded.slice(0, 10)}`}</small>
+          <CommunityTally video={video} />
         </a>
         <form className={`${styles.reportForm} ${styles.videoReviewForm}`} data-video-id={video.id}
           onChange={(event) => {
@@ -204,7 +230,7 @@ export default function VideoReview({ admin, signedIn, suggestionOnly = false, i
             setEdited((current) => current.includes(video.id) ? current : [...current, video.id]);
           }}
           onSubmit={(event) => submit(event, video.id)}>
-          <Fields key={JSON.stringify([video.dungeon, video.wings, video.pov, video.spec, video.badges])} video={video} />
+          <VideoTagFields key={JSON.stringify(video)} video={video} />
           {publishError?.id === video.id && <p role="alert">{publishError.message}</p>}
           <button disabled={busy}>Publish</button>
           <button type="button" disabled={busy} onClick={() => void act("PATCH",{ action:"dismiss", ids:[video.id] })}>Dismiss</button>

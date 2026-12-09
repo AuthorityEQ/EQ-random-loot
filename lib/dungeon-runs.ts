@@ -46,6 +46,7 @@ export async function dungeonRunsDb() {
     alter table public.wow_video_candidates enable row level security;
     alter table public.wow_video_candidates add column if not exists wings text[] not null default '{}';
     alter table public.wow_video_candidates add column if not exists raid text not null default '';
+    alter table public.wow_video_candidates add column if not exists community_votes jsonb not null default '{}';
     create table if not exists public.wow_hidden_videos (id text primary key);
     alter table public.wow_hidden_videos enable row level security;
     create index if not exists dungeon_runs_account_time
