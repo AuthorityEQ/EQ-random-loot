@@ -1,6 +1,14 @@
 export const videoClasses = ["Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Warrior"];
 
-export type DungeonGuide = { id: string; title: string; creator: string; dungeon: string; wings?: string[]; raid?: string; pov: string; badges: string[]; spec: string };
+export type DungeonGuide = { id: string; title: string; creator: string; dungeon: string; wings?: string[]; raid?: string; pov: string; badges: string[]; spec: string; uploadDate?: string | null };
+
+export function newestVideoFirst(a: Pick<DungeonGuide, "id" | "title" | "uploadDate">, b: Pick<DungeonGuide, "id" | "title" | "uploadDate">) {
+  const timestamp = (date?: string | null) => {
+    const value = Date.parse(date ?? "");
+    return Number.isFinite(value) ? value : -Infinity;
+  };
+  return timestamp(b.uploadDate) - timestamp(a.uploadDate) || a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
+}
 export const videoRaids = [
   { key: "barrow-deeps", name: "Barrow Deeps" },
   { key: "hyjal-summit", name: "Hyjal Summit" },

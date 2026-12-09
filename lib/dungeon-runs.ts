@@ -33,6 +33,8 @@ export async function dungeonRunsDb() {
     alter table public.wow_dungeon_guides add column if not exists spec text not null default '';
     alter table public.wow_dungeon_guides add column if not exists wings text[] not null default '{}';
     alter table public.wow_dungeon_guides add column if not exists uploaded_at timestamptz;
+    create table if not exists public.wow_starter_video_dates (id text primary key, uploaded_at timestamptz not null);
+    alter table public.wow_starter_video_dates enable row level security;
     alter table public.wow_dungeon_guides add column if not exists raid text not null default '';
     create table if not exists public.wow_video_candidates (
       id text primary key, title text not null, creator text not null,

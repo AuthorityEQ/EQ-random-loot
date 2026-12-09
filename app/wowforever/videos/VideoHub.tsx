@@ -3,7 +3,7 @@
 import { Fragment, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { dungeonOptions } from "../../dungeon-runs/route-data";
-import { decodeYoutubeText, videoClasses, videoRaids, wingGroups, type DungeonGuide } from "@/lib/video-hub";
+import { decodeYoutubeText, newestVideoFirst, videoClasses, videoRaids, wingGroups, type DungeonGuide } from "@/lib/video-hub";
 import { DungeonTags } from "./DungeonTags";
 import styles from "../../dungeon-runs/runs.module.css";
 import VideoReview from "./VideoReview";
@@ -36,7 +36,7 @@ function Tags({ dungeon = "", pov = "", wings }: { dungeon?: string; pov?: strin
   </>;
 }
 
-export default function VideoHub({ guides, hiddenIds, admin, signedIn, guestReports, unavailable, initialCategory, initialDungeon }: { guides: DungeonGuide[]; hiddenIds: string[]; admin: boolean; signedIn: boolean; guestReports: boolean; unavailable: boolean; initialCategory: string; initialDungeon?: string }) {
+export default function VideoHub({ guides, starterDates, hiddenIds, admin, signedIn, guestReports, unavailable, initialCategory, initialDungeon }: { guides: DungeonGuide[]; starterDates: Record<string, string>; hiddenIds: string[]; admin: boolean; signedIn: boolean; guestReports: boolean; unavailable: boolean; initialCategory: string; initialDungeon?: string }) {
   const router = useRouter();
   const [category, setCategory] = useState(initialCategory);
   const [raid, setRaid] = useState("");
@@ -64,8 +64,8 @@ export default function VideoHub({ guides, hiddenIds, admin, signedIn, guestRepo
   const [reportTarget, setReportTarget] = useState<{ videoId?: string; dungeon?: string } | null>(null);
   const catalog = [
     ...guides.map((guide) => ({ ...guide, title: decodeYoutubeText(guide.title), creator: decodeYoutubeText(guide.creator), category: "Dungeon guides", topic: "", dungeonKeys: [guide.dungeon, ...(guide.wings ?? [])], dungeon: [guide.dungeon, ...(guide.wings ?? [])].map((wing) => dungeonOptions.find(({ key }) => key === wing)?.name ?? wing).join(" / ") })),
-    ...videos.filter((video) => !guides.some(({ id }) => id === video.id)).map((video) => ({ ...video, raid: "", dungeonKeys: dungeonOptions.filter(({ name }) => name === video.dungeon).map(({ key }) => key), creator: "", pov: "", spec: "", badges: [video.category === "Gold farms" ? "Gold Farm" : "Dungeon Guide"] })),
-  ];
+    ...videos.filter((video) => !guides.some(({ id }) => id === video.id)).map((video) => ({ ...video, uploadDate: starterDates[video.id], raid: "", dungeonKeys: dungeonOptions.filter(({ name }) => name === video.dungeon).map(({ key }) => key), creator: "", pov: "", spec: "", badges: [video.category === "Gold farms" ? "Gold Farm" : "Dungeon Guide"] })),
+  ].sort(newestVideoFirst);
   const matches = catalog.filter((video) =>
     hiddenIds.includes(video.id) === (admin && showRemoved) &&
     (category === "All videos" || (category === "Gold farms" && video.badges.includes("Gold Farm")) ||
