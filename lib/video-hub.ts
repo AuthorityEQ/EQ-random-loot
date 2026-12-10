@@ -37,7 +37,7 @@ export function parseWings(dungeon: string, input: unknown) {
 export const videoBadges = ["Dungeon Guide", "Gold Farm", "Class Strategy", "Raid Guide", "Profession", "Leveling", "Other"] as const;
 export const starterVideoIds = ["35wGzviefLY", "9roIZpVwvMA", "7Gh6kTEVh_s", "i5mudUrqOks"];
 export type CommunityTags = Pick<DungeonGuide, "dungeon" | "wings" | "raid" | "pov" | "spec" | "badges">;
-export type VideoCandidate = DungeonGuide & { uploaded: string; community_votes?: CommunityTags[] };
+export type VideoCandidate = DungeonGuide & { uploaded: string; community_votes?: CommunityTags[]; channel_batch?: string | null };
 const youtubeEntities: ReadonlyMap<string, string> = new Map([
   ["amp", "&"], ["apos", "'"], ["quot", '"'], ["lt", "<"], ["gt", ">"], ["nbsp", " "],
 ]);

@@ -118,7 +118,7 @@ export default function VideoHub({ guides, starterDates, hiddenIds, admin, signe
       <button className={styles.videoReportAction} type="button" onClick={() => setReportTarget({})}>Report an issue</button>
     </div>
     <div className={styles.toolbar}>
-      <label>Search videos<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+      <label>Search videos<input type="search" placeholder="Search titles, YouTube channels, or tags" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
         {category === "Raid guides" ? <label>Raid<select value={raid} onChange={(event) => { setRaid(event.target.value); setVisibleCount(pageSize); }}>
           <option value="">All raids</option>
           {videoRaids.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}

@@ -60,7 +60,7 @@ export function VideoTagFields({ video }: { video?: VideoCandidate }) {
   </>;
 }
 
-export default function VideoReview({ admin, signedIn, suggestionOnly = false, inbox = false }: { admin: boolean; signedIn: boolean; suggestionOnly?: boolean; inbox?: boolean }) {
+export default function VideoReview({ admin, signedIn, suggestionOnly = false, inbox = false, submissions = false }: { admin: boolean; signedIn: boolean; suggestionOnly?: boolean; inbox?: boolean; submissions?: boolean }) {
   const router = useRouter();
   const [items, setItems] = useState<VideoCandidate[]>([]);
   const [edited, setEdited] = useState<string[]>([]);
@@ -72,7 +72,14 @@ export default function VideoReview({ admin, signedIn, suggestionOnly = false, i
       (tags.badges.length > 0 && (!tags.badges.includes("Dungeon Guide") || !!tags.dungeon) && (!tags.spec || !!tags.pov)));
   });
   const selectedIds = new Set(selected.map(({ id }) => id));
-  const reviewList = useRef<HTMLUListElement>(null);
+  const reviewList = useRef<HTMLDivElement>(null);
+  const groups = new Map<string, VideoCandidate[]>();
+  for (const video of items) {
+    const key = video.channel_batch ?? "";
+    const group = groups.get(key);
+    if (group) group.push(video);
+    else groups.set(key, [video]);
+  }
   const [days, setDays] = useState(1);
   const [cursor, setCursor] = useState("");
   const [busy, setBusy] = useState(false);
@@ -81,7 +88,7 @@ export default function VideoReview({ admin, signedIn, suggestionOnly = false, i
   const endpoint = "/api/wowforever/videos/review";
 
   async function load() {
-    const response = await fetch(endpoint);
+    const response = await fetch(submissions ? `${endpoint}?queue=submissions` : endpoint);
     const data = await response.json();
     if (!response.ok) throw new Error(data.error);
     setItems(data.candidates);
@@ -206,8 +213,8 @@ export default function VideoReview({ admin, signedIn, suggestionOnly = false, i
     {admin && !suggestionOnly && <details open={inbox || undefined} className={styles.submit} onToggle={(event) => {
       if (event.currentTarget.open) void load().catch(() => setNotice("Could not load the review queue."));
     }}>
-      <summary>Video Review</summary>
-      <div className={styles.adminToolbar}>
+      <summary>{submissions ? "Review community submissions" : "Review discovery"}</summary>
+      {!submissions && <div className={styles.adminToolbar}>
         <label>Uploaded in the last <select value={days} onChange={(event) => { setDays(Number(event.target.value)); setCursor(""); }}>
           {[1, 7, 14, 30, 90].map((n) => <option key={n} value={n}>{n === 1 ? "1 day" : `${n} days`}</option>)}
         </select></label>
@@ -216,14 +223,16 @@ export default function VideoReview({ admin, signedIn, suggestionOnly = false, i
         <button type="button" disabled={busy || !items.length}
           onClick={() => void act("POST", { action: "refresh-titles" })}>Refresh English titles</button>
         <button type="button" disabled={busy} onClick={() => void backfillDates()}>Backfill upload dates</button>
-      </div>
-      <ul ref={reviewList} className={`${styles.videoGrid} ${styles.videoReviewGrid}`}>{items.map((video) => <li key={video.id}>
+      </div>}
+      <div ref={reviewList}>{[...groups].map(([key, videos]) => <section key={key}>
+        {submissions && <h2>{key ? `${decodeYoutubeText(videos[0].creator)} · ${videos.length} pending` : "Individual suggestions"}</h2>}
+        <ul className={`${styles.videoGrid} ${styles.videoReviewGrid}`}>{videos.map((video) => <li key={video.id}>
         <a href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noreferrer">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`} alt="" width={320} height={180} loading="lazy" />
           <strong>{decodeYoutubeText(video.title)}</strong><small>{decodeYoutubeText(video.creator)}{video.uploaded && ` · ${video.uploaded.slice(0, 10)}`}</small>
-          <CommunityTally video={video} />
         </a>
+        <CommunityTally video={video} />
         <form className={`${styles.reportForm} ${styles.videoReviewForm}`} data-video-id={video.id}
           onChange={(event) => {
             setPublishError((current) => current?.id === video.id ? null : current);
@@ -237,15 +246,15 @@ export default function VideoReview({ admin, signedIn, suggestionOnly = false, i
           <button disabled={busy}>Publish</button>
           <button type="button" disabled={busy} onClick={() => void act("PATCH",{ action:"dismiss", ids:[video.id] })}>Dismiss</button>
         </form>
-      </li>)}</ul>
+      </li>)}</ul></section>)}</div>
       {!!items.length && <div className={styles.adminToolbar}>
         <button type="button" disabled={busy || !selected.length}
           onClick={() => void publishEdited()}>Publish selected videos ({selected.length})</button>
-        <button type="button" disabled={busy || !items.some(({ id }) => !selectedIds.has(id))}
+        {!submissions && <button type="button" disabled={busy || !items.some(({ id }) => !selectedIds.has(id))}
           onClick={() => {
             const ids = items.filter(({ id }) => !selectedIds.has(id)).map(({ id }) => id);
             if (window.confirm(`Skip ${ids.length} unselected videos shown here?`)) void act("PATCH", { action: "dismiss", ids });
-          }}>Skip unselected videos</button>
+          }}>Skip unselected videos</button>}
       </div>}
       {!items.length && <p>No pending videos.</p>}
     </details>}

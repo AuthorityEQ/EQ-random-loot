@@ -47,6 +47,7 @@ export async function dungeonRunsDb() {
     alter table public.wow_video_candidates add column if not exists wings text[] not null default '{}';
     alter table public.wow_video_candidates add column if not exists raid text not null default '';
     alter table public.wow_video_candidates add column if not exists community_votes jsonb not null default '{}';
+    alter table public.wow_video_candidates add column if not exists channel_batch_id uuid;
     create table if not exists public.wow_video_refill (
       id boolean primary key default true check (id),
       cursor text not null,

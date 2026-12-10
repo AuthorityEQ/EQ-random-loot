@@ -9,7 +9,7 @@ import VideoReview from "../videos/VideoReview";
 import ReportsInbox from "./ReportsInbox";
 import styles from "../../dungeon-runs/runs.module.css";
 
-const tabs = [["videos", "Video suggestions"], ["runs", "Timed runs"], ["reports", "Open issue reports"]] as const;
+const tabs = [["videos", "Community submissions"], ["discovery", "Discovery"], ["runs", "Timed runs"], ["reports", "Open issue reports"]] as const;
 
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   if (!isDungeonRunAdmin((await getServerSession(authOptions))?.user?.discordUserId)) notFound();
@@ -24,7 +24,8 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       </Link>)}
     </nav>
     {!counts && <p role="status">Queue counts are temporarily unavailable.</p>}
-    {active === "videos" && <VideoReview admin signedIn inbox />}
+    {active === "videos" && <VideoReview key="submissions" admin signedIn inbox submissions />}
+    {active === "discovery" && <VideoReview key="discovery" admin signedIn inbox />}
     {active === "runs" && <DungeonRuns admin signedIn inbox />}
     {active === "reports" && <ReportsInbox />}
   </main>;

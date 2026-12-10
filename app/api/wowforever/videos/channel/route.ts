@@ -1,4 +1,5 @@
 import { getServerSession } from "next-auth";
+import { randomUUID } from "node:crypto";
 import { authOptions } from "@/lib/auth";
 import { dungeonRunsDb } from "@/lib/dungeon-runs";
 import { starterVideoIds } from "@/lib/video-hub";
@@ -87,12 +88,12 @@ export async function POST(request: Request) {
         uploaded: String(s.publishedAt ?? "").slice(0, 30), ...tags });
     }
     const { rows } = await db.query<{ id: string }>(`insert into public.wow_video_candidates
-      (id,title,creator,uploaded,dungeon,wings,raid,pov,spec,badges,submitter)
-      select v.id,v.title,v.creator,v.uploaded,v.dungeon,v.wings,v.raid,v.pov,v.spec,v.badges,$1
+      (id,title,creator,uploaded,dungeon,wings,raid,pov,spec,badges,submitter,channel_batch_id)
+      select v.id,v.title,v.creator,v.uploaded,v.dungeon,v.wings,v.raid,v.pov,v.spec,v.badges,$1,$3
       from jsonb_to_recordset($2::jsonb) as v(id text,title text,creator text,uploaded text,dungeon text,wings text[],raid text,pov text,spec text,badges text[])
       where not exists (select 1 from public.wow_dungeon_guides g where g.id = v.id)
       and not exists (select 1 from public.wow_hidden_videos h where h.id = v.id)
-      on conflict do nothing returning id`, [user ?? "guest:channel", JSON.stringify(candidates)]);
+      on conflict do nothing returning id`, [user ?? "guest:channel", JSON.stringify(candidates), randomUUID()]);
     return Response.json({ added: rows.length, skipped: selected.size - rows.length, ids: rows.map(({ id }) => id) });
   } catch {
     return Response.json({ error: "Could not complete the channel request. Try again." }, { status: 503 });

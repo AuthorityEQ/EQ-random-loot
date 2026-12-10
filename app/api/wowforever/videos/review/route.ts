@@ -11,13 +11,16 @@ import { starterVideoIds } from "@/lib/video-hub";
 const reply = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const account = async () => (await getServerSession(authOptions))?.user?.discordUserId;
 
-export async function GET() {
+export async function GET(request: Request) {
   if (!isDungeonRunAdmin(await account())) return reply({ error: "Admin access required." }, 403);
   try {
     const db = await dungeonRunsDb();
+    const submissions = new URL(request.url).searchParams.get("queue") === "submissions";
     const { rows } = await db.query(`select id,title,creator,dungeon,wings,raid,pov,spec,badges,uploaded,
+      coalesce(channel_batch_id::text, case when submitter = 'guest:channel' then 'legacy:' || creator || ':' || extract(epoch from created_at)::text end) as channel_batch,
       coalesce((select jsonb_agg(value) from jsonb_each(community_votes)), '[]'::jsonb) as community_votes
-      from public.wow_video_candidates where status = 'pending' order by (community_votes <> '{}'::jsonb) desc, created_at desc, id limit 100`);
+      from public.wow_video_candidates where status = 'pending' and (submitter is not null) = $1
+      order by (community_votes <> '{}'::jsonb) desc, created_at desc, id limit 100`, [submissions]);
     return reply({ candidates: rows });
   } catch { return reply({ error: "Could not load the review queue." }, 503); }
 }
@@ -59,7 +62,7 @@ export async function POST(request: Request) {
     const db = await dungeonRunsDb();
     if (refreshTitles) {
       const { rows } = await db.query<{ id: string }>(`select id from public.wow_video_candidates
-        where status = 'pending' order by created_at desc, id limit 100`);
+        where status = 'pending' and submitter is null order by created_at desc, id limit 100`);
       const titles: { id: string; title: string }[] = [];
       for (let offset = 0; offset < rows.length; offset += 50) {
         const ids = rows.slice(offset, offset + 50).map(({ id }) => id);
