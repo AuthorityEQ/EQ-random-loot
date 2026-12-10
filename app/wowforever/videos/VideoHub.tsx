@@ -6,7 +6,7 @@ import { dungeonOptions } from "../../dungeon-runs/route-data";
 import { decodeYoutubeText, newestVideoFirst, videoClasses, videoRaids, wingGroups, type DungeonGuide } from "@/lib/video-hub";
 import { DungeonTags } from "./DungeonTags";
 import styles from "../../dungeon-runs/runs.module.css";
-import VideoReview from "./VideoReview";
+import VideoReview, { VideoTagFields } from "./VideoReview";
 import RunReports from "../../dungeon-runs/RunReports";
 
 const categoryFilters = [
@@ -104,7 +104,9 @@ export default function VideoHub({ guides, starterDates, hiddenIds, admin, signe
   function save(event: FormEvent<HTMLFormElement>, id?: string) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    void submitChange(id ? "PATCH" : "POST", { ...Object.fromEntries(data), id, ...(id ? { wings: data.getAll("wings") } : {}) });
+    void submitChange(id ? "PATCH" : "POST", { ...Object.fromEntries(data), id, ...(id ? {
+      wings: data.getAll("wings"), badges: data.getAll("badges"), spec: data.get("spec") ?? "", raid: data.get("raid") ?? "",
+    } : {}) });
   }
 
   return <main className={styles.page}>
@@ -170,7 +172,7 @@ export default function VideoHub({ guides, starterDates, hiddenIds, admin, signe
         {!showRemoved && <button className={styles.videoReportAction} type="button" onClick={() => setReportTarget({ videoId: video.id, dungeon: video.dungeonKeys[0] })}>Report video</button>}
         {admin && guides.some(({ id }) => id === video.id) && (editing === video.id
           ? <form className={styles.reportForm} onSubmit={(event) => void save(event, video.id)}>
-            <Tags dungeon={guides.find(({ id }) => id === video.id)?.dungeon} wings={guides.find(({ id }) => id === video.id)?.wings ?? []} pov={video.pov} />
+            <VideoTagFields video={{ ...video, dungeon: video.dungeonKeys[0] ?? "", wings: video.dungeonKeys.slice(1), uploaded: "" }} />
             <button disabled={busy}>Save tags</button>
             <button type="button" onClick={() => setEditing("")}>Cancel</button>
           </form>

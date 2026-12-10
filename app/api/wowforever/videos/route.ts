@@ -3,7 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { dungeonRunsDb, getYoutubeChannel, isDungeonRunAdmin, youtubeVideoId } from "@/lib/dungeon-runs";
 import { videoClasses } from "@/lib/video-hub";
 import { dungeons } from "@/app/dungeon-runs/route-data";
-import { parseWings } from "@/lib/video-hub";
+import { parseVideoTags } from "@/lib/wow-video-tags";
 import { youtubeUploadDates } from "@/lib/youtube-upload-dates";
 
 async function canEdit() {
@@ -66,15 +66,15 @@ export async function PATCH(request: Request) {
       return Response.json({ error: "Could not update video visibility." }, { status: 503 });
     }
   }
-  if (!validTags(body) || typeof body.id !== "string" || !/^[\w-]{11}$/.test(body.id)) {
-    return Response.json({ error: "Invalid guide or tags." }, { status: 400 });
+  const tags = body && parseVideoTags(body);
+  if (!tags?.badges.length || typeof body.id !== "string" || !/^[\w-]{11}$/.test(body.id) ||
+    (tags.badges.includes("Dungeon Guide") && !tags.dungeon)) {
+    return Response.json({ error: "Choose at least one badge, and select a dungeon if you keep Dungeon Guide." }, { status: 400 });
   }
   try {
     const db = await dungeonRunsDb();
-    const wings = parseWings(body.dungeon, body.wings);
-    if (!wings) return Response.json({ error: "Choose wings from the same dungeon group." }, { status: 400 });
-    const result = await db.query("update public.wow_dungeon_guides set dungeon = $2, pov = $3, wings = $4 where id = $1",
-      [body.id, body.dungeon, body.pov, wings]);
+    const result = await db.query("update public.wow_dungeon_guides set dungeon = $2, pov = $3, wings = $4, badges = $5, spec = $6, raid = $7 where id = $1",
+      [body.id, tags.dungeon, tags.pov, tags.wings, tags.badges, tags.spec, tags.raid]);
     return result.rowCount ? Response.json({ results: ["Tags saved."] })
       : Response.json({ error: "Guide not found." }, { status: 404 });
   } catch {
