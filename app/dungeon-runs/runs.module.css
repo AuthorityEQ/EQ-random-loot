@@ -217,13 +217,14 @@
 .reportForm button { justify-self: start; }
 .videoReviewForm { padding: 0 .85rem .85rem; }
 .videoReviewForm .videoBadges { margin: 0; }
-.reportForm .videoBadges label {
+:is(.reportForm, .form) .videoBadges label {
   display: flex;
   align-items: center;
   gap: .5rem;
 }
 .videoBadges label + label { margin-top: .4rem; }
 .videoBadges input { flex: none; margin: 0; }
+.form .videoBadges input[type="checkbox"] { width: auto; }
 .reportForm textarea { color: inherit; background: #141210; border: 1px solid var(--line); padding: .5rem; font: inherit; resize: vertical; }
 .videoWings { --wing-ink: #a9d9f3; }
 :global(html[data-theme="light"]) .videoWings { --wing-ink: #245b7d; }
