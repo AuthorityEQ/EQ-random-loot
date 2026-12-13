@@ -13,21 +13,15 @@ import { ItemPreviewToggle } from "@/components/ItemPreviewToggle";
 import { ServerProvider } from "@/components/ServerProvider";
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { shareMetadata } from "@/lib/share-metadata";
 import "./globals.css";
+
+const description = "EverQuest loot guides and WoW Forever timed solo dungeons.";
 
 export const metadata: Metadata = {
   title: "Loot Goblin",
-  description: "EverQuest loot guides and WoW Forever timed solo dungeons.",
-  openGraph: {
-    title: "Loot Goblin",
-    description: "EverQuest loot guides and WoW Forever timed solo dungeons.",
-    siteName: "Loot Goblin",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Loot Goblin",
-    description: "EverQuest loot guides and WoW Forever timed solo dungeons.",
-  },
+  description,
+  ...shareMetadata("Loot Goblin", description),
 };
 
 export default function RootLayout({

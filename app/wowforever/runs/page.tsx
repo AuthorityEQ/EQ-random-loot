@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import type { Metadata } from "next";
 import { authOptions } from "@/lib/auth";
 import { isDungeonRunAdmin } from "@/lib/dungeon-runs";
+import { shareMetadata } from "@/lib/share-metadata";
 import DungeonRuns from "../../dungeon-runs/DungeonRuns";
 import { guestEnabled } from "@/lib/dungeon-run-guests";
 
@@ -9,8 +10,7 @@ const description = "Browse community WoW Forever timed solo dungeons and estima
 
 export const metadata: Metadata = {
   description,
-  openGraph: { title: "WoW Forever Timed Solo Dungeons", description, siteName: "Loot Goblin" },
-  twitter: { card: "summary", title: "WoW Forever Timed Solo Dungeons", description },
+  ...shareMetadata("WoW Forever Timed Solo Dungeons", description),
 };
 
 export default async function WowForeverPage({ searchParams }: { searchParams: Promise<{ creator?: string | string[] }> }) {
