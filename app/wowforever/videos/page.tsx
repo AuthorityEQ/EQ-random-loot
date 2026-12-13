@@ -2,17 +2,24 @@ import type { Metadata } from "next";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { dungeonRunsDb, isDungeonRunAdmin } from "@/lib/dungeon-runs";
-import { shareMetadata } from "@/lib/share-metadata";
 import type { DungeonGuide } from "@/lib/video-hub";
 import VideoHub from "./VideoHub";
 import { guestEnabled } from "@/lib/dungeon-run-guests";
 
 const description = "Find WoW Forever dungeon guides and gold farming videos.";
+const images = [{
+  url: "https://authoritygames.online/loot-goblin-share.jpg",
+  type: "image/jpeg",
+  width: 1200,
+  height: 630,
+  alt: "A grinning green goblin holding a blue diamond and a sack of gold coins.",
+}];
 
 export const metadata: Metadata = {
   title: "WoW Forever Videos | Loot Goblin",
   description,
-  ...shareMetadata("WoW Forever Videos", description),
+  openGraph: { title: "WoW Forever Videos", description, siteName: "Loot Goblin", images },
+  twitter: { card: "summary_large_image", title: "WoW Forever Videos", description, images },
 };
 
 export default async function VideosPage({ searchParams }: { searchParams: Promise<{ category?: string; dungeon?: string }> }) {
