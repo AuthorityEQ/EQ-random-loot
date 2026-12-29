@@ -4,11 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-type NavSection = "frostreaver" | "wowforever" | "normal-tlp";
+type NavSection = "frostreaver" | "wowforever" | "normal-tlp" | "rivals";
 
 const links = [
   { href: "/", label: "Frostreaver", section: "frostreaver" },
   { href: "/wowforever", label: "WoW-Forever", section: "wowforever" },
+  { href: "/rivals", label: "Wildpack Rivals", section: "rivals" },
   { href: "/normal-tlp", label: "Normal TLP", section: "normal-tlp" },
 ] as const satisfies Array<{ href: string; label: string; section: NavSection }>;
 
@@ -91,7 +92,8 @@ function useActiveNavSection() {
 export function AppNavLinks() {
   const pathname = usePathname();
   const activeSection = useActiveNavSection();
-  const currentSection = isActive(pathname, "/wowforever") ? "wowforever" : activeSection;
+  const currentSection = isActive(pathname, "/rivals") ? "rivals" :
+    isActive(pathname, "/wowforever") ? "wowforever" : activeSection;
 
   return (
     <div className="app-nav-links">
@@ -103,7 +105,7 @@ export function AppNavLinks() {
             href={link.href}
             key={link.href}
             onClick={() => {
-              if (link.section !== "wowforever") saveSection(link.section);
+              if (link.section === "frostreaver" || link.section === "normal-tlp") saveSection(link.section);
             }}
           >
             {link.label}
@@ -116,7 +118,7 @@ export function AppNavLinks() {
 export function AppSubNavLinks() {
   const pathname = usePathname();
   const activeSection = useActiveNavSection();
-  if (isActive(pathname, "/wowforever")) return null;
+  if (isActive(pathname, "/wowforever") || isActive(pathname, "/rivals")) return null;
   const showNormalTlpSubNav = showNormalTlpNavigation && activeSection === "normal-tlp";
   const subNavLinks = showNormalTlpSubNav ? normalTlpLinks : frostreaverLinks;
   const navLabel = showNormalTlpSubNav ? "Normal TLP navigation" : "Frostreaver navigation";

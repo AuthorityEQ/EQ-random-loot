@@ -1,0 +1,20 @@
+.onlineMenu{width:min(890px,100%);margin:0 auto;text-align:center}
+.roomOptions{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0 12px}
+.roomOptions section{display:flex;align-items:center;flex-direction:column;background:linear-gradient(165deg,#14635960,#041b24c4);border:1px solid #80d5bd80;border-radius:19px;padding:23px;gap:15px}
+.roomOptions section:nth-child(2){background:linear-gradient(165deg,#6d3b2966,#071e26cc);border-color:#edbb8066}
+.roomOptions section h3{font-size:28px}
+.roomOptions .portrait{width:114px;height:114px}
+.roomOptions section p{max-width:305px;margin:0;line-height:1.32}
+.roomOptions section .play{font-size:24px;margin-top:auto;min-width:240px}
+#roomCode,#inviteUrl{display:block;font:700 24px 'Trebuchet MS',sans-serif;letter-spacing:2px;border:1px solid #82c8b1;background:#00191e;color:#fff2c3;text-align:center;user-select:text;padding:12px;border-radius:14px}
+#roomCode{width:300px;text-transform:uppercase}
+#inviteUrl{font:18px 'Trebuchet MS';width:540px;letter-spacing:0;margin:3px auto 25px}
+#onlineStatus:not(button),.roomStatus{color:#94efd7;font-weight:bold;margin:22px auto 0}
+.roomHost .row .play{margin:0;font-size:25px}
+.roomHost,.waitingRoom{padding:46px 70px}
+.waitingRoom .row{margin:24px 0}
+.waitingRoom small{display:block;margin-top:20px;color:#ffd777}
+.secretCode{font:bold 52px Georgia;letter-spacing:6px;color:#ffd363;user-select:all;margin:20px auto;text-shadow:0 3px 0 #4d240e}
+#battle:disabled,#next:disabled{opacity:1;cursor:wait;filter:none}
+#battle:disabled{font-size:24px}
+#expandGame{font-size:17px}

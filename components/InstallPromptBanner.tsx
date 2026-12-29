@@ -27,7 +27,7 @@ const SHOW_DELAY_MS = 30_000;
  */
 export function InstallPromptBanner() {
   const pathname = usePathname();
-  if (!pathname || pathname === "/wowforever" || pathname.startsWith("/wowforever/")) return null;
+  if (!pathname || pathname === "/rivals" || pathname === "/wowforever" || pathname.startsWith("/wowforever/")) return null;
   return <FrostreaverInstallPrompt />;
 }
 

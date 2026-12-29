@@ -1,0 +1,22 @@
+.wildpack-game {
+  display: block;
+  border: 0;
+  width: 100%;
+  height: calc(100dvh - var(--nav-h, 68px));
+  background: #06191c;
+}
+@media (max-width: 1000px) {
+  body:has(.wildpack-game) .app-nav {
+    display: flex;
+    justify-content: center;
+    padding: 6px 4px;
+  }
+  body:has(.wildpack-game) .app-nav-controls,
+  body:has(.wildpack-game) .app-donate-link {
+    display: none;
+  }
+  body:has(.wildpack-game) .app-nav-links a {
+    padding: 6px;
+    font-size: clamp(11px, 3vw, 15px);
+  }
+}
