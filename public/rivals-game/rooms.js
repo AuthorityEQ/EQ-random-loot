@@ -208,5 +208,5 @@ function createRoomClient(){
   }
   return false
  }
- return {decorateLobby,boot,action,draw,finish,leave}
+ return {decorateLobby,boot,action,draw,finish,leave,outcome:()=>active.data.match.days.at(-1)}
 }

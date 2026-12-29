@@ -1,8 +1,8 @@
 *{box-sizing:border-box}body{margin:0;background:#061316;color:#fff5d6;overflow:hidden;font:600 18px/1.26 "Trebuchet MS",sans-serif;user-select:none}
 [hidden]{display:none!important}#world{width:1440px;height:810px;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(var(--zoom,1));overflow:hidden;isolation:isolate;--gold:#ffdb7d;--edge:#ebbc62;--base:#04232b;--rim:inset 0 0 0 2px #713612,inset 0 0 0 4px #ffe098,0 3px 0 #562d17,0 6px 13px #00141b85;--sea:linear-gradient(#11605c,#05363a 46%,#06252e);--deep:linear-gradient(160deg,#104245,#092a31 44%,#041822)}
-button{position:relative;font:inherit;cursor:pointer;border:0;background:none;color:inherit;padding:0;text-shadow:0 2px 2px #021721cc;transition:filter .14s,transform .14s}
-button:enabled:hover{filter:brightness(1.17);transform:translateY(-3px)}
-button:enabled:active{transform:translateY(1px);filter:brightness(.95)}
+button{position:relative;font:inherit;cursor:pointer;border:0;background:none;color:inherit;padding:0;text-shadow:0 2px 2px #021721cc;transition:filter .07s;touch-action:manipulation}
+button:enabled:hover{filter:brightness(1.17)}
+button:enabled:active{filter:brightness(.95);transition:none}
 button:disabled{cursor:default;filter:saturate(.4) brightness(.65)}
 button:focus-visible{outline:4px solid white;outline-offset:3px}
 h1,h2,h3,p{margin:0}h1,h2,h3,.serif,.stat,.play,.pill,.price{font-family:Georgia,serif;font-weight:900}
@@ -35,6 +35,7 @@ h2{font-size:35px}h3{font-size:25px}.row{display:flex;align-items:center;justify
 #shade{position:absolute;inset:0;background:#001116b8;backdrop-filter:blur(6px);display:grid;place-items:center;z-index:3}
 #panel{width:810px;padding:33px;text-align:center;position:relative;animation:popup .22s ease-out;max-height:785px;overflow:auto;scrollbar-color:#bb9c5a #13363a}
 @keyframes popup{from{opacity:0;transform:scale(.92)}}
+#panel:has(.guideTabs,.packCard){animation:none}
 #panel h2{margin:6px 0 13px;color:#fff2c6}#panel p{line-height:1.46;color:#d9ebe8;margin:8px auto 15px;max-width:665px;text-wrap:balance}
 #panel .close{position:absolute;right:16px;top:16px;z-index:2}
 #panel .play{font-size:24px;margin-top:16px}
@@ -139,7 +140,6 @@ h1{font-size:48px;color:#fff3cc;margin:3px 0;text-shadow:0 4px 2px #371f0a,0 1px
 .hand{display:flex;justify-content:center;align-items:stretch;gap:28px;margin:25px auto}
 .choice{width:343px;text-align:center;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:5px;isolation:isolate}
 .choice:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px #814610,inset 0 0 0 4px #ffe19d;pointer-events:none}
-.choice:hover{transform:translateY(-6px)}
 .choice h2{font-size:29px;margin:10px 0 7px}
 .portraitBox,.artBox{height:265px;width:100%;border-radius:16px 16px 0 0;overflow:hidden;position:relative;border-bottom:2px solid #ffdd9a}
 .portraitBox .face,.artBox .icon{width:100%;aspect-ratio:1;position:absolute;top:50%;left:0;transform:translateY(-50%);transition:width .2s}
@@ -808,3 +808,15 @@ button.resultRow>span:nth-child(2){width:83%;margin:auto;color:var(--team);font-
 .skillArt .paired .icon{width:23px;height:23px}
 .leaderWords{flex:1;min-width:0;font-size:15px;line-height:1.05}
 .leaderWords b{overflow-wrap:anywhere}
+
+
+.fieldResult{position:absolute;top:108px;left:50%;translate:-50% 0;text-align:center;min-width:346px;padding:9px 42px 12px;white-space:nowrap;border:2px solid #ffe299;border-radius:24px;box-shadow:inset 0 0 0 3px #784222,inset 0 0 0 4px #ffe7b0,0 6px 18px #07191db0;background:linear-gradient(115deg,#041e24,var(--sidebg,#4f4931),#041e24)}
+.fieldResult strong{display:flex;align-items:center;justify-content:center;gap:17px;color:#fff1c6;font:900 42px/1.14 Georgia;text-shadow:0 3px 0 #401e15,0 2px 8px #000}
+.fieldResult strong:before,.fieldResult strong:after{content:'✦';font-size:24px;color:var(--team,#ffdf80)}
+.fieldResult span{display:block;color:var(--team,#ffdf80);font-size:18px;letter-spacing:.8px;text-shadow:0 2px 3px #001615;margin-top:3px}
+.winningPack .vital{box-shadow:0 0 14px var(--sidebg),inset 0 0 0 1px var(--team)}
+#viewStats{width:100%;font-size:21px}
+@media(prefers-reduced-motion:no-preference){
+ .fieldResult{animation:declareWinner .18s ease-out both}
+ @keyframes declareWinner{from{opacity:.45;transform:translateY(-10px) scale(.93)}}
+}

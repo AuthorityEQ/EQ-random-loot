@@ -115,7 +115,7 @@ const cards=[
  ['Poison','Stack 100% extra damage over 2 seconds.',4,'#b7f541'],
  ['Nature','Heal the weakest ally for 30% of attack on hit.',4,'#67f691'],
  ['Earth','Gain 28% health and 8% damage resistance.',4,'#ffb267'],
- ['Shadow','Gain a 22% chance of a triple strike.',4,'#d58eff'],
+ ['Shadow','22% chance to land a critical hit for 3× damage.',4,'#d58eff'],
  ['Light','Grant all allies a 12% starting shield.',4,'#ffdf86'],
  ['Double Claw','Every other attack adds 90% ATK + 3% of the foe’s max HP (bonus capped at 60% ATK).',4,'#b8c8ff'],
  ['Bloodlust','Direct hits heal 30% ATK, doubled below half HP.',5,'#ff6c81'],

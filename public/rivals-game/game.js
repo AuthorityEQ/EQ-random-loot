@@ -502,7 +502,7 @@ function strikeFX(g,scene,e,t){
   if(id===4&&h%3===0&&p<mammothStomp.stun)showStatus(g,q,'Stunned','#ffe29d');
   else if(id===5&&h%3===0&&!j)showStatus(g,q,'Bound','#95ffc5');
   else if(mod===1&&!j)showStatus(g,q,'Chilled','#98e7ff');
-  else if(mod===6&&h===2&&!j)showStatus(g,q,'Triple hit','#eac3ff');
+  else if(mod===6&&h===2&&!j)showStatus(g,q,'Critical hit','#eac3ff');
   else if(id===3)showStatus(g,q,'Slowed','#efe6ff');
   else if(id===1&&!j)showStatus(g,q,'2× hit','#ffdd96')
  }
@@ -801,7 +801,8 @@ function drift(g,t,index,amount,storm=0){
 }
 
 const skins={};const ctx=$('field').getContext('2d');
-let effects=[],last=0,acc=0,finishAt=0;
+const resultHoldSeconds=2.4;
+let effects=[],last=0,acc=0,resultAge=null;
 
 function controls(){
  $('speed').innerHTML=`<button onclick="pause(!paused)" id="pause" aria-label="${paused?'Resume':'Pause'}">${paused?'▶':'Ⅱ'}</button>`+[1,2,4].map(i=>`<button data-speed="${i}" class="${speed===i?'selected':''}" onclick="setSpeed(${i})">${i}×</button>`).join('')
@@ -905,7 +906,7 @@ function renderFX(e){
  if(k==='call'&&e.boss)return
  ctx.save();ctx.globalAlpha=1-r*r;
  if(k==='text'||k==='call'){
-  lettering(b,x+e.x2,y-38-60*r,c,k==='call'?25:crit?32:19);
+  lettering(crit?'Crit! '+b:b,x+e.x2,y-38-60*r,c,k==='call'?25:crit?32:19);
  }else if(k==='star'){drawStarPulse(ctx,x,y,r)}else if(k==='ring'){
   let rad=c*(.22+.78*r);
   ctx.lineWidth=6*(1-r);ctx.strokeStyle=b;
@@ -967,7 +968,7 @@ function skillText(k,n=1){
  case 3:return 'Deal '+v+' extra damage as poison over 2s.';
  case 4:return 'Heal the weakest ally for '+v+' of ATK on hit.';
  case 5:return 'Gain '+v+' HP and '+b+' damage resistance.';
- case 6:return 'Gain a '+v+' chance to deal triple direct damage.';
+ case 6:return v+' chance to land a critical hit for 3× damage.';
  case 7:return 'All allies start with a shield worth '+v+' of their HP.';
  case 8:return 'Every other hit adds '+v+' ATK + 3% of enemy max HP (HP bonus capped at 60% ATK).';
  case 9:return 'Direct hits heal '+v+' of ATK, or '+b+' below half HP.';
@@ -1667,7 +1668,7 @@ const reportHints={
  Evade:'Direct hit damage dodged by Pterodactyl before armor and shields.',
  'Spirit Twin':'All damage dealt by the twin, including effects it triggers. Uses count twins called.',
  Plague:'All damage from summoned spiderlings, including their webs and poison. Uses count hatches.',
- Shadow:'Bonus damage on critical primary hits. If Storm Glass also contributes, the bonus is split by crit chance.',
+ Shadow:'Bonus damage on critical primary hits. A critical hit deals 3× damage.',
  'Storm Glass':'Its share of bonus damage on critical primary hits, based on the chance it supplied.',
  Ice:'Extra damage on the primary hit from Ice. Slowing enemies adds no separate damage.',
  Fire:'Damage to every target in the splash, including the original target if it survived the direct hit.',
@@ -1920,7 +1921,7 @@ function startBattle(replay=false){
  replaying=replay;hide();camp.hidden=true;arena.hidden=false;
  clearTimeout(timeout);$('notice').className='';
  const day=match.day;
- effects=[];paused=false;acc=0;finishAt=0;last=performance.now();
+ effects=[];paused=false;acc=0;resultAge=null;last=performance.now();
  fight=new Duel(match.players.map(p=>p.team),day,match.seed,battleEvent);
  arena.style.cssText=arenaStyle(day);
  landscape={still:minimized(),age:0,index:regionIndex(day),theme:region(day),cx:720,cy:407,zoom:1};
@@ -1933,7 +1934,26 @@ function finishFast(){
  if(!fight||fight.done)return;
  for(const p of fight.sides)p.emit=()=>{};
  while(!fight.done)fight.tick();
- effects=[];paused=false;finishAt=-1
+ effects=[];paused=false
+}
+function showBattleResult(){
+ resultAge=0;
+ const {winner,timeout}=match.mode==='online'?net.outcome():replaying?match.days.at(-1):fight;
+ const tie=winner<0,won=!tie&&winner===match.turn&&match.mode!=='local';
+ const title=tie?'Draw':won?'You win!':playerName(winner)+' wins!';
+ const detail=[replaying?'Replay':'Day '+match.day,timeout?'Time limit':'',tie?'No points awarded':'+'+points(match.day)].filter(Boolean).join(' · ');
+ $('duelTime').hidden=true;
+ overlay.querySelector('.combatStart').remove();
+ $('skip').hidden=true;
+ $('speed').innerHTML='<button id="viewStats" class="selected">View stats ›</button>';
+ $('viewStats').onclick=()=>{resultAge=resultHoldSeconds};
+ overlay.insertAdjacentHTML('beforeend',`<div class="fieldResult ${tie?'tie':tone(winner)}" role="status"><strong>${title}</strong><span>${detail}</span></div>`);
+ // Preview the awarded point(s) without changing the match or counting a replay twice.
+ if(!replaying&&!tie)hud.querySelectorAll('.teamScore b')[winner].textContent=match.score[winner]+stake(match.day);
+ const gem=hud.querySelectorAll('.gems i')[match.day-1];
+ gem.classList.remove('active');gem.classList.add(tie?'tie':tone(winner));
+ if(!tie)overlay.querySelectorAll('.vitals')[winner].classList.add('winningPack');
+ sfx.result(won||match.mode==='local'&&!tie,false)
 }
 // Frame both packs. The camera moves only the artwork, never attack distances or targeting.
 function camera(elapsed,units){
@@ -1956,10 +1976,14 @@ function camera(elapsed,units){
 function frame(now){
  if(!fight)return;
  const elapsed=clamp((now-last)/1000,0,.09);last=now;
- if(!paused&&!fight.done){
-  landscape.age+=elapsed;acc+=elapsed*speed;
-  while(acc>=dt&&!fight.done){acc-=dt;fight.tick()}
-  for(const e of effects)e.age+=elapsed*Math.sqrt(speed);
+ if(!paused){
+  landscape.age+=elapsed;
+  if(!fight.done){
+   acc+=elapsed*speed;
+   while(acc>=dt&&!fight.done){acc-=dt;fight.tick()}
+  }
+  // Let the last hit, damage numbers and fallen animals fade without advancing combat.
+  for(const e of effects)e.age+=elapsed*(fight.done?1:Math.sqrt(speed));
   effects=effects.filter(e=>e.age<e.len)
  }
  ctx.clearRect(0,0,1440,810);
@@ -1970,7 +1994,14 @@ function frame(now){
   ctx.save();ctx.shadowColor='#ff5a11';ctx.shadowBlur=12;
   ellipse(zone.x,zone.y,115,72,'#ed4a0959');ctx.restore()
  }
- for(const a of units)drawAnimal(a);
+ for(const a of units){
+  if(fight.done){
+   // Relax the surviving pose using display time, leaving the combat state alone.
+   const t=resultAge||0;
+   a.flash-=t;a.jump=Math.max(0,a.jump-t);a.moving=false
+  }
+  drawAnimal(a)
+ }
  for(const e of effects)if(!['text','call','link'].includes(e.k))renderFX(e);
  for(const e of effects)if(e.k==='text'||e.k==='call')renderFX(e);
  const labels=[];
@@ -1983,13 +2014,13 @@ function frame(now){
    $('hp'+id).closest('.vital').style.opacity=u.hp>0?1:.5
   }
  }
- $('duelTime').textContent=(replaying?'Replay · ':'')+points(match.day)+' · '+Math.ceil(45-fight.t)+'s';
+ if(!fight.done)$('duelTime').textContent=(replaying?'Replay · ':'')+points(match.day)+' · '+Math.ceil(45-fight.t)+'s';
  if(paused)lettering('PAUSED',720,388,'#fff1ae',52);
  if(fight.done){
-  if(!finishAt)finishAt=now+580;
-  if(now>=finishAt){
+  if(resultAge===null)showBattleResult();
+  else if(!document.hidden&&shade.hidden)resultAge+=elapsed;
+  if(resultAge>=resultHoldSeconds){
    if(match.mode==='online')net.finish();else if(!replaying)settle(match,fight);
-   sfx.result(fight.winner===match.turn||match.mode==='local',false);
    fight=null;paused=false;render();return
   }
  }
@@ -2001,5 +2032,6 @@ document.addEventListener('keydown',e=>{
  if(e.code==='Space'){e.preventDefault();pause(!paused)}
  if(['1','2','4'].includes(e.key))setSpeed(+e.key)
 });
+
 
 render();net.boot();
