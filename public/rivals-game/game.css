@@ -816,6 +816,10 @@ button.resultRow>span:nth-child(2){width:83%;margin:auto;color:var(--team);font-
 .fieldResult span{display:block;color:var(--team,#ffdf80);font-size:18px;letter-spacing:.8px;text-shadow:0 2px 3px #001615;margin-top:3px}
 .winningPack .vital{box-shadow:0 0 14px var(--sidebg),inset 0 0 0 1px var(--team)}
 #viewStats{width:100%;font-size:21px}
+.vital{position:relative}
+.shadowRate{position:absolute;top:-16px;left:9px;min-width:82px;text-align:center;line-height:21px;font-size:14px;font-variant-numeric:tabular-nums;color:#fbebff;background:linear-gradient(#643584,#331857);border:1px solid #daabff;border-radius:12px;padding:0 9px;box-shadow:0 2px 5px #160b29aa}
+.shadowRate:before{content:'✦';color:#e4a6ff;margin-right:4px}
+.shadowRate.full{border-color:#fbdeff;background:linear-gradient(#ae5ccb,#5727ab);box-shadow:0 0 10px #ca63ff}
 @media(prefers-reduced-motion:no-preference){
  .fieldResult{animation:declareWinner .18s ease-out both}
  @keyframes declareWinner{from{opacity:.45;transform:translateY(-10px) scale(.93)}}

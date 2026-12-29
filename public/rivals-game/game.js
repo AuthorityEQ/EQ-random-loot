@@ -293,7 +293,7 @@ function tryoutNote(id,mod){
  const tips=[
   'The orange ring shows splash damage.', 'Ice slows the main target.', 'Lightning arcs to two more enemies.',
   'Green numbers on the boar show poison ticks.', 'The wounded ally receives the heal.', 'The baby starts with extra HP and takes smaller hits.',
-  'Shadow triggers on hit 2 in this example.', 'The gold bars show starting shields.', 'Watch for a second slash on even hits.',
+  'Hit 2 is a scripted crit. The violet glow grows with crit chance.', 'The gold bars show starting shields.', 'Watch for a second slash on even hits.',
   'The baby starts wounded to show the stronger heal.', 'Faster movement and attacks are included in the stats.', 'The translucent twin attacks alongside the baby.',
   'Pink stars hit all enemies on every basic hit.', 'The Hornet takes damage when it attacks.', 'Second sting is lethal. Revive shown in slow motion.', 'The third strike echoes to both nearby enemies.'
  ];
@@ -580,6 +580,7 @@ function drawTryout(g,scene,t){
   g.save();g.globalAlpha*=(1-fall)*(u.ghost?.57:1);
   if(j===3&&reborn)g.globalAlpha*=unit(react/.22);
   if(j===3&&stealth)g.globalAlpha*=.5;
+  if(j===3&&mod===6)drawShadowAura(g,x,y,q.w,q.w*.9,shadowPercent(1,t),t,minimized());
   paintUnit(g,u,j<3,x,y,q.w,t,j===3?jump*.1-fall*.65:flash*.12+fall*.9,flash);
   if(v.hp>0){
    const w=q.w*.56;
@@ -621,7 +622,7 @@ function drawTryout(g,scene,t){
   }
  }
  dimension(g,anchor+range,range,hero.range);
- g.restore();return label
+ g.restore();return label+(mod===6?" · "+shadowPercent(1,t)+"% crit":"")
 }
 
 // Draft messages and combat use the same cross-animal recipes.
@@ -838,6 +839,10 @@ function drawAnimal(a,dead=0){
  let beat=Math.sin(a.move*17+a.seed),bop=fly?25+8*Math.sin(fight.t*6+a.seed):a.moving?Math.abs(beat)*7:2*Math.sin(fight.t*4+a.seed);
  let jump=dead?0:Math.sin(Math.max(0,a.jump)/.3*Math.PI),direction=a.face;
  if(!dead){
+  if(a.ally&&a.stacks?.[6]&&!a.stealth){
+   const pct=shadowPercent(a.stacks[6],fight.t,fight.sides[a.side].legacyShadow);
+   drawShadowAura(ctx,x+direction*jump*10,y-bop-14*jump,w,Math.max(h,w*.72),pct,fight.t,landscape.still)
+  }
   ellipse(x,y,w*.42,w*.107,'#1820046b');
   if(a.ally){
    let color=a.side?'#ff775d':'#50ffdc';
@@ -948,7 +953,7 @@ const skillValue=(k,n)=>{
  case 3:return [rate(100),'poison over 2s'];
  case 4:return [rate(30),'ATK healed'];
  case 5:return [rate(28),'extra HP',skillPct(100*(1-Math.pow(.92,m))),'damage resistance'];
- case 6:return [rate(22),'critical hit chance'];
+ case 6:return [shadowPercent(n)+'%','starting crit chance',shadowCaps[n]+'%','maximum crit chance'];
  case 7:return [rate(12),'starting shield'];
  case 8:return [rate(90),'ATK on extra hit'];
  case 9:return [rate(30),'ATK healed',rate(60),'below half HP'];
@@ -968,7 +973,7 @@ function skillText(k,n=1){
  case 3:return 'Deal '+v+' extra damage as poison over 2s.';
  case 4:return 'Heal the weakest ally for '+v+' of ATK on hit.';
  case 5:return 'Gain '+v+' HP and '+b+' damage resistance.';
- case 6:return v+' chance to land a critical hit for 3× damage.';
+ case 6:return shadowText(n);
  case 7:return 'All allies start with a shield worth '+v+' of their HP.';
  case 8:return 'Every other hit adds '+v+' ATK + 3% of enemy max HP (HP bonus capped at 60% ATK).';
  case 9:return 'Direct hits heal '+v+' of ATK, or '+b+' below half HP.';
@@ -1838,6 +1843,49 @@ function displaySize(a){
  if(summoned(a))return a.size;
  return [105,156,204,250,298][a.stage]*([2,4].includes(a.id)?1.08:1)
 }
+// Shared by battle and the baby tryout. No combat RNG or wall clock is used.
+function drawShadowAura(g,x,y,w,h,pct,seconds,still){
+ const charge=pct/shadowCaps[3],clock=still?0:seconds;
+ const rise=.46+.55*charge,spread=.59+.19*charge;
+ const pulse=still?1:.97+.03*Math.sin(4*clock);
+ g.save();
+ g.translate(x,y);g.scale(w,h);
+ const alpha=g.globalAlpha;
+ // A soft core behind the silhouette gives way to two curling violet plumes.
+ g.save();g.translate(0,-.4);g.scale(spread,rise*.77);
+ const halo=g.createRadialGradient(0,0,.1,0,0,1);
+ halo.addColorStop(0,'#f4c2ff');halo.addColorStop(.53,'#b54aff');
+ halo.addColorStop(.77,'#7025ff94');halo.addColorStop(1,'#5300da00');
+ g.fillStyle=halo;g.globalAlpha=alpha*(.42+.54*charge)*pulse;
+ g.fillRect(-1,-1,2,2);g.restore();
+ const veil=g.createLinearGradient(0,.05,0,-rise);
+ veil.addColorStop(0,'#41069000');veil.addColorStop(.21,'#7620f3');
+ veil.addColorStop(.66,'#b970ff');veil.addColorStop(1,'#f4ddff38');
+ for(const side of [-1,1]){
+  g.save();g.scale(side,1);
+  const k=clock*2.9+side*1.7,sway=.055*Math.sin(k);
+  const tip=rise*(.94+.06*Math.cos(k)),edge=spread+sway;
+  g.globalAlpha=alpha*(.36+.5*charge);g.fillStyle=veil;
+  g.beginPath();g.moveTo(.08,0);
+  g.bezierCurveTo(edge*.99,-.03,edge,-tip*.28,edge*.83,-tip*.66);
+  g.quadraticCurveTo(edge*.8,-tip*.52,edge*.68,-tip*.48);
+  g.bezierCurveTo(edge*.81,-tip*.72,.35,-tip*.82,.37+sway,-tip);
+  g.bezierCurveTo(.19,-tip*.7,.59,-tip*.56,.08,0);g.fill();
+  g.globalAlpha=alpha*(.4+.55*charge);g.strokeStyle='#eecbff';
+  g.lineWidth=.012;g.beginPath();g.moveTo(.23,-.05);
+  g.bezierCurveTo(edge*.9,-.13,edge*.93,-tip*.32,edge*.81,-tip*.51);g.stroke();
+  for(let i=0;i<2+Math.floor(5*charge);i++){
+   const t=(clock*.67+i*.382+side*.12+1)%1;
+   const dx=.4+(.12+.1*charge)*Math.sin(i*2.6+t*4+side);
+   const dy=-.08-t*rise,sz=(.014+.012*charge)*Math.sin(Math.PI*t);
+   g.fillStyle=i%2?'#fff2ff':'#da89ff';g.beginPath();
+   g.moveTo(dx,dy-sz*2);g.lineTo(dx+sz,dy);g.lineTo(dx,dy+sz*2);
+   g.lineTo(dx-sz,dy);g.closePath();g.fill()
+  }
+  g.restore()
+ }
+ g.restore()
+}
 function drawRank(a,x,y,w,h){
  const tint=a.element!=null?a.color:tierColors[a.stage];
  ctx.save();
@@ -1922,11 +1970,13 @@ function startBattle(replay=false){
  clearTimeout(timeout);$('notice').className='';
  const day=match.day;
  effects=[];paused=false;acc=0;resultAge=null;last=performance.now();
- fight=new Duel(match.players.map(p=>p.team),day,match.seed,battleEvent);
+ // Replays and reconnects must use the same rules that scored the saved round.
+ const record=match.mode==='online'?net.outcome():replay?match.days.at(-1):null;
+ fight=new Duel(match.players.map(p=>p.team),day,match.seed,battleEvent,true,!!record&&!record.shadowRamp);
  arena.style.cssText=arenaStyle(day);
  landscape={still:minimized(),age:0,index:regionIndex(day),theme:region(day),cx:720,cy:407,zoom:1};
  header();
- const group=i=>`<div class="vitals ${tone(i)}">${fight.sides[i].heroes.map((h,j)=>`<div class="vital">${face(h.id,h.stage)}<span>${h.name}<small id="hp${i}${j}"></small><span class="life"><i id="life${i}${j}"></i></span></span></div>`).join('')}</div>`;
+ const group=i=>`<div class="vitals ${tone(i)}">${fight.sides[i].heroes.map((h,j)=>`<div class="vital">${face(h.id,h.stage)}<span>${h.name}<small id="hp${i}${j}"></small><span class="life"><i id="life${i}${j}"></i></span></span>${h.stacks[6]?`<b id="crit${i}${j}" class="shadowRate"></b>`:''}</div>`).join('')}</div>`;
  overlay.innerHTML=`<div class="timer" id="duelTime"></div><div class="bottomBar">${group(0)}<div class="speed" id="speed"></div>${group(1)}</div><div class="combatStart">${replay?'Replay':'Fight!'}</div>`;
  controls();sfx.arrive(false);requestAnimationFrame(frame)
 }
@@ -2009,6 +2059,17 @@ function frame(now){
  ctx.restore();
  for(const [i,p] of fight.sides.entries())for(const [j,u] of p.heroes.entries()){
   const id=''+i+j,label=Math.ceil(u.hp)+' / '+u.max;
+  if(u.stacks[6]){
+   const badge=$('crit'+id);
+   if(u.hp<=0)badge.hidden=true;
+   else{
+    const n=shadowPercent(u.stacks[6],fight.t,p.legacyShadow),text=skillPct(n)+' crit';
+    if(badge.textContent!==text){
+     badge.textContent=text;
+     badge.classList.toggle('full',n===shadowCaps[u.stacks[6]])
+    }
+   }
+  }
   if($('hp'+id).textContent!==label){
    $('hp'+id).textContent=label;$('life'+id).style.width=100*u.hp/u.max+'%';
    $('hp'+id).closest('.vital').style.opacity=u.hp>0?1:.5

@@ -4,6 +4,16 @@
 const milestones=[1,3,5,7,9], stageOf=n=>Math.min(4,Math.max(0,Math.floor((n-1)/2)));
 const evolves=n=>stageOf(n)>stageOf(n-1);
 const stackScale=n=>[0,1,1.4,1.65][n]??1.65;
+// Use raw Shadow copies and completed combat seconds, independent of playback speed.
+const shadowStarts=[0,10,16,22],shadowCaps=[0,50,60,70],shadowStep=2;
+function shadowPercent(copies,seconds=0,legacy=false){
+ if(!copies)return 0;
+ if(legacy)return 22*stackScale(copies);
+ return Math.min(shadowCaps[copies],shadowStarts[copies]+shadowStep*Math.floor(seconds))
+}
+function shadowText(copies){
+ return shadowPercent(copies)+'% crit chance, +'+shadowStep+'% per second up to '+shadowCaps[copies]+'%. Crits deal 3× damage.'
+}
 const thornsRate=.30,briarRate=.40;
 const burstRate=.15,hunterShot=.40,hunterBonus=.30;
 // One pulse per connected basic attack. The tryout and the duel use the same
@@ -115,7 +125,7 @@ const cards=[
  ['Poison','Stack 100% extra damage over 2 seconds.',4,'#b7f541'],
  ['Nature','Heal the weakest ally for 30% of attack on hit.',4,'#67f691'],
  ['Earth','Gain 28% health and 8% damage resistance.',4,'#ffb267'],
- ['Shadow','22% chance to land a critical hit for 3× damage.',4,'#d58eff'],
+ ['Shadow',shadowText(1),4,'#d58eff'],
  ['Light','Grant all allies a 12% starting shield.',4,'#ffdf86'],
  ['Double Claw','Every other attack adds 90% ATK + 3% of the foe’s max HP (bonus capped at 60% ATK).',4,'#b8c8ff'],
  ['Bloodlust','Direct hits heal 30% ATK, doubled below half HP.',5,'#ff6c81'],
@@ -512,7 +522,7 @@ class BattleLog{
  }
  // Only the primary hit is shared among its multipliers. Follow-up attacks
  // receive their own actual damage, even when their power scales with the hit.
- direct(a,crit,fifth,finish,ranks){
+ direct(a,crit,fifth,finish,ranks,shadow){
   const m=a.m,parts=[['Basic attack',1]];
   let power=1;
   const bonus=(key,increment)=>{
@@ -525,7 +535,7 @@ class BattleLog{
   }
   bonus('Ice',.22*m[1]);
   if(crit){
-   const shadow=.22*m[6],glass=.07*ranks[9],extra=power*2;
+   const glass=.07*ranks[9],extra=power*2;
    bonus('Shadow',extra*shadow/(shadow+glass));
    bonus('Storm Glass',extra*glass/(shadow+glass))
   }
@@ -730,10 +740,11 @@ class Fight{
   let m=a.m,sp=a.id;
   if(a.stealth){a.stealth=false;this.emit('ring',a,'#85edff',70)}
   a.hits++;a.jump=.29;
-  let crit=roll<Math.min(.8,.22*m[6]+.07*this.ranks[9]),fifth=this.r.includes(3)&&a.hits%5===0;
+  const shadow=shadowPercent(a.stacks[6],this.t,this.legacyShadow)/100;
+  let crit=roll<Math.min(.8,shadow+.07*this.ranks[9]),fifth=this.r.includes(3)&&a.hits%5===0;
   let power=a.atk*(1+.22*m[1])*(crit?3:1)*(fifth?1+.6*this.ranks[3]:1);
 
-  const direct=this.log?.direct(a,crit,fifth,sp===1&&b.hp<=b.max*.5,this.ranks);
+  const direct=this.log?.direct(a,crit,fifth,sp===1&&b.hp<=b.max*.5,this.ranks,shadow);
   if(sp===0&&a.hits%4===0){this.rally=this.t+2;this.emit('call',a,'Pack howl','#acebff')}
   if(sp===1&&b.hp<=b.max*.5)power*=2;
   if(a.active.length&&a.hits===1&&!a.ghost)this.emit('call',a,a.form,a.color);
@@ -1061,10 +1072,10 @@ class RivalPack extends Fight{
  }
 }
 class Duel {
- constructor(teams,day,seed,emit=()=>{},detailed=true){
+ constructor(teams,day,seed,emit=()=>{},detailed=true,legacyShadow=false){
   this.roll=duelRoll(seed);
   this.sides=teams.map((t,i)=>new RivalPack(t,day,i,this.roll,emit,detailed));
-  this.sides.forEach((p,i)=>{p.other=this.sides[1-i];p.enemies=p.other.allies});
+  this.sides.forEach((p,i)=>{p.other=this.sides[1-i];p.enemies=p.other.allies;p.legacyShadow=legacyShadow});
   this.t=0;this.done=false;this.winner=-1;this.frames=0
  }
  get allies(){return this.sides[0].allies}
@@ -1184,7 +1195,7 @@ function settle(m,f){
  if(m.screen!=='versus'||!f.done)return;
  const winner=f.winner;
  if(winner>=0)m.score[winner]+=stake(m.day);
- const row={wave:m.day,picks:m.locked,seed:m.seed,time:f.t,timeout:f.timeout,winner,score:m.score.slice(),
+ const row={wave:m.day,picks:m.locked,seed:m.seed,shadowRamp:true,time:f.t,timeout:f.timeout,winner,score:m.score.slice(),
   teams:m.players.map(p=>copyTeam(p.team)),reports:f.sides.map(p=>({report:p.log?.members,stats:p.stats,synergies:p.linkStats,hp:p.heroes.map(a=>Math.ceil(a.hp))}))};
  m.days.push(row);m.screen='recap'
 }
@@ -1210,4 +1221,4 @@ function parseGhost(raw){
  return picks
 }
 
-export { milestones, stageOf, evolves, stackScale, thornsRate, briarRate, burstRate, hunterShot, hunterBonus, starburst, counterCards, counterLabels, controlTime, counterPool, addCounterOption, readBattle, mammothStomp, beasts, stages, cards, fusions, relics, rank, risks, DAYS, isBossDay, bossCharms, charmsThrough, charmSet, statusDuration, ramPush, stolenHealth, charmReduction, afterCharms, isRecruitDay, encounterRisk, trailPoints, trailLength, trailMarks, victoryPoints, trailRewards, updateTrailSave, monsters, rnd, pick, clamp, baby, packBonus, packInfo, info, cap, elementsOf, blocked, fits, eligible, patrols, budgets, costs, openings, route, counts, trialName, synergies, advancedLinks, advancedRecipe, packLinks, draw, allCards, dealTrail, fresh, reroll, nextStep, recruit, upgrade, takeRelic, resolve, ended, advance, distance, attackReach, firesShot, enemyPace, bossMoves, bossMove, strikePower, drainsLife, best, dt, animalSize, encounterStats, enemyInfo, reportMember, addCredit, summoned, BattleLog, Fight, FINAL, stake, copyTeam, duelRoll, stateFor, RivalPack, Duel, rivals, pack, makeMatch, actions, addAction, pickAI, prepareDay, commit, settle, advanceMatch, alphabet, ghostCode, parseGhost };
+export { milestones, stageOf, evolves, stackScale, shadowStarts, shadowCaps, shadowStep, shadowPercent, shadowText, thornsRate, briarRate, burstRate, hunterShot, hunterBonus, starburst, counterCards, counterLabels, controlTime, counterPool, addCounterOption, readBattle, mammothStomp, beasts, stages, cards, fusions, relics, rank, risks, DAYS, isBossDay, bossCharms, charmsThrough, charmSet, statusDuration, ramPush, stolenHealth, charmReduction, afterCharms, isRecruitDay, encounterRisk, trailPoints, trailLength, trailMarks, victoryPoints, trailRewards, updateTrailSave, monsters, rnd, pick, clamp, baby, packBonus, packInfo, info, cap, elementsOf, blocked, fits, eligible, patrols, budgets, costs, openings, route, counts, trialName, synergies, advancedLinks, advancedRecipe, packLinks, draw, allCards, dealTrail, fresh, reroll, nextStep, recruit, upgrade, takeRelic, resolve, ended, advance, distance, attackReach, firesShot, enemyPace, bossMoves, bossMove, strikePower, drainsLife, best, dt, animalSize, encounterStats, enemyInfo, reportMember, addCredit, summoned, BattleLog, Fight, FINAL, stake, copyTeam, duelRoll, stateFor, RivalPack, Duel, rivals, pack, makeMatch, actions, addAction, pickAI, prepareDay, commit, settle, advanceMatch, alphabet, ghostCode, parseGhost };
