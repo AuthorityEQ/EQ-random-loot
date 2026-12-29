@@ -1,18 +1,15 @@
 import { createHash } from "node:crypto";
-import { Pool } from "pg";
+import { siteDbPool } from "@/lib/dungeon-runs";
 import { newRoom, newCode, validCode, view, change, RoomError } from "@/lib/rivals/rooms";
 
 export const runtime = "nodejs";
 const ttl = "24 hours";
 const local = process.env.NODE_ENV === "development" && process.env.RIVALS_LOCAL_MEMORY === "1";
 const memory = new Map();
-let pool, schema;
+let schema;
 
 async function database() {
-  if (!process.env.DATABASE_URL) throw new Error("Database unavailable");
-  pool ??= new Pool({ connectionString: process.env.DATABASE_URL, max: 3,
-    connectionTimeoutMillis: 6500, idleTimeoutMillis: 15000,
-    ssl: process.env.NODE_ENV === "production" ? true : undefined });
+  const pool = siteDbPool();
   schema ??= pool.query(`
     CREATE TABLE IF NOT EXISTS public.wildpack_rooms (
       code text PRIMARY KEY, state jsonb NOT NULL, version integer NOT NULL DEFAULT 1,
@@ -105,6 +102,9 @@ export async function POST(request) {
   } catch (e) {
     if (e instanceof RoomError) return reply({error:e.message}, e.status);
     console.error("Rivals room error", e.code || e.name);
-    return reply({ error:"The room server is unavailable. Please retry." }, 503);
+    const reason = !process.env.DATABASE_URL ? "configuration" :
+      /^[A-Z0-9]{5}$/.test(e.code || "") ? e.code :
+      ["ECONNREFUSED", "ETIMEDOUT", "ENOTFOUND"].includes(e.code) ? "connection" : "service";
+    return reply({ error:"The room server is unavailable. Please retry.", reason }, 503);
   }
 }

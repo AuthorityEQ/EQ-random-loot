@@ -3,13 +3,19 @@ import { Pool } from "pg";
 let pool: Pool | undefined;
 let schema: Promise<unknown> | undefined;
 
-export async function dungeonRunsDb() {
+// Reuse the site's PostgreSQL connection without initializing unrelated tables.
+export function siteDbPool() {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
   pool ??= new Pool({
     connectionString: process.env.DATABASE_URL,
     ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : undefined,
   });
-  schema ??= pool.query(`
+  return pool;
+}
+
+export async function dungeonRunsDb() {
+  const db = siteDbPool();
+  schema ??= db.query(`
     create table if not exists public.dungeon_runs (
       id bigint generated always as identity primary key,
       discord_id text not null,
@@ -95,7 +101,7 @@ export async function dungeonRunsDb() {
     throw error;
   });
   await schema;
-  return pool;
+  return db;
 }
 
 export function isDungeonRunAdmin(id: string | undefined) {
