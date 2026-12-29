@@ -312,20 +312,35 @@ const counts=(w,d)=>route(w,d).groups;
 const trialName=w=>['Ward · Each enemy blocks one hit','Frenzy · Enemies act 28% faster','Leech · Enemies steal health on hit'][w%3];
 // The first animal enables a synergy and the second triggers it.
 // A recipe shares one cooldown across the whole pack, regardless of duplicates.
+// The first animal supplies the setup. The second animal triggers the effect.
+// Unknown slots stay skill-based until the player chooses a recipient.
 const synergies=[
- {name:'Shatter',ids:[1,2],color:'#8eeaff',cool:2,desc:'Lightning hits a foe chilled by Ice. Shards deal 50% of the Lightning animal’s ATK to up to 3 nearby foes.'},
- {name:'Wildfire',ids:[0,10],color:'#ffa45a',cool:3,desc:'Gale fans a teammate’s flames on hit. Up to 3 nearby foes take 35% of the Fire animal’s ATK.'},
- {name:'Sanctuary',ids:[7,4],color:'#ffdf80',cool:3,desc:'Light adds a 3s shield to Nature’s healing target, worth 35% of the healer’s ATK (up to 6% of the target’s max HP).'},
- {name:'Feeding Frenzy',ids:[9,6],color:'#ff91b5',cool:2.5,desc:'When Shadow lands a critical hit, it and its Bloodlust partner each recover 4% of their own max HP.'}
+ {name:'Shatter',ids:[1,2],color:'#8eeaff',cool:2,
+  describe:({from,to}={})=>'When '+(to||'an animal with Lightning')+' hits a foe chilled by '+(from||'a teammate with Ice')+', shards hit up to 3 nearby foes for 50% of the attacker’s ATK.'},
+ {name:'Wildfire',ids:[0,10],color:'#ffa45a',cool:3,
+  describe:({from,to}={})=>'When '+(to||'an animal with Gale')+' lands a hit, up to 3 nearby foes take 35% of '+(from||'its Fire partner')+'’s ATK.'},
+ {name:'Sanctuary',ids:[7,4],color:'#ffdf80',cool:3,
+  describe:({from,to}={})=>'When '+(to||'an animal with Nature')+' heals, '+(from||'its Light partner')+' shields the target for 3s. The shield absorbs 35% of '+(to||'the healer')+'’s ATK, capped at 6% of the target’s max HP.'},
+ {name:'Feeding Frenzy',ids:[9,6],color:'#ff91b5',cool:2.5,
+  describe:({from,to}={})=>'When '+(to||'an animal with Shadow')+' lands a critical hit, it and '+(from||'its Bloodlust partner')+' each recover 4% of their own max HP.'}
 ];
-// An advanced link extends the original activation and shares its cooldown.
-// Slot 0 supplies the first skill. Slot 1 supplies the triggering skill.
+// The fusion belongs to slot 0 (setup) or slot 1 (trigger).
 const advancedLinks=[
- {name:'Deep Freeze',fusion:4,slot:0,desc:'Shatter freezes its victims for 0.45s.'},
- {name:'Burning Ground',fusion:2,slot:0,desc:'Wildfire burns the ground for 1s. Two pulses each hit up to 3 foes for 12% of the Magma animal’s ATK.'},
- {name:'Healing Pulse',fusion:10,slot:1,desc:'When enemies break the Sanctuary shield, each living pack member restores 2% of max HP.'},
- {name:'Pack Feast',fusion:11,slot:1,desc:'Feeding Frenzy also restores 4% of the third animal’s max HP.'}
+ {name:'Deep Freeze',fusion:4,slot:0,
+  describe:({from,to}={})=>'With Glacier on '+(from||'the Ice partner')+', '+(to?to+'’s ':'')+'Shatter freezes foes for 0.45s.'},
+ {name:'Burning Ground',fusion:2,slot:0,
+  describe:({from,to}={})=>'When '+(to||'the Gale partner')+' triggers Wildfire, the ground burns for 1s. Two pulses each hit up to 3 foes for 12% of '+(from||'the Magma partner')+'’s ATK.'},
+ {name:'Healing Pulse',fusion:10,slot:1,
+  describe:({from,to}={})=>'If an enemy breaks '+(from?from+'’s ':'the ')+'Sanctuary shield, '+(to||'the animal with Bloom')+' heals each living pack member for 2% of their max HP.'},
+ {name:'Pack Feast',fusion:11,slot:1,
+  describe:({from,to,third}={})=>'When '+(to||'the animal with Eclipse')+' triggers Feeding Frenzy with '+(from||'its Bloodlust partner')+', '+(third||'the third animal')+' also recovers 4% of its max HP.'}
 ];
+function linkNames(team,{from,to}){
+ const name=i=>beasts[team[i]?.id]?.[0];
+ return {from:name(from),to:name(to),third:from!=null&&to!=null?name(team.findIndex((_,i)=>i!==from&&i!==to)):undefined}
+}
+
+
 function advancedRecipe(id){
  const {fusion,slot}=advancedLinks[id];
  return fusions[fusion][2]+' + '+cards[synergies[id].ids[1-slot]][0]
@@ -589,6 +604,10 @@ class Fight{
  activate(id,a,p,target,advanced){
   const def=synergies[id],stat=this.linkStats[id];
   stat.uses++;
+  // Keep distinct pairs for reports when several teammates know the same skill.
+  const pairs=stat.pairs??=[];
+  if(!pairs.some(l=>l.from===p.owner&&l.to===a.owner&&l.advanced===advanced))
+   pairs.push({from:p.owner,to:a.owner,advanced});
   this.linkReady[id]=this.t+def.cool;
   this.log?.use(a,def.name);
   this.emit('link',p,a,{id,target,advanced});
@@ -1221,4 +1240,4 @@ function parseGhost(raw){
  return picks
 }
 
-export { milestones, stageOf, evolves, stackScale, shadowStarts, shadowCaps, shadowStep, shadowPercent, shadowText, thornsRate, briarRate, burstRate, hunterShot, hunterBonus, starburst, counterCards, counterLabels, controlTime, counterPool, addCounterOption, readBattle, mammothStomp, beasts, stages, cards, fusions, relics, rank, risks, DAYS, isBossDay, bossCharms, charmsThrough, charmSet, statusDuration, ramPush, stolenHealth, charmReduction, afterCharms, isRecruitDay, encounterRisk, trailPoints, trailLength, trailMarks, victoryPoints, trailRewards, updateTrailSave, monsters, rnd, pick, clamp, baby, packBonus, packInfo, info, cap, elementsOf, blocked, fits, eligible, patrols, budgets, costs, openings, route, counts, trialName, synergies, advancedLinks, advancedRecipe, packLinks, draw, allCards, dealTrail, fresh, reroll, nextStep, recruit, upgrade, takeRelic, resolve, ended, advance, distance, attackReach, firesShot, enemyPace, bossMoves, bossMove, strikePower, drainsLife, best, dt, animalSize, encounterStats, enemyInfo, reportMember, addCredit, summoned, BattleLog, Fight, FINAL, stake, copyTeam, duelRoll, stateFor, RivalPack, Duel, rivals, pack, makeMatch, actions, addAction, pickAI, prepareDay, commit, settle, advanceMatch, alphabet, ghostCode, parseGhost };
+export { milestones, stageOf, evolves, stackScale, shadowStarts, shadowCaps, shadowStep, shadowPercent, shadowText, thornsRate, briarRate, burstRate, hunterShot, hunterBonus, starburst, counterCards, counterLabels, controlTime, counterPool, addCounterOption, readBattle, mammothStomp, beasts, stages, cards, fusions, relics, rank, risks, DAYS, isBossDay, bossCharms, charmsThrough, charmSet, statusDuration, ramPush, stolenHealth, charmReduction, afterCharms, isRecruitDay, encounterRisk, trailPoints, trailLength, trailMarks, victoryPoints, trailRewards, updateTrailSave, monsters, rnd, pick, clamp, baby, packBonus, packInfo, info, cap, elementsOf, blocked, fits, eligible, patrols, budgets, costs, openings, route, counts, trialName, synergies, advancedLinks, linkNames, advancedRecipe, packLinks, draw, allCards, dealTrail, fresh, reroll, nextStep, recruit, upgrade, takeRelic, resolve, ended, advance, distance, attackReach, firesShot, enemyPace, bossMoves, bossMove, strikePower, drainsLife, best, dt, animalSize, encounterStats, enemyInfo, reportMember, addCredit, summoned, BattleLog, Fight, FINAL, stake, copyTeam, duelRoll, stateFor, RivalPack, Duel, rivals, pack, makeMatch, actions, addAction, pickAI, prepareDay, commit, settle, advanceMatch, alphabet, ghostCode, parseGhost };

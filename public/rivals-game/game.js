@@ -79,12 +79,12 @@ function pickPreview(k){
  <span style="color:${a.color}">${a.form} · ${stages[a.stage]}</span>
  <b class="gold small">${blocked(s,h,k)||(a.stage>prev.stage?'✦ Evolve now':a.stage===4?'Mythic upgrade':progressLabel(h.mods.length+1))}</b>
  ${a.active.filter(c=>!prev.active.includes(c)).map(c=>'<span class="small">'+c[2]+' · '+c[3]+'</span>').join('')}
- ${recipientNote(newPartner(k,j))}
+ ${recipientNote(newPartners(k,j))}
  ${fits(h,k,s)&&bonus>packBonus(s.team)?'<span class="small">Pack bonus → +'+bonus+'%</span>':''}</button>`
  }).join('')}</div>
  <p class="tip">${k<8?'Two elements per animal · '+fusions.filter(f=>f[0]===k||f[1]===k).map(f=>cards[f[0]===k?f[1]:f[0]][0]+' → '+f[2]).join(' · '):'Max '+cap(k)+' per animal'+(k===8?' · A second copy increases the base hit to 126% ATK. The HP bonus keeps its cap.':'')}</p>${k===13?'<div class="linkTip">Only direct hits count. Shields, splash, poison and reflected hits do not trigger Briar Shell. Enemy defenses still apply.</div>':tipFor(k)}`)
+ bindChoiceTips();
 }
-
 const playGlyph='<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M4 2L16 9 4 16Z"/></svg>';
 const pauseGlyph=sym('M8 5V19M16 5V19',20);
 
@@ -317,7 +317,7 @@ function recruitPreview(i){
  <section id="trait" style="--tone:#8df0cc">${face(id)}<div><div class="abilityLabel">Innate · ${innateNames[id]}</div>${beasts[id][2]}</div></section>
  <section id="gift" style="--tone:${cards[mod][3]}">${icon(mod)}<div><div class="abilityLabel">Upgrade · ${cards[mod][0]}</div>${cards[mod][1]}</div></section>
  </div>
- ${synergyNote(newPartner(mod))}
+ ${synergyNote(newPartners(mod,s.team.length,id))}
  <div class="babyActions">${options}<button id="join" class="play" onclick="join(${i})">Lock in pick</button></div>
  </div>`);
  const scene=tryoutScene(id,mod,a);
@@ -625,72 +625,150 @@ function drawTryout(g,scene,t){
  g.restore();return label+(mod===6?" · "+shadowPercent(1,t)+"% crit":"")
 }
 
-// Draft messages and combat use the same cross-animal recipes.
-function newPartner(k,j=s.team.length){
+// Keep the prospective recruit's species without committing a pick.
+function newPartners(k,j=s.team.length,babyId){
  const h=s.team[j];
- if(h&&(!fits(h,k,s)||h.mods.includes(k)))return;
+ if(h&&(!fits(h,k,s)||h.mods.includes(k)))return [];
  const team=s.team.slice();
- team[j]={mods:[...(h?.mods||[]),k]};
+ team[j]={id:h?.id??babyId,mods:[...(h?.mods||[]),k]};
  const old=packLinks(s.team);
- const pair=packLinks(team).find(l=>!old.some(o=>o.id===l.id&&(!l.advanced||o.advanced)));
- if(!pair)return;
- const partner=pair.from===j?pair.to:pair.from;
- const base=synergies[pair.id],extra=advancedLinks[pair.id];
- return {...base,id:pair.id,advanced:pair.advanced,partner:beasts[s.team[partner].id][0],
-  ...(pair.advanced?{name:extra.name,desc:base.name+' · '+extra.desc}:{})};
+ return packLinks(team).filter(l=>!old.some(o=>o.id===l.id&&o.from===l.from&&o.to===l.to&&o.advanced===l.advanced))
+  .map(l=>({...l,names:linkNames(team,l),partner:beasts[team[l.from===j?l.to:l.from].id][0]}))
 }
-function bestPartner(k){
- const opts=s.team.map((_,j)=>newPartner(k,j)).filter(Boolean);
- return opts.find(l=>l.advanced)||opts[0]
+function linkTitle({id,advanced}){
+ return advanced?'✦✦ '+advancedLinks[id].name:'✦ '+synergies[id].name
 }
-function linkTitle(def){return (def.advanced?'✦✦ ':'✦ ')+def.name}
-function synergyTag(def){
- if(!def)return '';
- return '<span class="synergyTag'+(def.advanced?' enhanced':'')+'" style="--tint:'+def.color+'">'+linkTitle(def)+'</span>';
+function describeLink(l,names=l.names){
+ return (l.advanced?advancedLinks:synergies)[l.id].describe(names)
 }
-function synergyNote(def){
- if(!def)return '';
- return '<span class="synergyNote" style="--tint:'+def.color+'"><b>'+linkTitle(def)+' · '+def.partner+'</b>'+def.desc+' Once per '+def.cool+'s.</span>';
+function partnerOptions(k){return s.team.map((_,j)=>newPartners(k,j))}
+function synergyTag(links){
+ const l=links.find(l=>l.advanced)||links[0];
+ if(!l)return '';
+ const title=[...new Set(links.map(p=>linkTitle(p)+' · '+p.names.from+' + '+p.names.to))].join(' / ');
+ return '<span class="synergyTag'+(l.advanced?' enhanced':'')+'" title="'+title+'" style="--tint:'+synergies[l.id].color+'">'+linkTitle(l)+'</span>'
 }
-function recipientNote(def){
- return def?'<span class="synergyNote" style="--tint:'+def.color+'"><b>'+linkTitle(def)+'</b>with '+def.partner+'</span>':'';
+function synergyNote(links){
+ return links.map(l=>{
+  const def=synergies[l.id];
+  return '<span class="synergyNote" style="--tint:'+def.color+'"><b>'+linkTitle(l)+' · '+def.cool+'s cooldown</b>'+describeLink(l)+'</span>'
+ }).join('')
+}
+function recipientNote(links){
+ return links.map(l=>'<span class="synergyNote" style="--tint:'+synergies[l.id].color+'"><b>'+linkTitle(l)+'</b>with '+l.partner+'</span>').join('')
+}
+// Do not assign an unchosen upgrade to the first eligible animal.
+function commonNames(names){
+ const same=key=>names.every(n=>n[key]===names[0][key])?names[0]?.[key]:undefined;
+ return {from:same('from'),to:same('to'),third:same('third')}
 }
 function tipFor(k){
- const match=bestPartner(k);
- if(match)return '<div class="linkTip" style="color:'+match.color+'"><b>'+linkTitle(match)+' · '+match.cool+'s cooldown</b> &nbsp; '+match.desc+'</div>';
- const def=synergies.find(l=>l.ids.includes(k));
- if(!def)return '';
- const buddy=cards[def.ids.find(id=>id!==k)][0];
- return '<div class="linkTip" style="color:'+def.color+'">✦ '+def.name+' · Pair with '+buddy+' on another animal</div>';
+ const options=partnerOptions(k),all=options.flat();
+ if(!all.length){
+  const def=synergies.find(l=>l.ids.includes(k));
+  if(!def)return '';
+  const pairs=packLinks(s.team).filter(l=>synergies[l.id]===def);
+  if(pairs.length){
+   const effects=pairs.map(l=>def.describe(linkNames(s.team,l)));
+   return '<div class="linkTip" style="color:'+def.color+'"><b>✦ '+def.name+' · Active</b> '+effects.join(' ')+'</div>'
+  }
+  const buddy=cards[def.ids.find(id=>id!==k)][0];
+  const holders=s.team.filter(h=>h.mods.includes(k)).map(h=>beasts[h.id][0]);
+  const hint=holders.length?'Pair '+holders.join(' or ')+' with a teammate who has '+buddy:'Pair with '+buddy+' on another animal';
+  return '<div class="linkTip" style="color:'+def.color+'">✦ '+def.name+' · '+hint+'</div>'
+ }
+ function line(l,names){
+  const def=synergies[l.id];
+  return '<div style="color:'+def.color+'"><b>'+linkTitle(l)+' · '+def.cool+'s cooldown</b> &nbsp; '+describeLink(l,names)+'</div>'
+ }
+ const kinds=all.filter((l,i)=>all.findIndex(o=>o.id===l.id&&o.advanced===l.advanced)===i);
+ const summary=kinds.map(l=>line(l,commonNames(all.filter(o=>o.id===l.id&&o.advanced===l.advanced).map(o=>o.names)))).join('');
+ // Reserve the tallest message so switching names never moves the buttons.
+ return '<div class="linkTip choiceTips"><div data-tip="default">'+summary+'</div>'+
+  options.map((links,i)=>{
+   if(!fits(s.team[i],k,s))return '';
+   const text=links.length?links.map(l=>line(l,l.names)).join(''):
+    'Giving '+cards[k][0]+' to '+beasts[s.team[i].id][0]+' won’t unlock a new synergy.';
+   return '<div data-tip="'+i+'" aria-hidden="true">'+text+'</div>'
+  }).join('')+'</div>'
+}
+function bindChoiceTips(){
+ const tips=Array.from(panel.querySelectorAll('[data-tip]'));
+ if(!tips.length)return;
+ const show=i=>{
+  const current=tips.find(t=>t.dataset.tip===String(i))||tips[0];
+  tips.forEach(t=>t.setAttribute('aria-hidden',String(t!==current)))
+ };
+ panel.querySelectorAll('.packCard').forEach((card,i)=>{
+  card.onmouseenter=card.onfocus=()=>show(i);
+  card.onmouseleave=card.onblur=()=>show(-1);
+  const text=panel.querySelector('[data-tip="'+i+'"]');
+  if(text)card.setAttribute('aria-description',text.textContent)
+ })
 }
 function linkGuide(){
  const active=packLinks(s.team);
- return '<div class="synergyIntro">Pair skills on <b>different animals</b>. Both partners must be alive. Each pair shares one cooldown. A fusion adds the second effect. Twins and hatchlings can’t trigger it.</div>'+
- '<div class="dual synergyGrid">'+synergies.map((def,id)=>{
-  const pair=active.find(l=>l.id===id),[p,q]=def.ids,extra=advancedLinks[id];
-  const have=def.ids.map(i=>s.team.some(h=>h.mods.includes(i)));
-  const missing=def.ids.filter((v,i)=>!have[i]);
-  const name=i=>beasts[s.team[i].id][0];
-  const status=pair?(pair.advanced?'Advanced':'Active')+' · '+name(pair.from)+' + '+name(pair.to):!missing.length?'Split these skills across two animals':missing.length===1?'Needs '+cards[missing[0]][0]+' on a teammate':'No matching skills yet';
-  const [x,y,fusion]=fusions[extra.fusion],needed=cards[def.ids[1-extra.slot]][0];
-  const owner=pair&&s.team[extra.slot?pair.to:pair.from];
-  const add=[x,y].find(i=>!owner?.mods.includes(i));
-  const canAdd=owner&&add!=null&&fits(owner,add,s);
-  const hint=canAdd?'Give '+cards[add][0]+' to '+name(extra.slot?pair.to:pair.from)+' for '+fusion:cards[x][0]+' + '+cards[y][0]+' on one animal · '+needed+' on another';
-  return '<section class="combo synergyItem '+(pair?'lit':'')+(pair?.advanced?' enhanced':'')+'" style="--tint:'+def.color+'">'+
-   '<div class="synergyTitle"><strong>'+def.name+'</strong><span>'+def.cool+'s cooldown</span></div>'+
-   '<div class="synergySkills">'+icon(p,'tiny')+cards[p][0]+'<b>+</b>'+icon(q,'tiny')+cards[q][0]+'</div>'+
-   '<div>'+def.desc+'</div><div class="fusionLink"><b>✦✦ '+extra.name+' <small>'+advancedRecipe(id)+'</small></b><small>'+hint+'</small>'+extra.desc+'</div><div class="synergyState">'+(pair?'✦ ':'')+status+'</div></section>'
- }).join('')+'</div>';
+ return '<div class="synergyIntro">Pair skills on <b>two living animals</b>. Each synergy shares one cooldown. Twins and hatchlings can’t trigger it.</div>'+
+ '<div class="dual synergyGrid">'+synergies.map((_,id)=>guidePair(id,active.filter(l=>l.id===id))).join('')+'</div>'
 }
-function linkButton(){
- const pairs=packLinks(s.team),ids=new Set(pairs.map(l=>l.id));
- const title=[...ids].map(id=>synergies[id].name+(pairs.some(l=>l.id===id&&l.advanced)?' + '+advancedLinks[id].name:'')).join(' · ');
- return '<button class="viewDetails synergyBtn'+(ids.size?' lit':'')+'" onclick="guide(4)" title="'+(title||'View pack synergies and advanced recipes')+'">Synergies'+(ids.size?' '+ids.size:'')+'</button>';
+function guidePair(id,pairs,selected=0){
+ const team=s.team,def=synergies[id],extra=advancedLinks[id],[p,q]=def.ids;
+ const pair=pairs[selected],slot=extra.slot?'to':'from';
+ const holders=def.ids.map(k=>team.flatMap((h,i)=>h.mods.includes(k)?[i]:[]));
+ const partial={from:holders[0].length===1?holders[0][0]:undefined,to:holders[1].length===1?holders[1][0]:undefined};
+ const sameAnimal=!pair&&partial.from!=null&&partial.from===partial.to;
+ const roles=pair||(sameAnimal?{}:partial);
+ const names=linkNames(team,roles),name=i=>beasts[team[i].id][0];
+ const [x,y,fusion]=fusions[extra.fusion],needed=cards[def.ids[1-extra.slot]][0];
+ const owner=team[roles[slot]],add=[x,y].find(k=>!owner?.mods.includes(k));
+ let hint=cards[x][0]+' + '+cards[y][0]+' on one animal · '+needed+' on another';
+ if(owner&&add==null)hint=names[slot]+' has '+fusion+' · '+needed+' on '+(names[extra.slot?'from':'to']||'a teammate');
+ else if(owner&&fits(owner,add,s))hint='Give '+cards[add][0]+' to '+names[slot]+' for '+fusion;
+ const blocked=owner&&add!=null&&!fits(owner,add,s);
+ if(blocked)hint=names[slot]+' already has two elements. '+fusion+' needs '+cards[x][0]+' + '+cards[y][0]+'.';
+ const advancedNames=blocked?{...names,[slot]:undefined,third:undefined}:names;
+ const pairName=l=>name(l.from)+' + '+name(l.to);
+ let status='No matching skills yet';
+ if(pair){
+  status=(pair.advanced?'✦ Advanced':'✦ Active')+' · '+pairName(pair);
+  if(pairs.length>1)status='<select aria-label="'+def.name+' partners" onchange="changeGuidePair(this,'+id+')">'+pairs.map((l,i)=>'<option '+(selected===i?'selected':'')+'>'+(l.advanced?'Advanced':'Active')+' · '+pairName(l)+'</option>').join('')+'</select>'
+ }else if(sameAnimal)status='Both skills are on '+name(partial.from)+'. Give one to a teammate.';
+ else if(holders.some(h=>h.length)){
+  const have=holders[0].length?0:1;
+  status=holders[have].map(name).join(' or ')+' needs a teammate with '+cards[def.ids[1-have]][0]
+ }
+ return '<section class="combo synergyItem '+(pair?'lit':'')+(pair?.advanced?' enhanced':'')+'" style="--tint:'+def.color+'">'+
+  '<div class="synergyTitle"><strong>'+def.name+'</strong><span>'+def.cool+'s cooldown</span></div>'+
+  '<div class="synergySkills">'+icon(p,'tiny')+cards[p][0]+'<b>+</b>'+icon(q,'tiny')+cards[q][0]+'</div>'+
+  '<div>'+def.describe(names)+'</div><div class="fusionLink"><b>✦✦ '+extra.name+' <small>'+advancedRecipe(id)+'</small></b><small>'+hint+'</small>'+extra.describe(advancedNames)+'</div><div class="synergyState">'+status+'</div></section>'
 }
-function linkToast(def){
- if(def)toast(linkTitle(def)+' unlocked with '+def.partner);
+function changeGuidePair(select,id){
+ const item=select.closest('.synergyItem'),parent=item.parentElement;
+ item.outerHTML=guidePair(id,packLinks(s.team).filter(l=>l.id===id),select.selectedIndex);
+ parent.children[id].querySelector('select').focus({preventScroll:true})
 }
+function inspectLink(team,l){
+ const names=linkNames(team,l),def=synergies[l.id],extra=advancedLinks[l.id];
+ return '<p><b class="gold">'+def.name+'</b> · '+def.describe(names)+(l.advanced?' <b class="gold">'+extra.name+'</b> · '+extra.describe(names):'')+'</p>'
+}
+// Use historical teams, including for the other seat. Older reports stored
+// totals only, so only claim roles that agree across their eligible pairs.
+function reportLinkText(id,advanced,records,member){
+ const def=(advanced?advancedLinks:synergies)[id],descriptions=new Set();
+ for(const r of records){
+  const stats=r.synergies?.[id];
+  if(!r.team||!(advanced?stats?.advancedUses:stats?.uses))continue;
+  let pairs=(stats.pairs||packLinks(r.team).filter(l=>l.id===id)).filter(l=>!advanced||l.advanced);
+  // Sanctuary's protection is attributed to the shielded animal.
+  if(member>=0&&(advanced||id!==2))pairs=pairs.filter(l=>(advanced&&id===1?l.from:l.to)===member);
+  const names=pairs.map(l=>linkNames(r.team,l));
+  if(!names.length)continue;
+  if(stats.pairs)names.forEach(n=>descriptions.add(def.describe(n)));
+  else descriptions.add(def.describe(commonNames(names)))
+ }
+ return [...descriptions].join(' ')||def.describe()
+}
+
 // A short tether identifies the partners. Hit effects never draw from combat RNG.
 function drawSynergy(e,r,labels){
  const {actor:a,partner:p,id,target:t}=e,def=synergies[id],c=def.color,still=landscape.still;
@@ -741,18 +819,29 @@ function drawSynergy(e,r,labels){
   }
   ctx.restore()
  }
- const lx=clamp(x,137,1303),anchor=clamp(y-a.size*.64-26-22*u,landscape.cy-241/landscape.zoom,landscape.cy+220/landscape.zoom);
+
+ // Keep partner names legible at all camera zoom levels.
+ const names=beasts[p.id][0]+' + '+beasts[a.id][0];
+ const view=ctx.getTransform();
+ ctx.resetTransform();
+ ctx.font='900 19px Trebuchet MS, sans-serif';
+ const titleWidth=ctx.measureText(label).width;
+ ctx.font='bold 15px Trebuchet MS, sans-serif';
+ const width=Math.max(titleWidth,ctx.measureText(names).width)+28;
+ const lx=clamp(view.a*x+view.e,width/2+14,1426-width/2);
+ const anchor=clamp(view.d*(y-a.size*.64)+view.f-14-18*u,178,641);
  let ly=anchor;
- for(let i=0;i<4&&labels.some(q=>Math.abs(q.x-lx)<193&&Math.abs(q.y-ly)<36);i++){
-  ly=anchor+(anchor<282?1:-1)*38*(i+1)
+ for(let n=1;n<=18&&labels.some(q=>Math.abs(q.x-lx)<(q.width+width)/2+6&&Math.abs(q.y-ly)<54);n++){
+  ly=clamp(anchor+(n%2?1:-1)*Math.ceil(n/2)*55,178,641)
  }
- labels.push({x:lx,y:ly});
- ctx.font='900 21px Trebuchet MS, sans-serif';
- const w=ctx.measureText(label).width+24;
- ctx.beginPath();ctx.roundRect(lx-w/2,ly-23,w,32,16);ctx.fillStyle='#051c26ed';ctx.fill();
- ctx.strokeStyle=e.advanced?'#ffda77':c;ctx.lineWidth=e.advanced?2.8:1.5;ctx.stroke();
- lettering(label,lx,ly,c,21);ctx.restore();
+ labels.push({x:lx,y:ly,width});
+ ctx.beginPath();ctx.roundRect(lx-width/2,ly-24,width,48,14);ctx.fillStyle='#051c26f5';ctx.fill();
+ ctx.strokeStyle=e.advanced?'#ffda77':c;ctx.lineWidth=2;ctx.stroke();
+ ctx.textAlign='center';ctx.fillStyle='#fff4df';ctx.fillText(names,lx,ly+16);
+ ctx.font='900 19px Trebuchet MS, sans-serif';ctx.fillStyle=c;ctx.fillText(label,lx,ly-3);
+ ctx.restore()
 }
+
 
 const domains=[
  {art:'tusk',place:'Stampede Grounds',elder:'The Dust Eclipse',hue:'#ffb13c',shadow:'#9e310c',moniker:'The Sultan of Squeal'},
@@ -1198,7 +1287,7 @@ function inspectAnimal(side,index){
  <p>${a.text}</p>${stageRail(h.id,a.stage)}
  <div class="dual">${a.stacks.map((n,i)=>n?`<div class="combo"><div class="row">${icon(i,'tiny')}<b>${cards[i][0]} ×${n}</b></div>${skillInspect(i,a)}</div>`:'').join('')}</div>
  ${a.active.map(f=>'<p><b class="gold">'+f[2]+'</b> · '+f[3]+'</p>').join('')}
- ${together.map(l=>'<p><b class="gold">'+synergies[l.id].name+'</b> · '+synergies[l.id].desc+(l.advanced?' '+advancedLinks[l.id].desc:'')+'</p>').join('')}
+ ${together.map(l=>inspectLink(p.team,l)).join('')}
  <button class="pill band" onclick="hide()">Close</button>`)
 }
 function roster(i){
@@ -1214,13 +1303,13 @@ function draftDay(){
  const title=baby?(d===1?'Choose your starter':d===2?'Choose your second companion':'Complete your pack'):'Choose an upgrade';
  const turn=match.mode==='local'?playerName(match.turn)+' · ':'';
  const petCard=({id,mod},i)=>`<button class="frame choice pet" data-baby="${i}" onclick="recruitPreview(${i})">
- <div class="portraitBox">${face(id,0,'')}<span class="tag">${beasts[id][1]}</span>${synergyTag(newPartner(mod))}<span class="tryBaby">${playGlyph} Preview</span></div>
+ <div class="portraitBox">${face(id,0,'')}<span class="tag">${beasts[id][1]}</span>${synergyTag(newPartners(mod,s.team.length,id))}<span class="tryBaby">${playGlyph} Preview</span></div>
  <h2>${beasts[id][0]}</h2>${statLine(info({id,mods:[mod]}))}
  <div class="innate"><span>Innate ability</span>${beasts[id][2]}</div>
  <div class="birthGift">${icon(mod)}<div><b style="color:${cards[mod][3]}">${cards[mod][0]}</b><div class="small">${cards[mod][1]}</div></div></div></button>`;
  const skillCard=k=>{
   const [name]=cards[k],{text:desc,label}=skillOffer(k),combines=s.team.some(h=>fits(h,k,s)&&!h.mods.includes(k)&&fusions.some(([a,b])=>a===k&&h.mods.includes(b)||b===k&&h.mods.includes(a)));
-  return `<button class="frame choice prize" data-reward="${k}" onclick="pickPreview(${k})"><div class="artBox">${icon(k)}<span class="tag">${k<8?'Element':k>=16?'Counter':'Mutation'}</span>${synergyTag(bestPartner(k))}</div><h2>${name}</h2><div class="itemText">${desc}</div><div class="extra">${k>=16?'Counters '+counterLabels[k-16].toLowerCase():combines?'✦ Fusion available':label||'Choose a recipient'}</div></button>`
+  return `<button class="frame choice prize" data-reward="${k}" onclick="pickPreview(${k})"><div class="artBox">${icon(k)}<span class="tag">${k<8?'Element':k>=16?'Counter':'Mutation'}</span>${synergyTag(partnerOptions(k).flat())}</div><h2>${name}</h2><div class="itemText">${desc}</div><div class="extra">${k>=16?'Counters '+counterLabels[k-16].toLowerCase():combines?'✦ Fusion available':label||'Choose a recipient'}</div></button>`
  };
  camp.innerHTML=`<div class="draftBoard ${d===1?'first':''} ${baby?'petsDraft':''}">
  <div class="tag">${turn}Day ${d} · ${points(d)} at stake</div><h1>${title}</h1>
@@ -1690,16 +1779,16 @@ const reportHints={
  Earth:'Damage stopped by Earth’s resistance before Glacier, charms and shields.'
 };
 const innateArt={Finisher:1,Charge:2,'Web volley':3,Stomp:4,Constrict:5,'Feather volley':6,'Life steal':7,'Shell reflection':8,'Pack guard':8,Evade:6};
-function sourceLabel(key){
+function sourceLabel(key,records=[],member=-1){
  const advanced=advancedLinks.findIndex(l=>l.name===key);
  if(advanced>=0){
   const link=synergies[advanced];
   return {art:'<span class="paired">'+link.ids.map(k=>icon(k,'tiny')).join('')+'</span>',color:link.color,
-   hint:'Advanced '+link.name+' · '+advancedRecipe(advanced)+'. '+advancedLinks[advanced].desc}
+   hint:'Advanced '+link.name+' · '+advancedRecipe(advanced)+'. '+reportLinkText(advanced,true,records,member)}
  }
  const def=synergies.find(l=>l.name===key);
  if(def)return {art:'<span class="paired">'+def.ids.map(k=>icon(k,'tiny')).join('')+'</span>',color:def.color,
-  hint:'Pack synergy · '+def.ids.map(k=>cards[k][0]).join(' + ')+'. '+def.desc+' Shared cooldown of '+def.cool+'s.'};
+  hint:'Pack synergy · '+def.ids.map(k=>cards[k][0]).join(' + ')+'. '+reportLinkText(synergies.indexOf(def),false,records,member)+' Shared cooldown of '+def.cool+'s.'};
  const card=cards.findIndex(c=>c[0]===key),fusion=fusions.find(f=>f[2]===key),relic=relics.find(r=>r[0]===key);
  const id=card>=0?card:fusion?fusion[0]:relic?relic[2]:sourceArt[key]??7;
  const art=key==='Basic attack'?'<i class="baseMark">'+sym(reportArt.damage,23)+'</i>':Object.hasOwn(innateArt,key)?face(innateArt[key],2,'reportFace'):fusion?'<span class="paired">'+icon(fusion[0],'tiny')+icon(fusion[1],'tiny')+'</span>':icon(id,'tiny');
@@ -1738,7 +1827,7 @@ function openReport(side=0,member=-1){
  const lastFocus=document.activeElement;
  modal('<div id="reports"></div>',true,()=>{hide();lastFocus?.focus({preventScroll:true})});
  function choose(){
- const history=match.days.map(d=>({...d.reports[side],wave:d.wave,time:d.time,win:d.winner===side,draw:d.winner<0}));
+ const history=match.days.map(d=>({...d.reports[side],team:d.teams?.[side],wave:d.wave,time:d.time,win:d.winner===side,draw:d.winner<0}));
  const attempts=history.map((r,i)=>history.slice(0,i).filter(e=>e.wave===r.wave).length+1);
  function paint(){
   const run=position<0,scope=({'-1':'Run totals','-2':'Boss fights','-3':'Regular fights'})[position];
@@ -1769,7 +1858,7 @@ function openReport(side=0,member=-1){
   }).join('');
   const tabs=Object.entries(reportKinds).map(([k,label])=>'<button data-kind="'+k+'" aria-pressed="'+(kind===k)+'">'+sym(reportArt[k],29)+'<span><small>'+label+'</small><b>'+fmtStat(sumStat(a[k]))+'</b></span></button>').join('');
   const rows=entries.map(({name,value,display})=>{
-   const {art,color,hint}=sourceLabel(name);
+   const {art,color,hint}=sourceLabel(name,records,member);
    const share=pct(value),percent=share&&share<1?'&lt;1':share>99&&share<99.99?'&gt;99':Math.round(share);
    const byPet=member<0&&members.length>1?reportRows(members.map(p=>p[kind][name]||0),display).filter(e=>e.value>0).map(e=>
     '<span>'+beasts[r.report[e.name].id][0]+' <b>'+fmtStat(e.display)+'</b></span>'

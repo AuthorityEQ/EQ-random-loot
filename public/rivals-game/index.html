@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wildpack Rivals</title>
-<link rel="stylesheet" href="./game.css?v=3"><link rel="stylesheet" href="./rooms.css?v=3"></head><body>
+<link rel="stylesheet" href="./game.css?v=4"><link rel="stylesheet" href="./rooms.css?v=4"></head><body>
 <div id="world">
  <div id="camp"></div>
  <section id="arena" hidden><canvas id="field" width="1440" height="810"></canvas><div id="overlay"></div></section>
@@ -9,11 +9,11 @@
  <div id="shade" hidden><article id="panel" role="dialog" aria-modal="true"></article></div>
  <div id="notice" role="status"></div>
  </div>
-<script src="./rooms.js?v=3"></script>
+<script src="./rooms.js?v=4"></script>
 <script type="module">
-import * as engine from "./engine.js?v=3";
+import * as engine from "./engine.js?v=4";
 Object.assign(window, engine);
 const game = document.createElement("script");
-game.src="./game.js?v=3";
+game.src="./game.js?v=4";
 document.body.append(game);
 </script></body></html>

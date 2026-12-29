@@ -1,6 +1,42 @@
 import assert from "node:assert/strict";
-import { actions, Duel, shadowPercent, shadowText } from "../public/rivals-game/engine.js";
+import { actions, advancedLinks, Duel, fusions, linkNames, packLinks, shadowPercent, shadowText, synergies } from "../public/rivals-game/engine.js";
 import { newRoom, change, view, RoomError, validCode, newCode } from "../lib/rivals/rooms.js";
+
+// Setup and trigger order must follow the skills even when the draft order flips.
+for (const [id, def] of synergies.entries()) {
+  const extra = advancedLinks[id];
+  for (const reverse of [false, true]) {
+    const team = [{id:2,mods:[def.ids[0]]},{id:1,mods:[def.ids[1]]},{id:6,mods:[]}];
+    team[extra.slot].mods = fusions[extra.fusion].slice(0,2);
+    if (reverse) team.reverse();
+    const pair = packLinks(team).find(l=>l.id===id);
+    assert.ok(pair.advanced);
+    const names = linkNames(team,pair);
+    assert.deepEqual(names,{from:'Triceratops',to:'Velociraptor',third:'Pterodactyl'});
+    for (const kind of [def,extra]) {
+      assert.match(kind.describe(names),/Triceratops/);
+      assert.match(kind.describe(names),/Velociraptor/);
+      assert.doesNotMatch(kind.describe(),/undefined|null|Velociraptor/);
+    }
+    if (id===3) assert.match(extra.describe(names),/Pterodactyl/);
+  }
+}
+assert.match(synergies[3].describe({to:'Triceratops'}),/When Triceratops lands a critical hit, it and its Bloodlust partner/);
+assert.match(synergies[3].describe(),/When an animal with Shadow lands a critical hit/);
+// A second Bloodlust partner can take over after the first one falls.
+{
+  const pack = new Duel([[{id:2,mods:[6]},{id:1,mods:[9]},{id:6,mods:[9]}],[{id:0,mods:[2]}]],5,37).sides[0];
+  const [trigger,first] = pack.heroes;
+  trigger.hp = 10;
+  pack.frenzy(trigger);
+  first.hp = 0;
+  pack.t = 3;
+  pack.frenzy(trigger);
+  pack.t = 6;
+  pack.frenzy(trigger);
+  assert.equal(pack.linkStats[3].uses,3);
+  assert.deepEqual(pack.linkStats[3].pairs.map(p=>[p.from,p.to]),[[1,0],[2,0]]);
+}
 
 // Exercise the actual attack roll on both sides of each threshold. Use a wolf's
 // first attack against a mammoth so no innate damage modifiers affect the check.

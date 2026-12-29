@@ -824,3 +824,17 @@ button.resultRow>span:nth-child(2){width:83%;margin:auto;color:var(--team);font-
  .fieldResult{animation:declareWinner .18s ease-out both}
  @keyframes declareWinner{from{opacity:.45;transform:translateY(-10px) scale(.93)}}
 }
+.choiceTips{display:grid}
+.choiceTips>[data-tip]{grid-area:1 / 1;align-self:center}
+.choiceTips>[aria-hidden="true"]{visibility:hidden}
+.synergyState select{border:1px solid var(--tint);background:#06232b;color:var(--tint);font:inherit;border-radius:8px;padding:3px 9px;max-width:100%}
+
+
+/* Give long species names room without pushing the guide's last row out of view. */
+#panel:has(.synergyGrid){width:1200px;padding:16px 25px}
+#panel:has(.synergyGrid) .synergyIntro{margin-bottom:9px}
+#panel .synergyGrid .synergyItem{gap:5px;padding:10px 15px}
+#panel:has(.stages){padding:16px 29px}
+#panel:has(.stages) p{max-width:878px;line-height:1.32;margin:7px auto}
+#panel:has(.stages) .stages{margin:7px auto}
+#panel:has(.stages) .band{padding-top:6px;margin-top:6px}
