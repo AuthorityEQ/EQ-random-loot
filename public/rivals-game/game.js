@@ -2192,7 +2192,8 @@ function startBattle(replay=false){
  // Replays and reconnects must use the same rules that scored the saved round.
  const record=match.mode==='online'?net.outcome():replay?match.days.at(-1):null;
  fight=new Duel(match.players.map(p=>p.team),day,match.seed,battleEvent,true,
-   !!record&&!record.shadowRamp,!!record&&!record.splitDraft,!!record&&!record.blizzardCooldown);
+   !!record&&!record.shadowRamp,!!record&&!record.splitDraft,!!record&&!record.blizzardCooldown,
+   record?(record.webSlow??.7):undefined);
  for(const side of fight.sides)side.onAim=trackAim;
  arena.style.cssText=arenaStyle(day);
  landscape={still:minimized(),age:0,index:regionIndex(day),theme:region(day),cx:720,cy:407,zoom:1};

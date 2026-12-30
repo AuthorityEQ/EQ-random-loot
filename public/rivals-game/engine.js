@@ -106,6 +106,7 @@ function readBattle(last,side){
 'use strict';
 // The same fixed-step simulation drives both the game and the balance tests.
 const mammothStomp={power:.60,stun:.6};
+const webSlow=.3;
 const twinStats={hp:.50,atk:.22};
 function spiritTwinStats(hero){
  return {hp:Math.round((hero.max??hero.hp)*twinStats.hp),atk:Math.round(hero.atk*twinStats.atk)}
@@ -114,7 +115,7 @@ const beasts=[
  ['Dire Wolf','Pack leader','Every fourth bite boosts the pack’s attack and movement speed by 35% for 2s.',160,16,.84,65,152],
  ['Velociraptor','Assassin','Stalks unseen with allies until its first bite. Double damage at ≤50% enemy HP.',130,13,.59,60,198],
  ['Triceratops','Vanguard','Charges on hits 1, 5, 9 and so on, dealing 75% ATK in an area.',202,19,1.23,78,126],
- ['Giant Spider','Web caster','Webs two extra enemies for 45% damage and slows all three for 0.7s.',98,11,.93,345,114],
+ ['Giant Spider','Web caster',`Webs two extra enemies for 45% damage and slows all three for ${webSlow}s.`,98,11,.93,345,114],
  ['Mammoth','Guardian',`Draws melee foes. Every third hit deals ${Math.round(100*mammothStomp.power)}% ATK nearby and stuns for ${mammothStomp.stun}s.`,238,15,1.39,85,104],
  ['Titanoboa','Constrictor','Every third hit deals 2.4× damage and binds for 1s.',135,17,.91,115,134],
  ['Pterodactyl','Sky hunter','Flings feathers at two extra foes for 50% damage. Evades one in four hits.',100,11,.94,298,182],
@@ -812,14 +813,16 @@ class Fight{
   if(sp===2&&a.hits%4===1){this.blast(a,b,137,.75*a.atk,'#ffcb53',0,0,'Charge');a.x=clamp(a.x+a.face*24,55,1360)}
   if(sp===4&&a.hits%3===0)this.blast(a,a,173,mammothStomp.power*a.atk,'#ffe7a5',mammothStomp.stun,0,'Stomp');
   if(sp===5&&a.hits%3===0){b.frozen=controlTime(b,b.boss?.38:1);b.control='Bound';power*=2.4;this.emit('ring',b,'#52efa3',55)}
-  if(m[1])b.slow=controlTime(b,1.4);else if(sp===3)b.slow=Math.max(b.slow,controlTime(b,.7));
+  // Plague spiderlings have their own web duration. Spirit Twins copy the parent.
+  const slowSeconds=a.spawned ? .7 : (this.webSlow??webSlow);
+  if(m[1])b.slow=controlTime(b,1.4);else if(sp===3)b.slow=Math.max(b.slow,controlTime(b,slowSeconds));
   let others=this.enemies.filter(e=>e!==b&&e.hp>0).sort((x,y)=>distance(b,x)-distance(b,y));
   if(sp===3||sp===6){
    const volley=sp===3?'Web volley':'Feather volley';
    if(others.length)this.log?.use(a,volley);
    for(let e of others.slice(0,2)){
     this.emit(sp===3?'web':'shot',a,e,sp===3?'#f2e2ff':'#77efff');
-    if(sp===3)e.slow=Math.max(e.slow,controlTime(e,.7));
+    if(sp===3)e.slow=Math.max(e.slow,controlTime(e,slowSeconds));
     this.hurt(a,e,power*(sp===3?.45:.5),'#affaff',false,false,0,false,volley);
    }
   }
@@ -1209,12 +1212,13 @@ class RivalPack extends Fight{
  }
 }
 class Duel {
- constructor(teams,day,seed,emit=()=>{},detailed=true,legacyShadow=false,legacyDraft=false,legacyBlizzard=legacyDraft){
+ constructor(teams,day,seed,emit=()=>{},detailed=true,legacyShadow=false,legacyDraft=false,
+             legacyBlizzard=legacyDraft,webDuration=legacyBlizzard ? .7 : webSlow){
   this.roll=duelRoll(seed);
   this.sides=teams.map((t,i)=>new RivalPack(t,day,i,this.roll,emit,detailed,legacyDraft));
   this.sides.forEach((p,i)=>{
    p.other=this.sides[1-i];p.enemies=p.other.allies;
-   p.legacyShadow=legacyShadow;p.legacyBlizzard=legacyBlizzard
+   p.legacyShadow=legacyShadow;p.legacyBlizzard=legacyBlizzard;p.webSlow=webDuration
   });
   this.t=0;this.done=false;this.winner=-1;this.frames=0
  }
@@ -1433,7 +1437,7 @@ function settle(m,f){
  if(m.screen!=='versus'||!f.done)return;
  const winner=f.winner;
  if(winner>=0)m.score[winner]+=stake(m.day);
- const row={wave:m.day,picks:m.locked,seed:m.seed,shadowRamp:true,splitDraft:true,blizzardCooldown,time:f.t,timeout:f.timeout,winner,score:m.score.slice(),
+ const row={wave:m.day,picks:m.locked,seed:m.seed,shadowRamp:true,splitDraft:true,blizzardCooldown,webSlow:f.sides[0].webSlow,time:f.t,timeout:f.timeout,winner,score:m.score.slice(),
   teams:m.players.map(p=>copyTeam(p.team)),reports:f.sides.map(p=>({report:p.log?.members,stats:p.stats,synergies:p.linkStats,hp:p.heroes.map(a=>Math.ceil(a.hp))}))};
  if(m.day===1)row.rarePlan=m.plan;
  m.days.push(row);m.screen='recap'

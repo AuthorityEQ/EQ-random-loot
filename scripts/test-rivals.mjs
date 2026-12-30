@@ -67,6 +67,30 @@ assert.equal(strike(1,30,.23,true), 0);
 assert.equal(strike(1,0,.17), 0);
 assert.equal(strike(1,30,.23), 1);
 
+// Web Volley hits two extra enemies. Ice controls the primary target independently.
+{
+  const volley=(mods,webDuration)=>{
+    const teams=[[{id:3,mods}],[{id:4,mods:[]},{id:2,mods:[18]},{id:7,mods:[]}]];
+    const [p,q]=new Duel(teams,7,42,undefined,true,false,false,false,webDuration).sides;
+    const spider=p.heroes[0];
+    p.attack(spider,q.heroes[0]);
+    return {p,spider,targets:q.heroes};
+  };
+  const {p,spider,targets}=volley([]);
+  assert.deepEqual(targets.map(u=>u.slow),[.3,.135,.3]);
+  for(const u of targets.slice(1))assert(Math.abs((u.max-u.hp)-spider.atk*.45)<1e-8);
+  targets[2].slow=.9;
+  p.attack(spider,targets[0]);
+  assert.equal(targets[2].slow,.9);
+  const ice=volley([1,2]).targets;
+  assert.deepEqual(ice.map(u=>u.slow),[1.4,.135,.3]);
+  assert.deepEqual(ice.map(u=>u.frozen),[0,.27,.6]);
+  assert.deepEqual(volley([],.7).targets.map(u=>u.slow),[.7,.315,.7]);
+  const twin=volley([11]);
+  twin.p.attack(twin.p.allies.find(u=>u.ghost),twin.targets[0]);
+  assert.equal(twin.targets[2].slow,.3);
+}
+
 // Two casters, three possible victims. Rotate the primary target so that
 // the chains hit one new target and one still on cooldown.
 {
@@ -196,6 +220,7 @@ for (let game = 0; game < 20; game++) {
     }
     assert.equal(state.days.at(-1).shadowRamp,true);
     assert.equal(state.days.at(-1).blizzardCooldown,1.5);
+    assert.equal(state.days.at(-1).webSlow,.3);
     assert.deepEqual(view(room,b).match.days,state.days);
     const replay=new Duel(state.players.map(p=>p.team),day,state.seed);
     while(!replay.done)replay.tick();
