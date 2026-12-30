@@ -24,7 +24,7 @@ function face(id,n=0,cl='portrait'){
  let alt=id===6||id===8,k=alt?'face'+id:Math.floor(id/4),x=alt?[0,1,4,7,11][n]%4:n,y=alt?Math.floor([0,1,4,7,11][n]/4):id%4;
  return `<i class="face ${cl}" style="background-image:var(--${k});background-size:${alt?'400% 300%':'500% 400%'};background-position:${100*x/(alt?3:4)}% ${100*y/(alt?2:3)}%"></i>`
 }
-const icon=(i,cl='')=>i>=16?counterIcon(i,cl):`<i class="icon ${cl}" style="background-image:var(--icons);background-size:400% 400%;background-position:${i%4*100/3}% ${Math.floor(i/4)*100/3}%"></i>`;
+const icon=(i,cl='')=>i>=22?rareIcon(i,cl):i>=16?counterIcon(i,cl):`<i class="icon ${cl}" style="background-image:var(--icons);background-size:400% 400%;background-position:${i%4*100/3}% ${Math.floor(i/4)*100/3}%"></i>`;
 // Each sheet is mapped in 500 reference units. Clip adjacent tails at cell edges.
 const xbounds=[
  [2,92,181,281,388,500],[2,82,176,278,376,500],[2,80,169,265,366,500],[3,80,170,269,375,500],
@@ -68,7 +68,7 @@ function pickPreview(k){
  }
  let data=cards[k];
  modal(`${icon(k)}<h2>${data[0]}</h2><p>${skillOffer(k).text}</p>
- <div class="tag band">Pick a recipient to lock in this ${k<8?'element':k>=16?'counter':'mutation'}</div>
+ <div class="tag band">Pick a recipient to lock in this ${k<8?'element':k>=22?'rare mutation':k>=16?'counter':'mutation'}</div>
  <div class="row">${s.team.map((h,j)=>{
  let prev=packInfo(s,h),a=fits(h,k,s)?packInfo(s,h,k):prev;
  let bonus=packBonus(s.team.map((u,n)=>j===n?{...u,mods:[...u.mods,k]}:u));
@@ -79,10 +79,10 @@ function pickPreview(k){
  <span style="color:${a.color}">${a.form} · ${stages[a.stage]}</span>
  <b class="gold small">${blocked(s,h,k)||(a.stage>prev.stage?'✦ Evolve now':a.stage===4?'Mythic upgrade':progressLabel(h.mods.length+1))}</b>
  ${a.active.filter(c=>!prev.active.includes(c)).map(c=>'<span class="small">'+c[2]+' · '+c[3]+'</span>').join('')}
- ${recipientNote(newPartners(k,j))}
+ ${k===11&&fits(h,k,s)?'<span class="small" style="color:#e6baff">'+twinLabel(a)+'</span>':k>=22?'<div class="rareHelp">'+rareHint(k,h)+'</div>':recipientNote(newPartners(k,j))}
  ${fits(h,k,s)&&bonus>packBonus(s.team)?'<span class="small">Pack bonus → +'+bonus+'%</span>':''}</button>`
  }).join('')}</div>
- <p class="tip">${k<8?'Two elements per animal · '+fusions.filter(f=>f[0]===k||f[1]===k).map(f=>cards[f[0]===k?f[1]:f[0]][0]+' → '+f[2]).join(' · '):'Max '+cap(k)+' per animal'+(k===8?' · A second copy increases the base hit to 126% ATK. The HP bonus keeps its cap.':'')}</p>${k===13?'<div class="linkTip">Only direct hits count. Shields, splash, poison and reflected hits do not trigger Briar Shell. Enemy defenses still apply.</div>':tipFor(k)}`)
+ <p class="tip">${k>=22?'Each rare is unique within your pack. Both rares can go on one animal.':k<8?'Two elements per animal · '+fusions.filter(f=>f[0]===k||f[1]===k).map(f=>cards[f[0]===k?f[1]:f[0]][0]+' → '+f[2]).join(' · '):'Max '+cap(k)+' per animal'+(k===8?' · A second copy increases the base hit to 126% ATK. The HP bonus keeps its cap.':'')}</p>${k===13?'<div class="linkTip">Only direct hits count. Shields, splash, poison and reflected hits do not trigger Briar Shell. Enemy defenses still apply.</div>':tipFor(k)}`)
  bindChoiceTips();
 }
 const playGlyph='<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M4 2L16 9 4 16Z"/></svg>';
@@ -299,30 +299,90 @@ function tryoutNote(id,mod){
  ];
  return 'Sample fight · '+tips[mod]+(id===6?' The first sting is a scripted dodge.':'')
 }
+function twinLabel(a){
+ const twin=spiritTwinStats(a);
+ return 'Twin · '+twin.hp+' HP · '+twin.atk+' ATK'
+}
+function join(i){
+ if(match.screen!=='pick'||!Number.isInteger(i)||i<0||i>=s.options.length)return;
+ if(s.phase==='recruit'){
+  if(match.mode==='online')return net.action('species',s.options[i].id);
+  if(chooseSpecies(s,s.options[i].id))render()
+ }else if(s.phase==='starterAbility')lockIn([s.pendingSpecies,s.options[i]])
+}
+function rerollButton(label){
+ const next=match.day+(match.day%2);
+ const tip=next<FINAL?`+1 after Day ${next}`:'Final round';
+ return `<button class="pill splitRoll" id="reroll" onclick="swap()" ${s.tokens?'':'disabled'}>${roll}<span>Reroll ${label} · ${s.tokens} left<small>${tip}</small></span></button>`
+}
+function recruitOffer(i){
+ const skill=s.phase==='starterAbility',id=skill?s.pendingSpecies:s.options[i].id;
+ const mod=skill?s.options[i]:null;
+ return {id,mod,a:info({id,mods:skill?[mod]:[]},s.relics)}
+}
+function draftRecruit(){
+ const d=match.day,skill=s.phase==='starterAbility',who=s.pendingSpecies;
+ const title=skill?`Choose ${beasts[who][0]}’s first ability`:d===1?'Choose your starter':d===2?'Choose your second companion':'Complete your pack';
+ const turn=match.mode==='local'?playerName(match.turn)+' · ':'';
+ const choice=(_,i)=>{
+  const {id,mod,a}=recruitOffer(i);
+  const name=skill?cards[mod][0]:a.name,desc=skill?cards[mod][1]:a.text;
+  const role=skill?(mod<8?'Element':'Mutation'):a.role;
+  const visual=skill?icon(mod):face(id,0,'');
+  const links=skill?newPartners(mod,s.team.length,id):[];
+  return `<div class="frame choice pet splitCard">
+   <button class="splitPreview" ${skill?`data-ability="${mod}"`:`data-baby="${i}"`} onclick="recruitPreview(${i})" aria-label="Preview ${name}">
+    <div class="${skill?'artBox':'portraitBox'}">${visual}<span class="tag">${role}</span>${synergyTag(links)}<span class="tryBaby">${playGlyph} Preview</span></div>
+    <h2 ${skill?`style="color:${cards[mod][3]}"`:''}>${name}</h2>
+    ${skill?`<div class="abilityText">${desc}</div><div class="projection">With ${name}</div>${statLine(a)}`:
+      `${statLine(a)}<div class="innate"><span>${innateNames[id]}</span>${desc}</div>`}
+   </button>
+   <button class="pill takeDraft" data-choose="${i}" onclick="join(${i})">${skill?'Take':'Choose'} ${name} ›</button>
+  </div>`
+ };
+ camp.innerHTML=`<div class="draftBoard petsDraft splitBoard ${skill?'skills':'species'} ${d===1?'first':''}">
+  <div class="tag">${turn}Day ${d} · ${points(d)} at stake</div>
+  <div class="splitTitle">${skill?face(who):''}<h1>${title}</h1></div>
+  <div class="steps"><b class="${skill?'done':'current'}">${skill?'✓':'1'} &nbsp;Species</b><span></span><b class="${skill?'current':''}">2 &nbsp;First ability</b></div>
+  <div class="hand">${s.options.map(choice).join('')}</div>
+  <div class="row draftActions">
+   <button class="pill dark" onclick="guide(1)">Fusions</button>
+   ${rerollButton(skill?'abilities':'species')}
+   <button class="pill dark" onclick="guide(2)">Synergies</button>
+  </div>
+  ${d===1?`<p class="hint">${skill?'Rerolling keeps your '+beasts[who][0]+'.':'Pick a species to reveal three abilities. Both steps use the same rerolls.'} &nbsp;·&nbsp; <button class="gold" onclick="rareGuide()">Rare mutations ›</button></p>`:
+  '<div class="compare">'+roster(0)+roster(1)+'</div>'}</div>`
+}
 function recruitPreview(i){
- if(s.phase!=='recruit'||!s.options[i])return;
- const {id,mod}=s.options[i],a=info({id,mods:[mod]},s.relics);
+ if(match.screen!=='pick'||!['recruit','starterAbility'].includes(s.phase)||s.options[i]===undefined)return;
+ const {id,mod,a}=recruitOffer(i),skill=mod!==null;
  const rate=preview?.rate??1,paused=preview?.paused??matchMedia('(prefers-reduced-motion: reduce)').matches;
- const options=s.options.map(({id,mod},j)=>`<button data-try="${j}" aria-pressed="${i===j}" onclick="recruitPreview(${j})">
- ${face(id)}<span>${beasts[id][0]}<small style="color:${cards[mod][3]}">${cards[mod][0]}</small></span></button>`).join('');
+ const options=s.options.map((_,j)=>{
+  const {id,mod}=recruitOffer(j);
+  return `<button data-try="${j}" aria-pressed="${i===j}" onclick="recruitPreview(${j})">${skill?icon(mod):face(id)}
+   <span>${skill?cards[mod][0]:beasts[id][0]}<small style="color:${skill?cards[mod][3]:'#95e7d2'}">${skill?mod<8?'Element':'Mutation':beasts[id][1]}</small></span></button>`
+ }).join('');
  const stats=[['HP',a.hp],['ATK',a.atk],['Per hit',a.delay.toFixed(2)+'s'],['Range',a.range],['Speed',Math.round(a.speed)]];
+ const note=mod===11?twinLabel(a)+' · Attacks alongside '+a.name+'.':skill?tryoutNote(id,mod):'Base stats · '+(id===6?'The first sting is a scripted dodge.':'Choose this species to reveal three abilities.');
+ const label=a.name+' demonstrating '+innateNames[id]+(skill?' and '+cards[mod][0]:'')+' against three enemies';
  modal(`<div class="attackPreview nursery">
  <div class="babyHead">
  <div><div class="tag">${a.role} · Baby</div><h2>${a.name}</h2></div>
  <div class="enemyStats">${stats.map(([label,n])=>'<span><b>'+n+'</b>'+label+'</span>').join('')}</div>
  <button class="pill dark" id="showStages" onclick="showStages(${i})">Evolutions</button>
  </div>
- ${exampleField(s.wave,`${a.name} demonstrating ${innateNames[id]} and ${cards[mod][0]} against three enemies`,tryoutNote(id,mod))}
- <div class="talents">
+ ${exampleField(s.wave,label,note)}
+ <div class="talents ${skill?'':'soloTalent'}">
  <section id="trait" style="--tone:#8df0cc">${face(id)}<div><div class="abilityLabel">Innate · ${innateNames[id]}</div>${beasts[id][2]}</div></section>
- <section id="gift" style="--tone:${cards[mod][3]}">${icon(mod)}<div><div class="abilityLabel">Upgrade · ${cards[mod][0]}</div>${cards[mod][1]}</div></section>
+ ${skill?`<section id="gift" style="--tone:${cards[mod][3]}">${icon(mod)}<div><div class="abilityLabel">Ability · ${cards[mod][0]}</div>${cards[mod][1]}</div></section>`:''}
  </div>
- ${synergyNote(newPartners(mod,s.team.length,id))}
- <div class="babyActions">${options}<button id="join" class="play" onclick="join(${i})">Lock in pick</button></div>
+ ${skill?synergyNote(newPartners(mod,s.team.length,id)):''}
+ <div class="babyActions">${options}<button id="join" class="play" onclick="join(${i})">${skill?'Lock in pick':'Choose species'}</button></div>
  </div>`);
  const scene=tryoutScene(id,mod,a);
  playDemo(scene,drawTryout,paused,rate);
 }
+
 function tryoutScene(id,mod,base){
  // Local actors, local clock, no campaign state or random draws.
  const body=(unit,x,y,hp=unit.hp)=>({...unit,x,y,hp,max:hp,shield:0,hits:0,poison:[],frozen:0,slow:0});
@@ -335,7 +395,7 @@ function tryoutScene(id,mod,base){
  const foes=[front,shooter,rear];
  const mate=body({...info(baby(id===1?2:1)),ally:true,owner:0,size:75},-70,-44);
  const hasMate=[0,1,8].includes(id)||[4,7].includes(mod);
- const twin=mod===11?body({...hero,ghost:true,atk:power*.22},-80,-43,Math.round(hero.max*.16)):null;
+ const twin=mod===11?body({...hero,...spiritTwinStats(hero),ghost:true},-80,-43):null;
  const friends=[hero,...(hasMate?[mate]:[]),...(twin?[twin]:[])];
  const units=[...foes,...friends];
  const f=Object.assign(Object.create(Fight.prototype),{
@@ -465,7 +525,7 @@ function counterFX(g,scene,e,t){
 function strikeFX(g,scene,e,t){
  const {id,mod,points,flight}=scene;
  const [b,high,low,a]=points,p=t-e.at,h=e.h;
- const color=cards[mod][3],on=unit((p+flight)/flight);
+ const color=cards[mod]?.[3]||'#ffe8a5',on=unit((p+flight)/flight);
  if(p<0){
   if(id===3||id===6){
    for(const dest of [b,high,low])bolt(g,a.x+43,a.y-65,dest.x,dest.y-43,on,id===3?'#e5d7ff':'#82edff',id===3?5:2)
@@ -534,7 +594,7 @@ function drawTryout(g,scene,t){
  }
  const passive=[5,7,10,11].includes(mod);
  $('trait').classList.toggle('lit',stealth||id===8||!!innateOn&&elapsed<.75||!!reaction?.evade&&react<.6);
- $('gift').classList.toggle('lit',passive||!!giftOn&&elapsed<.68||react<.7&&mod===13||!!reborn);
+ $('gift')?.classList.toggle('lit',passive||!!giftOn&&elapsed<.68||react<.7&&mod===13||!!reborn);
  const entry=clamp((start-t)*(stealth?115:hero.speed)*demoScale,0,Math.min(hx-78,145));
  const jump=Math.sin(unit((elapsed+flight)/(flight+.24))*Math.PI);
  g.clearRect(0,0,960,352);g.save();
@@ -948,11 +1008,11 @@ function drawAnimal(a,dead=0){
  ctx.translate(x+direction*(jump*10+dead*52),y-bop-14*jump-(dead?Math.sin(dead*Math.PI)*58:0));
  ctx.scale(direction*(a.ally?1:-1),1);
  ctx.rotate((a.moving?beat*.046:0)+jump*.095+dead*1.5);
- ctx.globalAlpha=(a.stealth?.49:a.ghost?.67:1)*(1-dead);
+ ctx.globalAlpha=(a.spiritUntil?.53:a.stealth?.49:a.ghost?.67:1)*(1-dead);
  if(a.stealth){
   ctx.shadowColor='#56edff';ctx.shadowBlur=19;
  }else if(a.ally||a.frozen>0||a.ward||a.boss){
-  ctx.shadowBlur=a.ally?8+a.stage*6:7;ctx.shadowColor=a.frozen>0?'cyan':a.ward?'#ad51ff':a.ghost?'#bf93ff':a.color||'#ff5311';
+  ctx.shadowBlur=a.ally?8+a.stage*6:7;ctx.shadowColor=a.spiritUntil?'#ff9ed4':a.frozen>0?'cyan':a.ward?'#ad51ff':a.ghost?'#bf93ff':a.color||'#ff5311';
  }
  if(a.ally)clipAnimal(a,w,h);if(a.ally&&a.element!=null){
   let key=a.id+'-'+a.stage+'-'+a.element;
@@ -969,6 +1029,10 @@ function drawAnimal(a,dead=0){
  ctx.restore();
  if(dead)return;
  let top=y-bop-h-7-jump*12;
+ if(a.spiritUntil>fight.t){
+  lettering('Afterlife · '+(a.spiritUntil-fight.t).toFixed(1)+'s',x,top-3,'#ffb3cd',17);return
+ }
+ if(a.undyingUntil>fight.t)lettering('Undying · '+(a.undyingUntil-fight.t).toFixed(1)+'s',x,top-23,'#ffcd6c',18);
  if(a.stealth){
   ctx.save();ctx.setLineDash([5,6]);ctx.lineDashOffset=-fight.t*22;
   ctx.beginPath();ctx.ellipse(x,y,w*.54,w*.17,0,0,Math.PI*2);
@@ -1074,6 +1138,7 @@ function skillText(k,n=1){
  }
 }
 function skillDetail(k,a){
+ if(k===11)return twinLabel(a);
  const count=a.stacks[k]||1,m=a.m[k];
  if(k===12)return 'Includes the original target and summons. Extra hits and kills do not trigger another pulse.';
  if(k===13&&a.id===8)return 'With Snap Turtle’s shell, '+skillPct(45+100*briarRate*m)+' total before the attacker’s defenses.';
@@ -1125,10 +1190,10 @@ function stageRail(id,at=-1){
  return '<div class="tier stages">'+seq(5,n=>'<div style="--glow:'+tierColors[n]+'" class="'+(n===at?'current':'')+'">'+sprite(id,n,[76,105,135,156,183][n])+'<span>'+stages[n]+'</span><small>'+(n===0?'Recruit':milestones[n]+' upgrades')+'</small></div>')+'</div>'
 }
 function showStages(i){
- const {id}=s.options[i];
+ const {id}=recruitOffer(i);
  modal('<div class="tag">Evolution path</div><h2>'+beasts[id][0]+'</h2>'+stageRail(id,0)+
  '<p>The first skill counts. Evolve at 3, 5, 7 and 9 skills. Each stage adds health, attack and range.</p>'+
- '<div class="row"><button class="pill dark" onclick="recruitPreview('+i+')">← Attack preview</button><button class="pill" onclick="join('+i+')">Lock in pick</button></div>',true,()=>recruitPreview(i))
+ '<div class="row"><button class="pill dark" onclick="recruitPreview('+i+')">← Attack preview</button><button class="pill" onclick="join('+i+')">'+(s.phase==='recruit'?'Choose species':'Lock in pick')+'</button></div>',true,()=>recruitPreview(i))
 }
 function progressLabel(n){
  const level=stageOf(n);
@@ -1169,7 +1234,7 @@ function selection(i){
  const [j,k]=match.locked[i],p=match.players[i],newPet=isRecruitDay(match.day);
  const h=p.team[newPet?p.team.length-1:j],a=info(h),fresh=a.active.find(f=>f.slice(0,2).includes(k)&&h.mods.filter(n=>n===k).length===1);
  const changed=!newPet&&evolves(h.mods.length);
- const note=[changed?stages[a.stage-1]+' → '+stages[a.stage]:'',fresh?'Fusion · '+fresh[2]:''].filter(Boolean).join('  ✦  ')||(newPet?'Joins the pack':k>=16?'Counter · '+counterLabels[k-16]:'Upgrade');
+ const note=[changed?stages[a.stage-1]+' → '+stages[a.stage]:'',fresh?'Fusion · '+fresh[2]:''].filter(Boolean).join('  ✦  ')||(newPet?'Joins the pack':k>=22?rareThemes[themeOf(k)]:k>=16?'Counter · '+counterLabels[k-16]:'Upgrade');
  const why=i===1&&match.mode==='ai'&&p.reason?'<div class="reason">Day '+(match.day-1)+' · '+p.reason+'</div>':'';
  const n=a.stacks[k],count=n>1?' ×'+n:'';
  return '<div class="picked '+tone(i)+(changed?' evolved':'')+'">'+icon(k)+'<span><small>'+note+'</small><b>'+a.name+' + '+cards[k][0]+count+'</b><em>'+skillText(k,n)+'</em>'+why+'</span></div>'
@@ -1184,7 +1249,7 @@ const fileKey='wildshift-rivals-v1',ghostKey=fileKey+'-ghost';
 let s=pack(),match=null,home=true,show=null,bossForecast=null,paused=false,sound=true,speed=1,timeout,ac,fight=null,landscape=null;
 try{
  const saved=JSON.parse(localStorage.getItem(fileKey));
- if(saved?.players?.length===2&&saved.day<=FINAL&&saved.day>0){match=saved;home=false}
+ if(saved?.players?.length===2&&saved.day<=FINAL&&saved.day>0){match=upgradeMatch(saved);home=false}
 }catch{}
 function saveMatch(){
  if(match.mode==='online')return;
@@ -1201,11 +1266,11 @@ const volumeIcon=()=>sym('M3 9H7L12 4V20L7 15H3Z '+(sound?'M16 8Q20 12 16 16M19 
 function header(){
  const music=`<button class="pill dark round" id="audio" onclick="audioSettings()" title="Sound settings · M" aria-label="Sound settings">${volumeIcon()}</button>`;
  const help=`<button class="pill dark round" id="help" onclick="guide()" title="How to play" aria-label="How to play">${book}</button>`;
- if(home){hud.innerHTML='<div class="row">'+help+music+'</div><button class="pill dark" onclick="ghostMenu()">Challenge code</button>';return}
+ if(home){hud.innerHTML='<div class="row">'+help+music+'</div><div></div>';return}
  const recap=match.screen==='recap',day=match.day;
  const series=seq(FINAL,j=>{
   const r=match.days[j],d=j+1;
-  return `<i title="Day ${d} · ${points(d)}" class="${r?r.winner<0?'tie':tone(r.winner):d===day?'active':''} ${d===5||d===10||d===15?'gem':''}"></i>`
+  return `<i title="Day ${d} · ${points(d)}${rareDay(d)?' · Rare pick':''}" class="${r?r.winner<0?'tie':tone(r.winner):d===day?'active':''} ${d===5||d===10||d===15?'gem':rareDay(d)?'rareMark':''}"></i>`
  });
  const teamSide=i=>`<div class="teamScore ${tone(i)}"><span>${playerName(i)}<small>${match.mode==='online'?(i===match.turn?'Your pack':'Online'):match.mode==='local'?'Local':i===0?'Your pack':match.mode==='ai'?'AI rival':'Saved run'}</small></span><b>${match.score[i]}</b></div>`;
  hud.innerHTML=`<div class="row">${fight?'':help}${music}${!fight&&match.days.length?'<button class="pill dark reportButton" onclick="openReport('+match.turn+')">'+reportGlyph+' Reports</button>':''}</div>
@@ -1234,22 +1299,22 @@ function lobby(){
  <button class="frame mode" id="local" onclick="begin('local')">${face(1,3)}<span><b>Pass &amp; play</b><small>Two players · One device</small></span><strong>›</strong></button>
  <button class="frame mode" id="ghost" onclick="ghostMenu()">${face(3,3)}<span><b>Ghost duel</b><small>Face a saved rival pack</small></span><strong>›</strong></button>
  </div>
- <div class="lobbyNote">${resume?'Your match is saved on this device.':match?'<button class="pill dark" onclick="home=false;render()">Last match · '+match.score.join(' – ')+' &nbsp; ›</button>':'Pick in secret. Watch the battle. Adapt for tomorrow.'}</div></div></div>`
+ <div class="lobbyNote">${resume?'Your match is saved on this device.':match?'<button class="pill dark" onclick="home=false;render()">Last match · '+match.score.join(' – ')+' &nbsp; ›</button>':'<button class="pill dark" onclick="rareGuide()">View the 12 rare mutations ›</button>'}</div></div></div>`
 }
 function menu(){if(match?.mode==='online')return net.leave();home=true;render()}
 function chooseAI(){
- modal(`<div class="tag">Solo match</div><h2>Choose your rival</h2><p>Both packs draw three choices. Your rival picks before you do.</p><div class="rivals">${rivals.map(([name,desc,id],i)=>`<button class="rival" data-ai="${i}" onclick="begin('ai',${i})">${face(id,2)}<span><h3>${name}</h3><small>${desc}</small></span></button>`).join('')}</div><button class="play" onclick="begin('ai',rnd(6))">Random rival</button>`)
+ modal(`<div class="tag">Solo match</div><h2>Choose your rival</h2><p>Pick your species, then its first ability. Your rival picks in secret.</p><div class="rivals">${rivals.map(([name,desc,id],i)=>`<button class="rival" data-ai="${i}" onclick="begin('ai',${i})">${face(id,2)}<span><h3>${name}</h3><small>${desc}</small></span></button>`).join('')}</div><button class="play" onclick="begin('ai',rnd(6))">Random rival</button>`)
 }
 function begin(mode,ai=4,ghost=null){
- const start=()=>{match=makeMatch(mode,ai,ghost);home=false;render()};
+ const start=()=>{match=makeMatch(mode,ai,ghost,trialFormat);home=false;render()};
  if(!match||match.days.length===FINAL)return start();
  modal(`<div class="tag">Day ${match.day} · ${match.score.join(' – ')}</div><h2>Replace this match?</h2><p>Starting on Day 1 will replace the saved Rivals match. Adventure is saved separately.</p><div class="row"><button class="pill" onclick="hide()">Cancel</button><button class="pill dark" id="replace">New match</button></div>`);
  $('replace').onclick=start
 }
 function ghostMenu(){
  let recent='';try{recent=localStorage.getItem(ghostKey)||''}catch{}
- modal(`<div class="tag">Ghost duel</div><h2>Challenge a saved pack</h2><p>Paste a friend's code to fight their actual picks from Days 1–15. Finish a match to make your own code.</p>
- <input id="code" aria-label="Challenge code" maxlength="90" spellcheck="false" placeholder="WILD1-…" autocomplete="off">
+ modal(`<div class="tag">Ghost duel</div><h2>Challenge a saved pack</h2><p>Paste a friend’s code to fight their actual picks from Days 1–15. Finish a match to make your own code.</p>
+ <input id="code" aria-label="Challenge code" maxlength="90" spellcheck="false" placeholder="RARE2-…" autocomplete="off">
  <div id="feedback" role="status"></div><div class="row">${recent?'<button id="lastGhost" class="pill dark">Use my last run</button>':''}<button class="play" id="useCode">Play ghost</button></div>`);
  if(recent)$('lastGhost').onclick=()=>{$('code').value=recent;$('feedback').textContent='Your last completed pack is ready.'};
  $('useCode').onclick=()=>{try{begin('ghost',0,parseGhost($('code').value))}catch{$('feedback').textContent='That code is incomplete or invalid. Check all 15 days.'}};
@@ -1270,14 +1335,33 @@ function pass(){
 }
 function guide(tab=0){
  const headings=['Rules','Fusions','Synergies','Counters'];
- const rules=`<div class="rulesText"><h3>Win the most points in 15 days</h3>
+ const rules=()=>`<div class="rulesText"><h3>Win the most points in 15 days</h3>
  <div class="stakes">${['Days 1–4','Days 5–9','Days 10–14','Day 15'].map((d,i)=>'<div>'+d+'<b>'+points([1,5,10,15][i])+'</b></div>').join('')}</div>
- <p>Each day, secretly lock in one of three picks. Recruit a companion with its first skill on Days 1, 2 and 5. On other days, give one skill to one animal. You have two rerolls for the entire match.</p>
+ <p>On Days 1, 2 and 5, choose one of three species. That choice is final. Pick one of three abilities for your new companion. This counts as your daily upgrade. On Days 6 and 11, take a rare mutation. Each rare can be picked once per pack. On other days, give one skill to one animal.</p><p>Start with two rerolls and earn one after every two battles, win or lose. Rerolls replace only the current choices. Unused rerolls carry over. Rare mutations can’t be rerolled.</p>
  <p>Inspect the last battle’s packs before you pick. Both sides heal fully each day, win or lose. Animals evolve at 3, 5, 7 and 9 skills, counting their first one. Each stage all three reach grants 10% pack HP and attack. Two elements per animal, plus mutations and counters.</p>
  <p>The last pack standing wins. After 45 seconds, the pack with the higher fraction of original companion HP wins. A draw awards no points. A tied match shares the crown.</p>
  <p>Space pauses. Use 1, 2 or 4 for speed and M for sound. No Adventure bonuses carry over.</p></div>`;
- const fusion='<div class="dual">'+fusions.map(([a,b,n,t])=>'<div class="combo"><div class="row">'+icon(a,'tiny')+icon(b,'tiny')+'<b>'+n+'</b> '+cards[a][0]+' + '+cards[b][0]+'</div>'+t+'</div>').join('')+'</div>';
- modal(`<h2>Wildpack Rivals</h2><div class="row guideTabs">${headings.map((h,i)=>'<button class="pill '+(tab===i?'':'dark')+'" onclick="guide('+i+')">'+h+'</button>').join('')}</div><div class="band"></div>${[rules,fusion,linkGuide(),counterGuide()][tab]}`)
+ const fusion=()=>'<div class="dual">'+fusions.map(([a,b,n,t])=>'<div class="combo"><div class="row">'+icon(a,'tiny')+icon(b,'tiny')+'<b>'+n+'</b> '+cards[a][0]+' + '+cards[b][0]+'</div>'+t+'</div>').join('')+'</div>';
+ const pages=[rules,fusion,linkGuide,counterGuide];
+ // Keep a single frame while browsing. Reopen with a fresh snapshot of this player's pack.
+ modal(`<h2>Wildpack Rivals</h2><div class="row guideTabs">${headings.map(h=>'<button class="pill dark">'+h+'</button>').join('')}</div><div class="guidePages"></div>`);
+ const tabs=panel.querySelectorAll('.guideTabs button'),host=panel.querySelector('.guidePages');
+ const viewed=[];
+ let current=-1;
+ function select(i){
+  if(current===i)return;
+  if(current!==-1)viewed[current].hidden=true;
+  if(!viewed[i]){
+   const page=document.createElement('div');
+   page.className='guidePage';
+   page.innerHTML=pages[i]();
+   host.appendChild(page);viewed[i]=page
+  }
+  current=i;viewed[i].hidden=false;
+  tabs.forEach((b,k)=>{b.classList.toggle('dark',k!==i);b.setAttribute('aria-pressed',String(k===i))})
+ }
+ tabs.forEach((b,i)=>b.onclick=()=>select(i));
+ select(tab)
 }
 function inspectAnimal(side,index){
  const p=match.players[side],h=p.team[index],a=packInfo(p,h);
@@ -1299,29 +1383,25 @@ function roster(i){
  return `<div class="rosterBar ${tone(i)}"><div class="row spread"><b>${playerName(i)}</b><small>${match.screen==='pick'?'Day '+(match.day-1)+' build':'Pack bonus +'+packBonus(p.team)+'%'}</small></div><div class="pets">${p.team.map(pet).join('')}</div></div>`
 }
 function draftDay(){
- const baby=s.phase==='recruit',d=match.day;
- const title=baby?(d===1?'Choose your starter':d===2?'Choose your second companion':'Complete your pack'):'Choose an upgrade';
+ if(s.rareFormat)return rareDraft();
+ const d=match.day;
+ if(isRecruitDay(d))return draftRecruit();
+ const title='Choose an upgrade';
  const turn=match.mode==='local'?playerName(match.turn)+' · ':'';
- const petCard=({id,mod},i)=>`<button class="frame choice pet" data-baby="${i}" onclick="recruitPreview(${i})">
- <div class="portraitBox">${face(id,0,'')}<span class="tag">${beasts[id][1]}</span>${synergyTag(newPartners(mod,s.team.length,id))}<span class="tryBaby">${playGlyph} Preview</span></div>
- <h2>${beasts[id][0]}</h2>${statLine(info({id,mods:[mod]}))}
- <div class="innate"><span>Innate ability</span>${beasts[id][2]}</div>
- <div class="birthGift">${icon(mod)}<div><b style="color:${cards[mod][3]}">${cards[mod][0]}</b><div class="small">${cards[mod][1]}</div></div></div></button>`;
  const skillCard=k=>{
   const [name]=cards[k],{text:desc,label}=skillOffer(k),combines=s.team.some(h=>fits(h,k,s)&&!h.mods.includes(k)&&fusions.some(([a,b])=>a===k&&h.mods.includes(b)||b===k&&h.mods.includes(a)));
   return `<button class="frame choice prize" data-reward="${k}" onclick="pickPreview(${k})"><div class="artBox">${icon(k)}<span class="tag">${k<8?'Element':k>=16?'Counter':'Mutation'}</span>${synergyTag(partnerOptions(k).flat())}</div><h2>${name}</h2><div class="itemText">${desc}</div><div class="extra">${k>=16?'Counters '+counterLabels[k-16].toLowerCase():combines?'✦ Fusion available':label||'Choose a recipient'}</div></button>`
  };
- camp.innerHTML=`<div class="draftBoard ${d===1?'first':''} ${baby?'petsDraft':''}">
+ camp.innerHTML=`<div class="draftBoard">
  <div class="tag">${turn}Day ${d} · ${points(d)} at stake</div><h1>${title}</h1>
- <div class="hand">${s.options.map(baby?petCard:skillCard).join('')}</div>
+ <div class="hand">${s.options.map(skillCard).join('')}</div>
  <div class="row draftActions"><button class="pill dark" onclick="guide(1)">Fusions</button>
- <button class="pill" id="reroll" onclick="swap()" ${s.tokens?'':'disabled'}>${roll} Reroll all · ${s.tokens} left</button>
- <button class="pill dark" onclick="guide(2)">Synergies</button>${baby?'':'<button class="pill dark" onclick="guide(3)">Counters</button>'}</div>
- ${d===1?'<p class="hint">Choose a card to preview it. Your rival’s pick stays hidden until you lock in.</p>':
- '<div class="compare">'+roster(0)+roster(1)+'</div>'}</div>`
+ ${rerollButton('upgrades')}
+ <button class="pill dark" onclick="guide(2)">Synergies</button><button class="pill dark" onclick="guide(3)">Counters</button></div>
+ <div class="compare">${roster(0)}${roster(1)}</div></div>`
 }
 function swap(){if(match.mode==='online')return net.action('roll');if(match.screen==='pick'&&reroll(s)){sfx.ui('shuffle');render()}}
-function join(i){const h=s.options[i];if(h&&s.phase==='recruit')lockIn([h.id,h.mod])}
+
 function applyPick(k,j){if(s.phase==='upgrade')lockIn([j,k])}
 function lockIn(choice){
  if(match.mode==='online')return net.action('pick',choice);
@@ -1363,7 +1443,7 @@ function recap(){
  <div class="row endBtns"><button class="pill dark" onclick="startBattle(true)">${playGlyph} Replay</button>
  ${final?'<button class="play" id="share" onclick="share()">Share ghost</button><button class="pill" onclick="menu()">New match</button>':
  '<button class="play" id="next" onclick="passDay()">Day '+(match.day+1)+' · '+(isRecruitDay(match.day+1)?'Recruit':'Upgrade')+' ›</button>'}</div>
- <p class="hint">${final?'Your 15 daily builds are ready to challenge a friend.':'Both packs heal fully. Tomorrow’s duel is worth '+points(match.day+1)+'.'}</p></div>
+ <p class="hint">${final?'Your 15 daily builds are ready to challenge a friend.':(match.day%2===0?'<b class="gold">+1 reroll for each player</b> &nbsp;·&nbsp; ':'')+'Both packs heal fully. Tomorrow’s duel is worth '+points(match.day+1)+'.'}</p></div>
  ${victor<0||minimized()?'':seq(final?65:24,i=>'<i class="paper" style="left:'+fleck(i)*100+'%;background:'+['#ffe285','#fff5e3','#ff7653','#68ffd8'][i%4]+';animation-delay:-'+fleck(80+i)*4+'s"></i>')}`
 }
 // Use the report's pack-wide damage buckets and reconcile rounding before
@@ -1712,8 +1792,8 @@ function audioSettings(){
  });
  $('muteGame').onclick=muteGame;$('mixDone').onclick=closePanel;
  for(const el of panel.querySelectorAll('[data-track]')){
-  el.oninput=()=>{levels[el.dataset.track]=+el.value;el.nextElementSibling.textContent=el.value+'%';sfx.volume(true)};
-  el.onchange=()=>sfx.check(el.dataset.track)
+  el.oninput=()=>{levels[el.dataset.track]=+el.value;el.nextElementSibling.textContent=el.value+'%';sfx.volume()};
+  el.onchange=()=>{sfx.volume(true);sfx.check(el.dataset.track)}
  }
  $('mix-master').focus({preventScroll:true})
 }
@@ -1721,12 +1801,21 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){for(const group of ['battle','report','scene','preview','ui'])sfx.fade(group,.035)}
  sfx.volume()
 });
-document.addEventListener('pointerdown',()=>sfx.unlock(),true);
+function firstMenuGesture(e){
+ return !ac&&e.target.closest?.('#help,#audio,#ai,.draftActions button')
+}
+document.addEventListener('pointerdown',e=>{if(!firstMenuGesture(e))sfx.unlock()},true);
 document.addEventListener('keydown',e=>{
  sfx.unlock();
  if(!e.target.matches('input,textarea')&&e.key.toLowerCase()==='m'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();muteGame()}
 },true);
 document.addEventListener('click',e=>{
+ if(firstMenuGesture(e)){
+  requestAnimationFrame(()=>setTimeout(()=>{
+   if(!ac&&!document.hidden){sfx.unlock();sfx.ui('click')}
+  },0));
+  return
+ }
  sfx.unlock();
  const btn=e.target.closest('button');if(!btn||btn.disabled)return;
  if(btn.matches('#battle,#join,#take,#reroll,#muteGame,#watchIntro,#celebrate,[data-risk],[onclick^="applyPick"]'))return;
@@ -2061,7 +2150,7 @@ function startBattle(replay=false){
  effects=[];paused=false;acc=0;resultAge=null;last=performance.now();
  // Replays and reconnects must use the same rules that scored the saved round.
  const record=match.mode==='online'?net.outcome():replay?match.days.at(-1):null;
- fight=new Duel(match.players.map(p=>p.team),day,match.seed,battleEvent,true,!!record&&!record.shadowRamp);
+ fight=new Duel(match.players.map(p=>p.team),day,match.seed,battleEvent,true,!!record&&!record.shadowRamp,!!record&&!record.splitDraft);
  arena.style.cssText=arenaStyle(day);
  landscape={still:minimized(),age:0,index:regionIndex(day),theme:region(day),cx:720,cy:407,zoom:1};
  header();
@@ -2182,6 +2271,102 @@ document.addEventListener('keydown',e=>{
  if(e.code==='Space'){e.preventDefault();pause(!paused)}
  if(['1','2','4'].includes(e.key))setSpeed(+e.key)
 });
+
+
+const formatLabel={four:'Four cards',open:'Choose a theme',lottery:'Mystery draw',fixed:'Shared theme'}
+const formatCopy={
+ four:'Both players see one card per theme. All four change on Day 11.',
+ open:'Explore all four themes and pick any available mutation.',
+ lottery:'Choose a theme and draw a random mutation from it. Then choose its recipient.',
+ fixed:'One theme for both players. Pick one of three on Day 6 and one of the remaining two on Day 11.'
+}
+let trialFormat='open'
+try{const v=localStorage.getItem(fileKey+'-format');if(formats.includes(v))trialFormat=v}catch{}
+const runePaths=[
+ 'M12 4C6 4 3 7 4 13L7 15V19H17V15L20 13C21 7 18 4 12 4ZM8 10L10 12H8ZM16 10L14 12H16ZM10 17V19M14 17V19',
+ 'M5 21V10A7 7 0 0 1 19 10V21L15 18 12 21 9 18ZM9 10V12M15 10V12',
+ 'M12 5V19M12 10L7 6M12 10L17 6M3 9L7 13H17L21 9M5 16L12 21 19 16M10 4L12 2 14 4',
+ 'M12 5A7 7 0 1 1 11.99 5M12 2V8M12 16V22M2 12H8M16 12H22M11 12L12 11 13 12 12 13Z',
+ 'M12 2L14 9 21 12 14 14 12 22 10 14 3 12 10 9ZM4 4L6 6M18 6L20 4M4 20L6 18M18 18L20 20',
+ 'M12 2C10 6 5 11 5 15A7 7 0 0 0 19 15C19 11 14 6 12 2ZM3 14H9L11 10 13 17 15 14H21',
+ 'M12 3L20 6V11Q20 17 12 21Q4 17 4 11V6ZM9 11H15M12 8V14',
+ 'M12 18L5 11C1 6 8 2 12 7C16 2 23 6 19 11ZM3 15V21M6 18H1M21 15V21M18 18H23',
+ 'M2 12H7L10 4 14 20 17 12H22M5 7L7 5M17 19L19 17',
+ 'M3 6L10 12 3 18M10 6L17 12 10 18M17 6L22 12 17 18',
+ 'M12 2C17 7 14 9 18 10L20 7Q23 19 12 22Q1 19 5 9L8 12Q12 10 12 2ZM12 14Q7 20 12 21Q17 20 12 14Z',
+ 'M12 17C9 13 3 7 2 12S7 19 12 12 22 7 22 12 17 18 12 12M12 4V7M6 3L8 6M18 3L16 6'
+]
+function rareIcon(k,cl=''){
+ return `<i class="icon rune ${cl}" style="--glow:${cards[k][3]}">${sym(runePaths[k-22],40)}</i>`
+}
+function trialMenu(){
+ modal(`<div class="tag">Rare mutations · Days 6 and 11</div><h2>Choose a draft format</h2><p>For AI and pass & play. Private rooms always let you choose a theme.</p><div class="formatChoices">${formats.map(f=>`<button class="formatOption ${trialFormat===f?'current':''}" data-format="${f}" onclick="setTrial('${f}')"><b>${formatLabel[f]} ${trialFormat===f?'✦':''}</b><span>${formatCopy[f]}</span></button>`).join('')}</div><button class="pill dark" onclick="rareGuide(true)">View all 12 mutations</button> <button class="pill" id="trySix" onclick="trySix()">Practice Day 6 ›</button>`)
+}
+function setTrial(f){
+ trialFormat=f
+ try{localStorage.setItem(fileKey+'-format',f)}catch{}
+ render()
+}
+function rareGuide(back=false){
+ modal(`<div class="tag">Rare mutations · Days 6 and 11</div><h2>Rare mutations</h2><p>Each rare counts as your daily upgrade. Each pack can take a mutation once. You can give both rares to the same animal.</p><div class="rareGuide">${rareThemes.map((theme,i)=>`<section style="--glow:${rareColors[i]}"><h3>${theme}</h3>${inTheme(i).map(k=>`<div>${rareIcon(k,'tiny')}<div><b>${cards[k][0]}</b> ${cards[k][1]}</div></div>`).join('')}</section>`).join('')}</div><p>Overflow and Blood Rush need Shadow or Precision on that animal. Healing shared by Contagious Recovery cannot spread again. Afterlife can force a draw if the last enemy falls to a ghost.</p><button class="pill dark" onclick="closePanel()">${back?'Back to formats':'Close'}</button>`,true,back?trialMenu:null)
+}
+function trySix(){
+ const jump=()=>{
+  match=makeMatch('ai',4,null,trialFormat)
+  while(match.day<6){
+   const a=pickAI(match.players[0],match.players[1].team,rnd(5),match.days.at(-1),0)
+   if(!commit(match,a))throw Error('Could not complete trial day')
+   const f=new Duel(match.players.map(p=>p.team),match.day,match.seed)
+   while(!f.done)f.tick()
+   settle(match,f);advanceMatch(match)
+  }
+  home=false;render()
+ }
+ modal(`<div class="tag">${formatLabel[trialFormat]} · Play vs Strategist</div><h2>Start on Day 6?</h2><p>Auto-play the opening five days for both packs, then take over for the first rare pick. ${match&&match.day<15?'This will replace your saved match.':''}</p><p>${formatCopy[trialFormat]}</p><button id="startSix" class="play">Play from Day 6</button>`)
+ $('startSix').onclick=jump
+}
+function readyNames(i){
+ const eligibility=rareSources(s.team)[i]
+ const list=s.team.filter((_,j)=>eligibility[j]).map(h=>beasts[h.id][0])
+ return list.length===s.team.length?'All three animals':list.join(' & ')
+}
+function rareHint(k,h){
+ if(k===25)return 'Provides its own crits'
+ if(k>=26&&k<=30){
+  const g=themeOf(k),crit=g===1,missing=crit?'Needs Shadow or Precision':'No healing source yet'
+  if(h)return rareSources(s.team)[g][s.team.indexOf(h)]?(crit?'Crit source ready':'Can receive healing'):missing
+  const names=readyNames(g)
+  return names?(crit?'Crit':'Healing')+' · '+names:missing
+ }
+ return ['Stacks twice','Can force a draw','Surviving allies only','No Shadow required','','','','','','Scales with missing HP','Low HP only','Before Phoenix'][k-22]
+}
+function rareCard(k){
+ const [name,desc,,color]=cards[k]
+ return `<button class="frame choice rareCard" style="--glow:${color}" data-reward="${k}" onclick="pickPreview(${k})"><div class="rareScene"><span>${rareThemes[themeOf(k)]}</span>${rareIcon(k)}</div><h2>${name}</h2><div class="rareDesc">${desc}</div><small>${rareHint(k)}</small></button>`
+}
+function groupCard(i,random){
+ const pool=s.options.filter(k=>themeOf(k)===i)
+ const names=readyNames(i)
+ const note=i===1?(names?'Crit · '+names:random?'Only Precision works today':'Precision can start this build'):i===2?(names?'Healing · '+names:'No healing source yet'):'Works with any pack'
+ return `<button class="frame choice rareCard groupCard" data-theme="${i}" style="--glow:${rareColors[i]}" onclick="chooseGroup(${i})"><h2>${rareThemes[i]}</h2>${pool.map(k=>`<div>${rareIcon(k,'tiny')}<b>${cards[k][0]}</b></div>`).join('')}<span class="readiness">${note}</span><small>${random?'Draw 1 of '+pool.length:'View '+pool.length+' mutations'} ›</small></button>`
+}
+function chooseGroup(i){
+ if(s.rareFormat==='lottery'){
+  const options=s.options.filter(k=>themeOf(k)===i)
+  modal(`<div class="tag">Mystery draw · Choose your theme</div><h2>${rareThemes[i]}</h2><p>You’ll get one random mutation from this list. The draw is final. You choose the animal afterward.</p><div class="drawList">${options.map(k=>`<div>${rareIcon(k,'tiny')} <span><b>${cards[k][0]}</b> ${cards[k][1]}</span></div>`).join('')}</div><button class="play" id="confirmDraw">Draw one mutation</button>`)
+  $('confirmDraw').onclick=()=>{revealRare(s,i);render();pickPreview(s.options[0])}
+ }else rareDraft(i)
+}
+function rareDraft(group=null){
+ const d=match.day,random=s.rareFormat==='lottery',groups=group===null&&(s.rareFormat==='open'||(random&&s.options.length>1))
+ const title=groups?'Choose a theme':group!==null?rareThemes[group]:random?'Your rare mutation':'Choose a rare mutation'
+ const pool=group===null?s.options:s.options.filter(k=>themeOf(k)===group)
+ const sub=groups?(random?'Draw one random card from your chosen theme':'Explore any theme before you lock in'):random?'Choose the recipient of your draw':s.rareFormat==='four'?'Same four cards for both packs':s.rareFormat==='fixed'?'Shared theme · '+rareThemes[match.plan.theme]:'Select a card to choose its recipient'
+ camp.innerHTML=`<div class="draftBoard rareBoard"><div class="tag">${match.mode==='local'?playerName(match.turn)+' · ':''}Day ${d} · ${points(d)} at stake · Rare ${d===6?'1':'2'} of 2</div><h1>${title}</h1><div class="rareSub">${sub} · ${s.tokens} reroll${s.tokens===1?'':'s'} saved</div>
+ <div class="hand">${groups?rareThemes.map((_,i)=>groupCard(i,random)).join(''):pool.map(rareCard).join('')}</div>
+ <div class="row draftActions">${group===null?'':'<button class="pill" onclick="rareDraft()">‹ Themes</button>'}<button class="pill dark" onclick="rareGuide()">All mutations</button><button class="pill dark" onclick="guide(2)">Synergies</button></div>
+ <div class="compare">${roster(0)}${roster(1)}</div></div>`
+}
 
 
 render();net.boot();

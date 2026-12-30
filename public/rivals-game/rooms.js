@@ -23,7 +23,7 @@ function createRoomClient(){
  }
  function decorateLobby(){
   hud.lastElementChild.remove();
-  hud.insertAdjacentHTML('beforeend','<div class="row"><button class="pill dark" id="ghostLink">Ghost duel</button><button class="pill dark" id="expandGame">Full screen</button></div>');
+  hud.insertAdjacentHTML('beforeend','<div class="row"><button class="pill dark" onclick="trialMenu()">Draft options</button><button class="pill dark" id="ghostLink">Ghost duel</button><button class="pill dark" id="expandGame">Full screen</button></div>');
   $('ghostLink').onclick=ghostMenu;$('expandGame').onclick=full;
   const box=camp.querySelector('.modes');
   $('ghost').remove();
@@ -69,7 +69,7 @@ function createRoomClient(){
  async function send(session,body){
   const r=await fetch(clientUrl,{method:'POST',cache:'no-store',signal:AbortSignal.timeout(14000),
    headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.token},
-   body:JSON.stringify({code:session.code,...body})});
+   body:JSON.stringify({code:session.code,draft:2,...body})});
   const data=await r.json();
   if(!r.ok)throw Object.assign(new Error(data.error||'Could not enter room.'),{status:r.status});
   return data
@@ -106,10 +106,10 @@ function createRoomClient(){
   if(!active||busy||fight)return;
   const client=active,d=client.data;
   busy=true;clearTimeout(poll);
-  if(op!=='sync')message(op==='pick'?'Locking in…':op==='roll'?'Rerolling…':'Ready…');
+  if(op!=='sync')message(op==='pick'?'Locking in…':op==='species'?'Drawing abilities…':op==='roll'?'Rerolling…':'Ready…');
   try{
    const fresh=await send(client,{op,choice,day:d.match.day,series:d.series,
-    tokens:d.match.players[d.side].tokens,version:op==='sync'?d.version:undefined});
+    phase:d.match.players[d.side].phase,tokens:d.match.players[d.side].tokens,version:op==='sync'?d.version:undefined});
    if(active!==client)return;
    if(!fresh.unchanged){
     if(op==='roll')sfx.ui('shuffle');

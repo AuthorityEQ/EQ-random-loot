@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { actions, advancedLinks, Duel, fusions, linkNames, packLinks, shadowPercent, shadowText, synergies } from "../public/rivals-game/engine.js";
+import { actions, advancedLinks, Duel, fusions, linkNames, packLinks, shadowPercent, shadowText, synergies, isRecruitDay, rareDay, ghostCode, parseGhost, spiritTwinStats } from "../public/rivals-game/engine.js";
 import { newRoom, change, view, RoomError, validCode, newCode } from "../lib/rivals/rooms.js";
 
 // Setup and trigger order must follow the skills even when the draft order flips.
@@ -77,7 +77,10 @@ for (let game = 0; game < 20; game++) {
   assert.throws(() => change(room,"stranger",{op:"join"}), RoomError);
   assert.throws(() => change(room,"stranger",{op:"roll"}), RoomError);
   for(let day=1; day<=15; day++){
-    const command=(key,op,choice)=>({op,day,choice,series:1,tokens:view(room,key).match.players[key===a?0:1].tokens});
+    const command=(key,op,choice)=>{
+      const {phase,tokens}=view(room,key).match.players[key===a?0:1];
+      return {op,day,choice,series:1,phase,tokens}
+    };
     const call=(...args)=>change(room,args[0],command(...args));
     const first=(day+game)%2, keys=first?[b,a]:[a,b];
     if(day===1){
@@ -90,6 +93,38 @@ for (let game = 0; game < 20; game++) {
     }
     let idx=first;
     for(const seat of keys){
+      const hand=()=>view(room,seat).match.players[idx];
+      assert.equal(hand().tokens,(idx===0?0:day===1?2:1)+Math.floor((day-1)/2));
+      if(isRecruitDay(day)){
+        const options=hand().options;
+        assert.equal(new Set(options.map(o=>o.id)).size,3);
+        assert(options.every(o=>o.mod===undefined&&!hand().team.some(h=>o.id===h.id)));
+        const id=options[game%3].id;
+        const staleRoll=command(seat,'roll');
+        assert.throws(()=>call(seat,'species',99),RoomError);
+        assert.throws(()=>call(seat,'pick',[id,1]),RoomError);
+        assert(call(seat,'species',id));
+        assert(!change(room,seat,staleRoll));
+        assert.throws(()=>call(seat,'species',id),RoomError);
+        const other=view(room,seat===a?b:a);
+        assert.equal(other.match.players[idx].pendingSpecies,undefined);
+        assert.equal(other.picked[idx],false);
+        assert.equal(hand().phase,'starterAbility');
+        const before=hand().options;
+        if(day===1&&idx===1){
+          assert(call(seat,'roll'));
+          assert(hand().options.every(k=>!before.includes(k)));
+        }
+        room=JSON.parse(JSON.stringify(room));
+        assert.equal(hand().pendingSpecies,id);
+        assert.equal(new Set(hand().options).size,3);
+        assert.throws(()=>call(seat,'pick',[(id+1)%9,hand().options[0]]),RoomError);
+      }
+      if(rareDay(day)){
+        assert.equal(hand().rareFormat,'open');
+        assert.equal(hand().options.length,day===6?12:11);
+        assert(!call(seat,'roll'));
+      }
       const options=actions(view(room,seat).match.players[idx]);
       const selection=options[(day+game+idx)%options.length];
       assert(call(seat,"pick",selection));
@@ -108,6 +143,10 @@ for (let game = 0; game < 20; game++) {
     }
     const state=view(room,a).match;
     assert.equal(state.days.length,day);
+    for(const [side,p] of state.players.entries()){
+      assert.equal(p.team.flatMap(h=>h.mods).length,day);
+      if(day===15)assert.deepEqual([...parseGhost(ghostCode(state.days,side))],state.days.map(row=>row.picks[side]));
+    }
     assert.equal(state.days.at(-1).shadowRamp,true);
     assert.deepEqual(view(room,b).match.days,state.days);
     const replay=new Duel(state.players.map(p=>p.team),day,state.seed);
@@ -120,6 +159,11 @@ for (let game = 0; game < 20; game++) {
     room=JSON.parse(JSON.stringify(room));
   }
   assert.equal(room.series,2);
+  assert.equal(room.match.players[0].tokens,2);
   assert.deepEqual(room.match.score,[0,0]);
 }
+const twins=new Duel([[{id:4,mods:[11]}],[{id:7,mods:[7]}]],1,8).sides[0];
+const owner=twins.heroes[0], twin=twins.allies.find(a=>a.ghost);
+assert.deepEqual(spiritTwinStats(owner),{hp:Math.round(owner.max*.5),atk:Math.round(owner.atk*.22)});
+assert.deepEqual({hp:twin.max,atk:twin.atk},spiritTwinStats(owner));
 console.log("300 room duels verified including hidden hands, replays, duplicate actions and rematches.");

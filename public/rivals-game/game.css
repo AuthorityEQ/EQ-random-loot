@@ -838,3 +838,108 @@ button.resultRow>span:nth-child(2){width:83%;margin:auto;color:var(--team);font-
 #panel:has(.stages) p{max-width:878px;line-height:1.32;margin:7px auto}
 #panel:has(.stages) .stages{margin:7px auto}
 #panel:has(.stages) .band{padding-top:6px;margin-top:6px}
+
+/* Keep the background on its own layer. Menu switches only repaint the page. */
+#camp,#hud{backface-visibility:hidden}
+#shade{backdrop-filter:none;background:#001116d9;contain:layout paint;transform:translateZ(0)}
+#panel{animation:none}
+#panel button,#hud button,.mode{transition:none}
+#panel:has(.guideTabs){display:flex;flex-direction:column;align-items:stretch;width:1200px;height:772px;padding:16px 25px;overflow:hidden}
+#panel:has(.guideTabs)>h2{font-size:34px;margin:0 0 10px}
+#panel:has(.guideTabs)>.close{position:absolute;right:18px;top:16px;float:none;margin:0}
+.guideTabs{flex:none}
+.guideTabs .pill{width:164px}
+.guidePages{flex:1;min-height:0;border-top:1px solid #d3ac6169;margin-top:11px}
+.guidePage{height:100%;overflow:auto;overscroll-behavior:contain;padding:12px 4px 3px;scrollbar-color:#bb9c5a #13363a}
+#panel .guidePage .rulesText{max-width:945px;margin:12px auto}
+#panel .guidePage .rulesText p{font-size:20px;line-height:1.36;text-wrap:pretty;max-width:935px;margin:16px auto}
+#panel .guidePage .dual:not(.synergyGrid){gap:9px 14px}
+#panel .guidePage .dual:not(.synergyGrid,.counterGuide) .combo{padding:8px 15px;line-height:1.12}
+#panel .guidePage .counterGuide .combo{font-size:18px;min-height:151px}
+
+#panel .guidePage .synergyGrid .synergyItem{gap:4px;padding:8px 13px;font-size:16px}
+#panel .guidePage .synergyIntro{margin:0 0 7px}
+#panel .guidePage .synergyGrid .fusionLink{padding-block:6px}
+
+
+#hud .trialControls{display:flex;gap:12px;align-items:center}
+.trialControls .pill{font-size:18px}
+.rareBoard h1{font-size:41px;margin:2px auto 1px}
+.rareSub{font-size:18px;color:#dcf6eb;text-shadow:0 2px 4px #000}
+#camp .rareBoard .hand{gap:19px;margin:18px auto}
+#camp .rareBoard .rareCard{--fog:color-mix(in srgb,var(--glow) 18%,#04131b);width:310px;height:349px;background:linear-gradient(var(--fog),#061921 94%);border:2px solid var(--glow);box-shadow:0 6px 0 #26171c,0 14px 30px #00131f94;position:relative;padding:0}
+.rareCard.choice:after{box-shadow:inset 0 0 0 2px #021c22,inset 0 0 0 3px color-mix(in srgb,var(--glow) 65%,transparent)}
+.rareCard.choice:hover,.rareCard.choice:focus-visible{transform:translateY(-5px);filter:brightness(1.18)}
+.rune.icon{background:radial-gradient(ellipse at center,color-mix(in srgb,var(--glow) 35%,#120c1a),#040d1c);color:var(--glow);display:inline-grid;place-items:center;box-shadow:0 0 12px #00121188}
+.rune.icon svg{width:76%;height:76%;stroke-width:1.65;filter:drop-shadow(0 0 4px currentColor)}
+.rareScene{position:relative;overflow:hidden;isolation:isolate;width:100%;height:147px;flex:none;background:radial-gradient(ellipse at 50% 72%,var(--fog),#00111abb),var(--arena) center 31% / cover;border-bottom:1px solid #b9f1e640}
+.rareScene:before,.rareScene:after{content:"";position:absolute;width:104px;height:104px;left:50%;top:60%;border:1px solid var(--glow);transform:translate(-50%,-50%) rotate(45deg);opacity:.44;box-shadow:0 0 28px var(--glow);z-index:-1}
+.rareScene:after{width:124px;height:124px;border-radius:50%;border:2px dotted var(--glow);opacity:.55}
+.rareScene span{position:relative;margin:10px auto 6px;display:inline-block;background:#041a22e6;border-radius:25px;padding:4px 12px;text-transform:uppercase;letter-spacing:1.1px;font:bold 14px 'Trebuchet MS';color:var(--glow)}
+.rareScene .rune{display:grid;width:91px;height:91px;margin:auto;border:2px solid var(--glow);border-radius:50%;box-shadow:0 0 25px color-mix(in srgb,var(--glow) 55%,transparent),inset 0 0 7px var(--glow)}
+#camp .rareBoard .rareCard h2{font-size:25px;margin:14px 5px 9px;line-height:1.1}
+.rareDesc{font-size:20px;line-height:1.24;padding:0 16px}
+.rareCard small{margin:auto 9px 16px;color:var(--glow);font-size:16px}
+.groupCard>div{display:flex;align-items:center;gap:11px;width:88%;padding:11px 2px;border-top:1px solid #81e7cd40;font-size:18px;text-align:left}
+#camp .rareBoard .groupCard h2{color:var(--glow);height:58px;display:grid;align-items:center;margin:6px}
+.groupCard .rune{width:42px;height:42px;border:1px solid var(--glow);border-radius:10px}
+.rareGuide,.formatChoices{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left;margin:16px 0}
+.rareGuide section,.formatOption{background:#001a2380;border:1px solid #67cdbc66;border-radius:15px;padding:13px}
+.rareGuide section h3,.rareGuide section b,.formatOption b,.drawList b{color:var(--glow,#ffda82)}
+.rareGuide section>div,.drawList>div{font-size:16px;line-height:1.24;display:flex;align-items:center;gap:11px;margin:9px 0}
+.drawList>div{font-size:20px;margin:16px;text-align:left}
+.formatOption{display:flex;flex-direction:column;text-align:left;padding:21px;gap:11px;line-height:1.3;font-size:19px}
+.formatOption b{font:700 25px Georgia}
+.formatOption.current,.formatOption:hover{border-color:#ffc957;background:#164545}
+#panel .rareHelp{font-size:16px;color:#ffdc91}
+.gems i.rareMark{outline:1px solid #ebb4ff;box-shadow:0 0 7px #d29bff}
+
+.groupCard>div{padding:7px 2px}
+.groupCard .readiness{font:700 15px/1.2 "Trebuchet MS",sans-serif;color:#e9f5ec;min-height:42px;display:grid;place-items:center;width:92%;margin:auto 0 0}
+.groupCard small{margin:6px 8px 15px}
+.rareCard small{line-height:1.12}
+
+.splitTitle{height:50px;display:flex;align-items:center;justify-content:center;gap:12px}
+.splitTitle .portrait{height:49px;width:49px;box-shadow:0 2px 9px #001c21}
+.splitBoard .steps{display:flex;justify-content:center;gap:10px;align-items:center;font-size:16px;color:#d2e2db;line-height:24px;text-shadow:0 2px 4px #011}
+.splitBoard .steps .current{color:#ffda71}
+.splitBoard .steps .done{color:#8cf5cb}
+.splitBoard .steps span{width:46px;height:1px;background:#b5d9c5}
+.splitBoard .steps span:after{content:'';display:block;float:right;height:6px;width:6px;border-right:1px solid #b5d9c5;border-top:1px solid #b5d9c5;transform:translateY(-3px) rotate(45deg)}
+.draftBoard.splitBoard .hand{margin:10px auto 12px}
+.splitBoard .splitCard{height:389px;padding:5px 5px 16px;position:relative}
+.splitPreview{width:100%;flex:1;display:flex;flex-direction:column;align-items:center}
+.splitPreview:focus-visible{outline-offset:-4px;border-radius:17px}
+.splitBoard .splitPreview .portraitBox,.splitBoard .splitPreview .artBox{height:168px}
+.splitBoard .splitCard h2{font-size:27px;margin:5px auto 3px}
+.splitBoard .splitCard .statLine{font-size:17px;margin:1px auto 5px}
+.splitBoard .splitCard .innate{height:auto;font-size:16px;padding:0 12px}
+.splitBoard .splitCard .innate span{margin:1px 0 4px}
+.splitCard .takeDraft{font-size:19px;min-height:41px;padding:6px 18px;min-width:240px}
+.splitBoard .splitCard .abilityText{display:flex;align-items:center;justify-content:center;height:60px;padding:0 14px;font-size:17px;line-height:1.16;text-wrap:balance;color:#ecf4ee}
+.splitBoard .splitCard .projection{width:88%;display:flex;gap:9px;align-items:center;font-size:13px;text-transform:uppercase;letter-spacing:1.35px;color:#9ae9cc;margin:2px auto}
+.splitCard .projection:before,.splitCard .projection:after{content:'';height:1px;background:#628d81;flex:1}
+.splitBoard .splitCard .synergyTag{font-size:14px;left:9px;bottom:10px;padding:4px 9px}
+.splitBoard .splitCard .tryBaby{font-size:15px;bottom:10px;padding:5px 10px 5px 7px}
+.splitBoard.first .hand{margin:13px auto 17px}
+.splitBoard.first .splitCard{height:459px;padding-bottom:21px}
+.splitBoard.first .splitPreview .portraitBox,.splitBoard.first .splitPreview .artBox{height:218px}
+.splitBoard.first .splitCard h2{font-size:30px;margin:8px auto 4px}
+.splitBoard.first .splitCard .innate,.splitBoard.first .splitCard .abilityText{font-size:17px}
+.splitBoard.first .splitCard .projection{margin:5px auto 3px}
+.splitBoard.first .splitCard .statLine{margin-bottom:7px}
+.splitBoard.first .splitCard .takeDraft{min-height:44px}
+.draftActions .splitRoll{height:51px;padding:4px 24px;gap:11px;min-width:270px;display:inline-flex;align-items:center;justify-content:center}
+.splitRoll small{display:block;font:600 14px/1.1 'Trebuchet MS',sans-serif;color:#afffe5;text-shadow:0 1px 1px #04343c}
+.draftActions .splitRoll:disabled{filter:saturate(.4) brightness(.9)}
+.talents.soloTalent{grid-template-columns:1fr}
+.talents.soloTalent section{min-height:88px}
+#panel .babyActions .icon{width:48px;height:48px;border:1px solid #fee398;border-radius:10px;flex-shrink:0}
+#panel .babyActions .play{font-size:24px}
+#panel .guidePage .rulesText p{font-size:19px;line-height:1.32;margin:12px auto}
+
+#panel:has(.rareGuide){padding:24px 35px}
+#panel:has(.rareGuide) p{font-size:17px;line-height:1.2;margin:8px auto}
+#panel:has(.rareGuide) h2{margin:6px 0;font-size:36px}
+#panel .rareGuide section>div{margin:7px 0}
+#panel .rareGuide{margin:11px 0}
