@@ -1,6 +1,66 @@
 import assert from "node:assert/strict";
-import { actions, advancedLinks, Duel, fusions, linkNames, packLinks, shadowPercent, shadowText, synergies, isRecruitDay, rareDay, ghostCode, parseGhost, spiritTwinStats } from "../public/rivals-game/engine.js";
+import { actions, advancedLinks, Duel, fusions, linkNames, packLinks, shadowPercent, shadowText, synergies, isRecruitDay, rareDay, rareHand, ghostCode, parseGhost, counterPool, thickHideId, lastGiftId, cards, isRare, addAction, makeMatch } from "../public/rivals-game/engine.js";
 import { newRoom, change, view, RoomError, validCode, newCode } from "../lib/rivals/rooms.js";
+import { mendingPawsId, rareSources, hiveMindId, hiveMindBonus, dt } from "../public/rivals-game/engine.js";
+import { ambushId, smokeBombId, distractedId, gigantismId, bloodWaterId, rareIds, inTheme, themeOf } from "../public/rivals-game/engine.js";
+import { beasts, lastRoarId, redFangId, regrowthId, firstFangId, upgradeMatch } from "../public/rivals-game/engine.js";
+
+// Prehistoric keeps species IDs 0–8 stable. The last two IDs use one
+// base-12 character so every daily choice still occupies exactly two.
+{
+  assert.equal(beasts.length,12);
+  const plan={format:'open',theme:0,first:[43,44,45,41],second:[22,25,28,31]};
+  const picks=[[9,11],[10,7],[0,thickHideId],[1,10],[11,0],[0,firstFangId],[0,1],[2,10],[0,2],[1,8],[0,regrowthId],[0,9],[2,8],[1,9],[0,12]];
+  const code=ghostCode(picks.map((pick,i)=>({wave:i+1,picks:[pick],rarePlan:plan})));
+  assert.equal(code.length,47);
+  assert.deepEqual([...parseGhost(code)],picks);
+  assert.deepEqual(parseGhost(code).plan,plan);
+  assert.throws(()=>parseGhost(code.replace('RARE3','RARE2')));
+  const old=makeMatch('local');delete old.classic;
+  assert(upgradeMatch(old).players.every(p=>p.classic));
+}
+for(const detailed of [true,false]){
+  const team=(...ids)=>ids.map(id=>({id,mods:[]}));
+  const duel=new Duel([team(9,10,11),team(4,0,3)],5,1,undefined,detailed);
+  const [p,q]=duel.sides,[rex,cat,longneck]=p.heroes,[tank,wolf,frog]=q.heroes;
+  assert(cat.stealth);
+  const hit=(a,b)=>{const before=b.hp;p.attack(a,b);return before-b.hp};
+  const close=(a,b)=>assert(Math.abs(a-b)<1e-6);
+  close(hit(rex,tank),1.2*rex.atk);
+  close(hit(cat,tank),2.1*cat.atk);
+  assert(!cat.stealth);
+  close(hit(cat,tank),1.2*cat.atk);
+  close(hit(cat,wolf),1.9*cat.atk);
+  p.t=2.5;
+  close(hit(cat,tank),cat.atk);
+  cat.hp=cat.max/3;
+  hit(longneck,frog);
+  close(cat.shield,.08*longneck.max);
+  hit(longneck,frog);
+  close(cat.shield,.08*longneck.max);
+  for(const u of [rex,cat,longneck])if(detailed){
+    close(Object.values(p.log.members[u.owner].damage).reduce((a,b)=>a+b,0),p.stats[u.owner].damage)
+  }
+  const [l,r]=new Duel([[{id:4,mods:[lastRoarId,14]},{id:0,mods:[25,redFangId]},
+     {id:11,mods:[regrowthId]}],team(4)],11,4,undefined,detailed).sides;
+  const [dead,medic,growing]=l.heroes,foe=r.heroes[0];
+  r.hurt(foe,dead,dead.max);
+  assert.equal(medic.shield,0);
+  r.hurt(foe,dead,dead.max);
+  close(medic.shield,dead.max*.25);
+  close(growing.shield,dead.max*.25);
+  medic.hp=medic.max*.5;medic.landed=2;
+  l.attack(medic,foe);
+  close(medic.hp,medic.max*.6);
+  growing.hp=growing.max*.1;growing.cool=100;
+  for(let i=0;i<300;i++)l.step(growing);
+  close(growing.hp,growing.max*.5);
+  const [pack,enemy]=new Duel([[{id:4,mods:[11,firstFangId]}],team(4)],6,7,undefined,detailed).sides;
+  const spirit=pack.allies.find(a=>a.mini),victim=enemy.heroes[0];
+  pack.attack(spirit,victim);pack.attack(spirit,victim);
+  close(victim.max-victim.hp,spirit.atk*2+.6*pack.heroes[0].initialAtk);
+  if(detailed)close(pack.log.members[0].damage['First Fang'],.6*pack.heroes[0].initialAtk)
+}
 
 // Setup and trigger order must follow the skills even when the draft order flips.
 for (const [id, def] of synergies.entries()) {
@@ -67,28 +127,589 @@ assert.equal(strike(1,30,.23,true), 0);
 assert.equal(strike(1,0,.17), 0);
 assert.equal(strike(1,30,.23), 1);
 
-// Web Volley hits two extra enemies. Ice controls the primary target independently.
+// Each web can reach the next victim even if the third is outside primary range.
 {
-  const volley=(mods,webDuration)=>{
+  const volley=(mods,webDuration,oldPurity=false)=>{
     const teams=[[{id:3,mods}],[{id:4,mods:[]},{id:2,mods:[18]},{id:7,mods:[]}]];
-    const [p,q]=new Duel(teams,7,42,undefined,true,false,false,false,webDuration).sides;
+    const [p,q]=new Duel(teams,7,42,undefined,true,false,false,false,webDuration,false,oldPurity).sides;
+    q.heroes.forEach((h,i)=>{h.x=500+i*260;h.y=360});
     const spider=p.heroes[0];
     p.attack(spider,q.heroes[0]);
     return {p,spider,targets:q.heroes};
   };
   const {p,spider,targets}=volley([]);
-  assert.deepEqual(targets.map(u=>u.slow),[.3,.135,.3]);
-  for(const u of targets.slice(1))assert(Math.abs((u.max-u.hp)-spider.atk*.45)<1e-8);
+  assert.deepEqual(targets.map(u=>u.slow),[.3,.15,.075]);
+  targets.forEach((u,i)=>assert(Math.abs((u.max-u.hp)-spider.atk*[1,.45,.25][i])<1e-8));
   targets[2].slow=.9;
   p.attack(spider,targets[0]);
   assert.equal(targets[2].slow,.9);
+  assert.equal(targets[1].slow,0);
   const ice=volley([1,2]).targets;
-  assert.deepEqual(ice.map(u=>u.slow),[1.4,.135,.3]);
-  assert.deepEqual(ice.map(u=>u.frozen),[0,.27,.6]);
-  assert.deepEqual(volley([],.7).targets.map(u=>u.slow),[.7,.315,.7]);
-  const twin=volley([11]);
-  twin.p.attack(twin.p.allies.find(u=>u.ghost),twin.targets[0]);
-  assert.equal(twin.targets[2].slow,.3);
+  assert.deepEqual(ice.map(u=>u.slow),[1.4,.15,.075]);
+  assert.deepEqual(ice.map(u=>u.frozen),[0,.6,.6]);
+  assert.deepEqual(volley([],.7,true).targets.map(u=>u.slow),[.7,.315,.7]);
+  assert.deepEqual(volley([1,2],.3,true).targets.map(u=>u.frozen),[0,.27,.6]);
+  const spirits=volley([11]);
+  spirits.targets.forEach(u=>u.slow=0);
+  spirits.p.attack(spirits.p.allies.find(u=>u.mini),spirits.targets[0]);
+  assert.deepEqual(spirits.targets.map(u=>u.slow),[0,0,0]);
+}
+
+// A web picks the nearest visible victim at each hop, keeps 3x crits and stops at a gap.
+{
+  const teams=[[{id:3,mods:[25]}],[{id:4,mods:[]},{id:1,mods:[]},{id:2,mods:[]}]];
+  const path=[];
+  const [p,q]=new Duel(teams,11,4,(k,a,b,c,crit,hop=0)=>{if(k==='web')path.push([a.id,b.id,hop])}).sides;
+  const [spider]=p.heroes,[front,raptor,near]=q.heroes;
+  const far=q.spawn({...near,id:5,owner:2,hp:200,ally:true});
+  for(const [j,h] of [front,raptor,near,far].entries()){h.x=[300,310,490,590][j];h.y=400}
+  spider.landed=2;
+  p.attack(spider,front);
+  assert.deepEqual(path,[[3,4,0],[4,2,1],[2,5,2]]);
+  for(const [h,scale] of [[front,1],[near,.45],[far,.25],[raptor,0]])
+    assert(Math.abs(h.max-h.hp-3*spider.atk*scale)<1e-7);
+  assert.equal(raptor.slow,0);
+  path.length=0;near.x=561;far.x=850;
+  p.attack(spider,front);
+  assert.deepEqual(path,[[3,4,0]]);
+  q.attack(raptor,spider);
+  assert(!raptor.stealth);
+  p.attack(spider,front);
+  assert.equal(raptor.slow,.15);
+  assert.equal(path.at(-1)[1],2);
+}
+// Directed attacks and chains skip stealth. Splash, including Overflow, still reaches it.
+for(const id of [3,6]){
+  const teams=[[{id,mods:[1,2,8,15,25,26]}],[{id:4,mods:[]},{id:1,mods:[]}]];
+  const [p,q]=new Duel(teams,11,7).sides;
+  const [a]=p.heroes,[front,hidden]=q.heroes;
+  hidden.x=front.x;hidden.y=front.y;
+  p.attack(a,hidden);
+  assert.equal(a.hits,0);
+  a.hits=2;
+  p.attack(a,front);
+  assert.equal(hidden.hp,hidden.max);assert.equal(hidden.frozen+hidden.slow,0);
+  a.landed=2;
+  p.attack(a,front);
+  assert(hidden.hp<hidden.max&&hidden.stealth);
+  const hp=hidden.hp;
+  p.blast(a,front,60,5,'#fff');
+  assert.equal(hidden.hp,hp-5);
+  p.hurt(a,front,1e4);
+  assert(!hidden.stealth);
+}
+// A real heal refreshes the three-second window without stacking. Old replays retain +70%.
+for(const old of [false,true]){
+  const teams=[[{id:3,mods:[30]}],[{id:4,mods:[]},{id:1,mods:[]}]];
+  const [p,q]=new Duel(teams,11,5,undefined,true,false,false,false,.3,false,false,false,false,false,old).sides;
+  const [a]=p.heroes,[front,raptor]=q.heroes;
+  p.heal(a,a,3,'Nature');
+  assert.equal(a.atk,a.initialAtk);
+  a.hp-=30;
+  for(const t of [1,3]){
+    p.t=t;p.heal(a,a,5,'Nature');
+    assert.equal(a.adrenalineUntil,t+3);
+    assert(Math.abs(a.atk-(old?1.7:1.5)*a.initialAtk)<1e-7);
+  }
+  p.t=6;p.step(a);
+  assert.equal(a.atk,a.initialAtk);
+  p.attack(a,front);
+  assert.equal(raptor.slow,old?.3:0);
+}
+
+// All nine sprite types keep basic hits only, including on third/fourth hit triggers.
+for(let id=0;id<9;id++){
+  const [p,q]=new Duel([[{id,mods:[11,1,2,7,25]}],[{id:4,mods:[]},{id:0,mods:[]}]],6,123).sides;
+  const [hero]=p.heroes, spirits=p.allies.filter(a=>a.mini);
+  const [front,other]=q.heroes;
+  front.hp=front.max*.4;
+  assert.equal(spirits.length,4);
+  assert.equal(p.heroes.length,1);
+  assert.equal(p.stats[0].summons,4);
+  assert.equal(p.log.members[0].uses['Spirit Pack'],4);
+  for(const u of spirits){
+    assert.equal(u.owner,0);
+    assert.equal(u.id,id);
+    assert.equal(u.max,hero.max*.25);
+    assert.equal(u.atk,hero.atk*.05);
+    assert(u.shield>0);
+    assert(!u.m.some(Boolean));
+    assert(!u.active.length);
+    u.hp-=4;
+    p.heal(hero,u,2);
+    assert.equal(u.hp,u.max-2);
+  }
+  const a=spirits[0],prior=front.hp;
+  for(let n=0;n<4;n++)p.attack(a,front);
+  assert(Math.abs(prior-front.hp-4*a.atk)<1e-8);
+  assert(Math.abs(p.log.members[0].damage['Spirit Pack']-4*a.atk)<1e-8);
+  assert.equal(a.hp,a.max-2);
+  assert.equal(other.hp,other.max);
+  assert.equal(front.frozen+front.slow,0);
+  assert(!p.rally);
+  a.shield=0;
+  q.roll=()=>0;
+  const beforeStrike=front.hp;
+  q.attack(front,a);
+  assert(a.hp<a.max-2);
+  assert.equal(front.hp,beforeStrike);
+}
+
+// A ready strike can recover only last tick's ally nudge, never reach a retreating foe.
+for(const rule of ['current','retreat','swap','stun','legacy']){
+  const teams=[[{id:0,mods:[]},{id:4,mods:[]}],[{id:0,mods:[]},{id:0,mods:[]}]];
+  const [p,q]=new Duel(teams,11,5,undefined,true,false,false,false,.3,false,false,false,false,false,false,false,rule==='legacy').sides;
+  const [a,ally]=p.heroes,[b,second]=q.heroes;
+  Object.assign(a,{x:500,y:420,cool:1.5*dt});
+  Object.assign(ally,{x:510,y:420});
+  const reach=a.range+b.size*.24/1.23;
+  Object.assign(b,{x:500+reach-.5,y:420});
+  Object.assign(second,{x:b.x+20,y:420});
+  p.t=dt;p.step(a);
+  assert(b.x-a.x>reach);
+  if(rule==='retreat')b.x+=3;
+  if(rule==='swap')second.x=b.x-.1;
+  if(rule==='stun'){a.frozen=1.5*dt;p.t+=dt;p.step(a)}
+  p.t+=dt;p.step(a);
+  assert.equal(a.landed,rule==='current'?1:0,rule);
+  assert.equal(a.range,65);
+}
+// The extra max HP is applied once, before shields and spirits. Size in combat is unchanged.
+{
+  const team=[{id:4,mods:[7,11,gigantismId]}];
+  const [p,q]=new Duel([team,[{id:4,mods:[7,11,31]}]],6,42).sides;
+  const giant=p.heroes[0],normal=q.heroes[0];
+  assert.equal(giant.max,Math.round(normal.max*1.4));
+  assert.equal(giant.hp,giant.max);
+  assert.equal(giant.shield,giant.max*.12);
+  assert.equal(giant.range,normal.range);
+  assert.equal(giant.size,normal.size);
+  assert(p.allies.filter(u=>u.mini).every(u=>u.max===giant.max*.25&&!u.m[gigantismId]));
+  assert.equal(themeOf(gigantismId),3);
+  assert.equal(inTheme(3).length,4);
+  const plan={format:'four',theme:3,first:[22,25,28,gigantismId],second:[23,26,29,32]};
+  assert(rareHand(plan,[],6).includes(gigantismId));
+  assert(!rareHand({...plan,format:'open'},team,11).includes(gigantismId));
+  const picks=[[4,11],[1,7],[0,thickHideId],[1,10],[3,0],[0,gigantismId],[0,1],[2,10],[0,2],[1,8],[0,32],[0,9],[2,8],[1,9],[0,12]];
+  for(const format of ['four','fixed','open','lottery']){
+    const rows=picks.map((pick,i)=>({wave:i+1,picks:[pick],rarePlan:{...plan,format}}));
+    const parsed=parseGhost(ghostCode(rows));
+    assert.deepEqual([...parsed],picks);
+    assert.deepEqual(parsed.plan,rows[0].rarePlan);
+  }
+}
+// Predator is always available in an open draft, including packs without summons.
+{
+  assert.equal(rareIds.length,24);
+  for(let i=0;i<6;i++)assert.equal(inTheme(i).length,4);
+  const plan=makeMatch('local').plan,team=[{id:0,mods:[]}];
+  assert.deepEqual(inTheme(5),[ambushId,smokeBombId,distractedId,bloodWaterId]);
+  for(const k of inTheme(5)){
+    assert(rareHand(plan,team,6).includes(k));
+    assert(!rareHand(plan,[{id:0,mods:[k]}],11).includes(k));
+    const second=k===ambushId?smokeBombId:ambushId;
+    const picks=[[4,11],[1,7],[0,thickHideId],[1,10],[3,0],[1,k],[0,1],[2,10],[0,2],[1,8],[0,second],[0,9],[2,8],[1,9],[0,12]];
+    const code=ghostCode(picks.map((pick,i)=>({wave:i+1,picks:[pick],rarePlan:plan})));
+    assert.deepEqual([...parseGhost(code)],picks);
+  }
+}
+for(const detailed of [true,false]){
+  // Any teammate can wound a rival. A free attack uses the ordinary hit rules
+  // but leaves the attack timer untouched, even when the animal has to dash.
+  const duel=new Duel([[{id:1,mods:[bloodWaterId,11]},{id:0,mods:[]}],
+    [{id:4,mods:[11,14]},{id:4,mods:[]},{id:4,mods:[]}]],11,42,undefined,detailed);
+  const [p,q]=duel.sides,[hunter,ally]=p.heroes,[target,next,last]=q.heroes;
+  const name=cards[bloodWaterId][0];
+  assert(p.allies.filter(u=>u.mini).every(u=>!u.m[bloodWaterId]));
+  const spiderling=q.spawn({...target,hp:50,spawned:true,id:3});
+  const twin=q.spawn({...target,hp:50,ghost:true});
+  const summons=[...q.allies.filter(u=>u.mini),spiderling,twin];
+  assert.equal(summons.length,6);
+  for(const copy of summons)p.hurt(ally,copy,copy.hp*.6);
+  hunter.cool=.73;
+  p.hurt(ally,target,target.max*.5);
+  duel.resolveReactions();
+  assert.equal(hunter.landed,0);
+  p.hurt(ally,target,1);
+  const before=target.hp;
+  duel.resolveReactions();
+  assert.equal(hunter.cool,.73);
+  assert.equal(hunter.landed,1);
+  assert.equal(before-target.hp,2*hunter.atk); // Finisher
+  assert(!hunter.stealth);
+  assert(Math.abs(Math.hypot(hunter.x-target.x,hunter.y-target.y)-(hunter.range+target.size*.24/1.23))<.02);
+  if(detailed){
+    const row=p.log.members[0];
+    assert.equal(row.uses[name],1);
+    assert.equal(row.damage[name],hunter.atk);
+    assert.equal(row.damage.Finisher,hunter.atk);
+    assert.equal(row.damage['Basic attack'],0);
+  }
+  p.hurt(ally,target,target.hp);
+  assert(target.revived);
+  target.hp=target.max;
+  p.hurt(ally,target,target.max*.6);
+  duel.resolveReactions();
+  assert.equal(hunter.landed,1);
+  next.x=hunter.x+5;next.y=hunter.y;
+  const x=hunter.x;
+  p.hurt(ally,next,next.hp*.6);
+  p.hurt(ally,last,last.hp);
+  duel.resolveReactions();
+  assert.equal(hunter.landed,2);
+  assert.equal(hunter.x,x);
+}
+for(const detailed of [true,false]){
+  // Reflection wounds the other hunter during the free hit. Both get exactly one.
+  const duel=new Duel([[{id:0,mods:[bloodWaterId]}],[{id:0,mods:[bloodWaterId,13]}]],11,3,undefined,detailed);
+  const [p,q]=duel.sides,a=p.heroes[0],b=q.heroes[0];
+  a.hp=a.max*.5+1;
+  p.hurt(a,b,b.max*.5+1);
+  duel.resolveReactions();
+  assert.equal(a.landed,1);
+  assert.equal(b.landed,1);
+  assert.equal(duel.reactions.length,0);
+}
+for(const detailed of [true,false]){
+  // A miss reveals the attacker but leaves all three Ambush hits available.
+  const [p,q]=new Duel([[{id:0,mods:[ambushId,smokeBombId]},{id:1,mods:[]},{id:4,mods:[]}],
+    [{id:6,mods:[]},{id:4,mods:[]}]],11,3,undefined,detailed).sides;
+  const [owner,raptor]=p.heroes,[bird,tank]=q.heroes;
+  assert(owner.stealth&&raptor.stealth);
+  p.roll=()=>0;
+  p.attack(owner,bird);
+  assert(!owner.stealth);
+  assert.equal(owner.landed,0);
+  p.roll=()=>.99;
+  for(let j=0;j<4;j++){
+    tank.frozen=0;
+    const before=tank.hp;
+    p.attack(owner,tank);
+    assert(Math.abs(before-tank.hp-owner.atk*(j<3?1.5:1))<1e-7);
+    assert.equal(tank.frozen,j===0?1:0);
+  }
+  Object.assign(owner,{woundUntil:3,woundBy:0,poison:[{}],chills:[3],slow:1,frozen:1,control:'Bound'});
+  q.hurt(tank,owner,owner.max*.5);
+  assert(Math.abs(owner.hp-owner.max*.75)<1e-7);
+  assert(!owner.stealth&&!owner.woundUntil&&!owner.slow&&!owner.frozen&&!owner.control);
+  assert.equal(owner.poison.length+owner.chills.length,0);
+  owner.slow=1;
+  q.hurt(tank,owner,owner.max*.2);
+  assert(Math.abs(owner.hp-owner.max*.55)<1e-7);
+  assert.equal(owner.slow,1);
+  if(detailed){
+    const row=p.log.members[0];
+    assert.equal(row.uses.Ambush,3);
+    assert.equal(row.uses['Smoke Bomb'],1);
+    assert(Math.abs(row.damage.Ambush-1.5*owner.atk)<1e-7);
+  }
+}
+{
+  // If the only visible pack member falls, both hidden allies become targetable.
+  const [p,q]=new Duel([[{id:0,mods:[ambushId]},{id:1,mods:[]},{id:4,mods:[smokeBombId]}],[{id:0,mods:[]}]],11,3).sides;
+  q.hurt(q.heroes[0],p.heroes[2],9999);
+  assert.equal(p.heroes[2].hp,0);
+  assert(p.heroes.every(h=>!h.stealth));
+  const [r,s]=new Duel([[{id:1,mods:[ambushId,smokeBombId]},{id:4,mods:[]}],[{id:0,mods:[]}]],11,3).sides;
+  const a=r.heroes[0],b=s.heroes[0];
+  assert(a.stealth);
+  r.attack(a,b);
+  s.hurt(b,a,.55*a.max);
+  assert(a.smokeUsed&&!a.stealth);
+}
+{
+  // Distracted follows actual target changes. A fallen ally cannot keep the bonus active.
+  const [p,q]=new Duel([[{id:0,mods:[distractedId]},{id:4,mods:[]}],[{id:0,mods:[]}]],6,3).sides;
+  const [actor,partner]=p.heroes,[foe]=q.heroes;
+  assert.equal(p.hurt(actor,foe,10),10);
+  q.attack(foe,partner);
+  assert.equal(p.hurt(actor,foe,10),16);
+  q.attack(foe,actor);
+  assert.equal(p.hurt(actor,foe,10),10);
+  q.attack(foe,partner);
+  q.hurt(foe,partner,9999);
+  assert.equal(p.hurt(actor,foe,10),10);
+  assert.equal(p.log.members[0].damage.Distracted,6);
+  assert.equal(p.log.members[0].damage['Basic attack'],40);
+}
+
+// Old battle records retain 85/15/40. New battles use 70/25/60.
+for(const legacy of [false,true]){
+  const teams=[[{id:0,mods:[27,smokeBombId,distractedId]},{id:4,mods:[]}],[{id:0,mods:[]}]];
+  const [p,q]=new Duel(teams,11,3,undefined,true,false,false,false,.3,false,false,false,false,false,false,legacy).sides;
+  const [actor,partner]=p.heroes,foe=q.heroes[0];
+  actor.cool=1;actor.rushUntil=3;p.step(actor);
+  assert(Math.abs(actor.cool-(1-dt*(legacy?1.85:1.70)))<1e-9);
+  q.hurt(foe,actor,actor.max*.5);
+  assert(Math.abs(actor.hp-actor.max*(legacy?.65:.75))<1e-7);
+  q.attack(foe,partner);
+  assert.equal(p.hurt(actor,foe,10),legacy?14:16);
+}
+
+// A summoner enables Hive Mind on any teammate. Only living summons boost its owner's clock.
+{
+  const team=[{id:4,mods:[11]},{id:1,mods:[10]},{id:3,mods:[3,4]}];
+  const plan=makeMatch('local').plan,options=rareHand(plan,team,6);
+  assert.equal(actions({team,options}).filter(t=>t[1]===hiveMindId).length,3);
+  assert(!rareHand(plan,[team[1]],6).includes(hiveMindId));
+  assert.throws(()=>addAction([team[1]],6,[0,hiveMindId]));
+  addAction(team,6,[1,hiveMindId]);
+  assert(!rareHand(plan,team,11).includes(hiveMindId));
+  assert.throws(()=>addAction(team,11,[0,hiveMindId]));
+  const [p,q]=new Duel([team,[{id:4,mods:[11]}]],6,7).sides;
+  const [owner,recipient,spider]=p.heroes;
+  const check=(h,rate)=>{
+    h.cool=1;p.step(h);
+    assert(Math.abs(h.cool-(1-dt*rate))<1e-7)
+  };
+  check(owner,1);check(recipient,1.48);
+  for(let j=0;j<2;j++){spider.hits=2;p.attack(spider,q.heroes[0])}
+  assert.equal(p.allies.filter(u=>u.spawned).length,2);
+  check(recipient,1.60);
+  for(const u of p.allies)if(u.mini)u.hp=0;
+  check(recipient,1.24);
+  for(const u of p.allies)if(u.spawned)u.hp=0;
+  assert.equal(hiveMindBonus(p.allies),0);
+  check(recipient,1);
+  const picks=[[4,11],[1,7],[0,thickHideId],[1,10],[3,0],[1,hiveMindId],[0,1],[2,10],[0,2],[1,8],[0,lastGiftId],[0,9],[2,8],[1,9],[0,12]];
+  assert.deepEqual([...parseGhost(ghostCode(picks.map((pick,i)=>({wave:i+1,picks:[pick],rarePlan:plan}))))],picks);
+}
+// Check both versions so archived fights continue to replay with the rules that scored them.
+for(const legacy of [false,true]){
+  const teams=[[{id:0,mods:[22,31]},{id:1,mods:[14]},{id:4,mods:[]}],[{id:2,mods:[32]}]];
+  const [p,q]=new Duel(teams,11,5,undefined,true,false,false,false,.3,false,false,false,legacy).sides;
+  const [wolf,raptor,mammoth]=p.heroes,foe=q.heroes[0],base=wolf.atk;
+  wolf.hp=wolf.max*.5;wolf.cool=1;p.step(wolf);
+  assert(Math.abs(wolf.cool-(1-dt*(legacy?1.25:1.375)))<1e-7);
+  foe.hp=.60*foe.max;
+  assert.equal(q.hurt(foe,wolf,5),5);
+  foe.hp=.55*foe.max;
+  assert.equal(q.hurt(foe,wolf,5),legacy?5:9);
+  q.hurt(foe,raptor,1000);
+  assert.equal(wolf.atk,base);
+  q.hurt(foe,mammoth,1000);
+  assert(Math.abs(wolf.atk-1.6*base)<1e-7);
+  q.hurt(foe,raptor,1000);
+  assert(Math.abs(wolf.atk-(legacy?2.2:2.8)*base)<1e-7);
+}
+// Inheritance uses starting ATK and advances a portion only once, even across a revive.
+{
+  const close=(n,expected)=>assert(Math.abs(n-expected)<1e-7,n+' vs '+expected);
+  for(const legacy of [false,true])for(const count of [1,3,5,7,9]){
+    const mods=[24,9,14,3,10,1,9,10,8].slice(0,count);
+    const teams=[[{id:0,mods},{id:1,mods:[11]},{id:2,mods:[]}],[{id:4,mods:[]}]];
+    const [p,q]=new Duel(teams,11,42,undefined,true,false,false,false,.3,false,false,false,false,legacy).sides;
+    const [owner,b,c]=p.heroes,foe=q.heroes[0],mini=p.allies.find(h=>h.mini),atk=owner.initialAtk;
+    const early=count>=5&&!legacy?.3:0;
+    owner.bonusAtk=17;p.refreshPower(owner);
+    q.hurt(foe,owner,owner.max*.5-1);
+    close(b.bonusAtk,0);
+    q.hurt(foe,owner,1);
+    close(b.atk,b.initialAtk+early*atk);close(c.bonusAtk,early*atk);
+    p.heal(owner,owner,owner.max,'Test heal');
+    q.hurt(foe,owner,owner.max*.6);
+    close(b.bonusAtk,early*atk);
+    q.hurt(foe,c,10000);
+    q.hurt(foe,owner,10000);
+    if(mods.includes(14)){
+      assert(owner.revived);close(b.bonusAtk,early*atk);
+      q.hurt(foe,owner,10000);
+    }
+    close(b.atk,b.initialAtk+.7*atk);close(c.bonusAtk,early*atk);close(mini.bonusAtk,0);
+  }
+  const [p,q]=new Duel([[{id:1,mods:[]},{id:0,mods:[24,3,9,8,10]}],[{id:4,mods:[]}]],11,2).sides;
+  q.hurt(q.heroes[0],p.heroes[1],10000);
+  close(p.heroes[0].bonusAtk,.7*p.heroes[1].initialAtk);
+}
+// Return unused shares once, after Wound. Dead allies and shield conversion give no refund.
+for(const legacy of [false,true]){
+  const close=(n,expected)=>assert(Math.abs(n-expected)<1e-7,n+' vs '+expected);
+  const setup=(mods=[])=>{
+    const teams=[[{id:4,mods:[29]},{id:0,mods},{id:1,mods:[]}],[{id:2,mods:[17]}]];
+    return new Duel(teams,11,2,undefined,true,false,false,false,.3,false,false,false,false,legacy).sides[0];
+  };
+  {
+    const p=setup(),[a,b,c]=p.heroes;
+    a.hp-=100;b.hp-=10;
+    p.heal(a,a,20,'Test heal');
+    close(a.hp,a.max-80+(legacy?0:25));close(b.hp,b.max);close(c.hp,c.max);
+    close(p.log.members[0].heal['Contagious Recovery'],legacy?10:35);
+  }
+  {
+    const p=setup([28]),[a,b,c]=p.heroes;
+    a.hp-=100;c.hp=0;
+    p.heal(a,a,20,'Test heal');
+    close(a.hp,a.max-80);close(b.shield,30+.2*b.max);close(c.hp,0);
+  }
+  {
+    const p=setup(),[a,b,c]=p.heroes;
+    a.hp-=100;b.woundUntil=3;b.woundBy=0;c.hp=0;
+    p.heal(a,a,20,'Test heal');
+    close(a.hp,a.max-80+(legacy?0:6.75));
+  }
+  {
+    const p=setup(),[a,b,c]=p.heroes;
+    b.hp-=60;c.hp-=60;
+    p.heal(a,a,20,'Test heal');
+    close(b.hp,b.max-30);close(c.hp,c.max-30);close(a.hp,a.max);
+  }
+}
+// The previous tuning only applies when replaying battles saved before the Turtle update.
+{
+  const close=(n,expected)=>assert(Math.abs(n-expected)<1e-7,n+' vs '+expected);
+  const teams=[[{id:0,mods:[]}],[{id:8,mods:[11]},{id:2,mods:[]}]];
+  for(const old of [false,true]){
+    const reflect=old?.45:.35,guard=old?.12:.10;
+    const [p,q]=new Duel(teams,6,123,undefined,true,false,false,false,.3,false,false,old).sides;
+    const [turtle,ally]=q.heroes,spirit=q.allies.find(u=>u.mini),attacker=p.heroes[0];
+    turtle.shield=3;
+    p.attack(attacker,turtle);
+    const lost=attacker.atk*(1-guard)-3;
+    close(turtle.max-turtle.hp,lost);
+    close(attacker.max-attacker.hp,lost*reflect);
+    close(q.log.members[0].damage['Shell reflection'],lost*reflect);
+    close(q.log.members[0].guard['Pack guard'],attacker.atk*guard);
+    // Mini copies receive pack protection and cannot reflect.
+    p.attack(attacker,spirit);
+    close(spirit.max-spirit.hp,attacker.atk*(1-guard));
+    close(attacker.max-attacker.hp,lost*reflect);
+    turtle.hp=0;
+    close(p.hurt(attacker,ally,10),10*(1-guard));
+  }
+  assert.match(cards[lastGiftId][1],/25%/);
+}
+
+// The heal follows the lowest living hero by percentage. Each landed attack counts once.
+{
+  const team=[{id:4,mods:[11]},{id:1,mods:[3]},{id:3,mods:[3,4]}];
+  const plan=makeMatch('local').plan,options=rareHand(plan,team,6);
+  assert.deepEqual(actions({team,options}).filter(a=>a[1]===mendingPawsId),[[0,mendingPawsId],[2,mendingPawsId]]);
+  assert.throws(()=>addAction(team,6,[1,mendingPawsId]));
+  addAction(team,6,[0,mendingPawsId]);
+  assert(!rareHand(plan,team,11).includes(mendingPawsId));
+  assert(rareHand(plan,team,11).includes(lastGiftId));
+  assert.deepEqual(rareSources(team.slice(0,2))[2],[true,true]);
+  const picks=[[4,11],[1,7],[0,thickHideId],[1,10],[3,0],[0,mendingPawsId],[0,1],[2,10],[0,2],[1,8],[1,29],[0,9],[2,8],[1,9],[0,12]];
+  assert.deepEqual([...parseGhost(ghostCode(picks.map((pick,i)=>({wave:i+1,picks:[pick],rarePlan:plan}))))],picks);
+  const close=(actual,expected)=>assert(Math.abs(actual-expected)<1e-7,actual+' vs '+expected);
+  for(const k of [28,29,30]){
+    const [p,q]=new Duel([[{id:4,mods:[11,mendingPawsId]},{id:1,mods:[k]},{id:2,mods:[11]}],[{id:0,mods:[]}]],11,3).sides;
+    const [a,b,c]=p.heroes,spirit=p.allies.find(u=>u.mini),other=p.allies.find(u=>u.mini&&u.owner===2),foe=q.heroes[0];
+    a.hp=a.max*.75;b.hp=b.max*.45;c.hp=c.max*.8;
+    const atk=b.atk;
+    p.attack(other,foe);
+    close(b.hp,b.max*.45);
+    foe.shield=500;p.attack(spirit,foe);
+    close(b.hp,b.max*.47);
+    close(p.log.members[0].heal['Mending Paws'],.02*b.max);
+    close(b.shield,k===28?.22*b.max:0);
+    close(b.atk,k===30?1.5*atk:atk);
+    close(a.hp,.75*a.max+(k===29?.03*b.max:0));
+    close(c.hp,.80*c.max+(k===29?.03*b.max:0));
+    if(k===29)close(p.log.members[1].heal['Contagious Recovery'],.06*b.max);
+    b.hp=0;a.hp=a.max*.6;c.hp=c.max*.7;
+    p.attack(spirit,foe);close(a.hp,.62*a.max);assert.equal(b.hp,0);
+  }
+  // Spiderling volleys and Poison do not add extra heals. Evades give none.
+  const [p,q]=new Duel([[{id:4,mods:[3,4,mendingPawsId]}],[{id:4,mods:[]},{id:6,mods:[]},{id:2,mods:[]}]],11,11).sides;
+  const hero=p.heroes[0];hero.hits=2;p.attack(hero,q.heroes[0]);
+  const spider=p.allies.find(u=>u.spawned);
+  hero.hp=hero.max*.5;
+  p.roll=()=>0;p.attack(spider,q.heroes[1]);close(hero.hp,.5*hero.max);
+  p.attack(spider,q.heroes[0]);close(hero.hp,.52*hero.max);
+  hero.hp=hero.max;p.attack(spider,q.heroes[0]);
+  close(p.log.members[0].waste['Mending Paws'],hero.max*.02);
+}
+
+// Only the owner of a Spirit Pack or Plague can take Last Gift, once per pack.
+{
+  const team=[{id:4,mods:[11]},{id:1,mods:[3]},{id:3,mods:[3,4]}];
+  const plan=makeMatch('local').plan;
+  assert(isRare(lastGiftId));
+  assert(!rareHand(plan,[team[1]],6).includes(lastGiftId));
+  const options=rareHand(plan,team,6);
+  assert.deepEqual(actions({team,options}).filter(a=>a[1]===lastGiftId),[[0,lastGiftId],[2,lastGiftId]]);
+  for(const format of ['four','lottery','fixed']){
+    assert(!rareHand(makeMatch('local',4,null,format).plan,team,6).includes(lastGiftId));
+  }
+  assert.throws(()=>addAction(team,6,[1,lastGiftId]));
+  assert.throws(()=>addAction(team,7,[0,lastGiftId]));
+  addAction(team,6,[0,lastGiftId]);
+  assert(!rareHand(plan,team,11).includes(lastGiftId));
+  assert.throws(()=>addAction(team,11,[2,lastGiftId]));
+  const picks=[[4,11],[1,7],[0,thickHideId],[1,10],[3,0],[0,lastGiftId],[0,1],[2,10],[0,2],[1,8],[1,27],[0,9],[2,8],[1,9],[0,12]];
+  const code=ghostCode(picks.map((pick,i)=>({wave:i+1,picks:[pick],rarePlan:plan})));
+  assert.deepEqual([...parseGhost(code)],picks);
+}
+for(const detailed of [true,false]){
+  const [p,q]=new Duel([[{id:4,mods:[11,lastGiftId,32]},{id:0,mods:[11]}],
+    [{id:2,mods:[]},{id:1,mods:[]},{id:4,mods:[]}]],11,101,undefined,detailed).sides;
+  const [a,b,c]=q.heroes,spirit=p.allies.find(u=>u.mini),other=p.allies.find(u=>u.mini&&u.owner===1);
+  for(const u of [a,b,c,spirit,other]){u.x=500;u.y=400}
+  b.x+=229;c.x+=231;
+  // The source may be dead. The spirit's remaining HP, Enrage and Overkill don't scale damage.
+  p.heroes[0].hp=0;
+  spirit.hp=1;
+  q.hurt(a,other,1000);
+  assert.equal(a.hp,a.max);
+  q.hurt(a,spirit,500);
+  q.hurt(a,spirit,500);
+  assert.equal(a.max-a.hp,spirit.max*.25);
+  assert.equal(b.max-b.hp,spirit.max*.25);
+  assert.equal(c.hp,c.max);
+  if(detailed){
+    assert.equal(p.log.members[0].uses['Last Gift'],1);
+    assert.equal(p.log.members[0].damage['Last Gift'],spirit.max*.5);
+    assert.equal(p.log.members[0].damage['Spirit Pack'],0);
+  }
+}
+{
+  const [p,q]=new Duel([[{id:4,mods:[3,4,lastGiftId]}],[{id:2,mods:[11,lastGiftId]}]],6,1).sides;
+  const h=p.heroes[0],enemy=q.heroes[0],spirit=q.allies.find(u=>u.mini);
+  h.hits=2;p.attack(h,enemy);
+  const spider=p.allies.find(u=>u.spawned);
+  assert(spider);
+  spider.hp=spirit.hp=1;
+  spider.x=spirit.x=h.x;spider.y=spirit.y=h.y;
+  q.hurt(enemy,spider,1);
+  assert.equal(spirit.hp,0);
+  assert.equal(p.log.members[0].uses['Last Gift'],1);
+  assert.equal(q.log.members[0].uses['Last Gift'],1);
+  assert.equal(p.log.members[0].damage['Last Gift'],1);
+  assert.equal(q.log.members[0].damage['Last Gift'],spirit.max*.25);
+}
+
+// The ranged reduction applies once per direct shot and separately on secondary volleys.
+{
+  const team=[{id:4,mods:[]}],hide=thickHideId;
+  const canOffer=id=>counterPool({team,scout:[{id,mods:[]}]}).includes(hide);
+  assert(!isRare(hide));
+  assert.equal(cards[hide][0],'Thick Hide');
+  for(let id=0;id<beasts.length;id++)assert.equal(canOffer(id),id===3||id===6);
+  addAction(team,3,[0,hide]);
+  assert(!canOffer(3));
+  assert.throws(()=>addAction(team,4,[0,hide]));
+  assert.throws(()=>addAction([{id:4,mods:[]}],6,[0,hide]));
+  for(const id of [3,6])for(const detailed of [true,false]){
+    const [p,q]=new Duel([[{id,mods:[]}],[...team,{id:0,mods:[hide]},{id:2,mods:[]}]],7,17,undefined,detailed).sides;
+    const a=p.heroes[0], [front,second,third]=q.heroes;
+    q.heroes.forEach((h,i)=>{h.x=600+i*140;h.y=400});
+    const shot=a.atk,extra=shot*(id===3?.45:.50);
+    p.attack(a,front);
+    assert(Math.abs(front.max-front.hp-shot*.65)<1e-8);
+    assert(Math.abs(second.max-second.hp-extra*.65)<1e-8);
+    assert(Math.abs(third.max-third.hp-(id===3?shot*.25:extra))<1e-8);
+    assert.equal(front.slow,id===3?.3:0);
+    if(detailed)assert.equal(q.log.members[0].guard['Thick Hide'],shot*.35);
+    for(const source of ['Poison','Lightning','Starburst','Shell reflection']){
+      assert.equal(p.hurt(a,front,5,null,false,false,0,false,source),5);
+    }
+    assert.equal(p.hurt({...a,range:75},front,10),10);
+  }
+  const plan=makeMatch('local').plan;
+  const picks=[[4,11],[1,7],[0,hide],[1,10],[3,0],[1,25],[0,1],[2,10],[0,2],[1,8],[1,27],[0,9],[2,8],[1,9],[0,12]];
+  const code=ghostCode(picks.map((pick,i)=>({wave:i+1,picks:[pick],rarePlan:plan})));
+  assert.deepEqual([...parseGhost(code)],picks);
 }
 
 // Two casters, three possible victims. Rotate the primary target so that
@@ -103,7 +724,7 @@ assert.equal(strike(1,30,.23), 1);
   p.t=1;
   p.attack(bird,front);
   assert.equal(front.frozen,0);
-  assert.equal(pure.frozen,.27);
+  assert.equal(pure.frozen,.6);
   assert.equal(third.frozen,.6);
   assert.equal(third.control,'Frozen');
   const damage=third.max-third.hp;
@@ -129,6 +750,13 @@ assert.equal(strike(1,30,.23), 1);
   p.attack(spider,pure);
   assert.equal(third.frozen,.6);
   assert.equal(front.frozen,0);
+  p.t=2.6;
+  p.attack(bird,front);
+  assert.equal(pure.frozen,0); // Second eligible freeze resisted, cooldown skips did not count.
+  assert.equal(pure.blizzardReadyAt,4.1);
+  p.t=4.2;
+  p.attack(bird,front);
+  assert.equal(pure.frozen,.6);
   // Pre-update replays still use the original repeat-freeze rule.
   const [old,foes]=new Duel(teams,7,25,undefined,true,false,false,true).sides;
   old.attack(old.heroes[0],foes.heroes[0]);
@@ -136,6 +764,82 @@ assert.equal(strike(1,30,.23), 1);
   old.t=.7;
   old.attack(old.heroes[1],foes.heroes[0]);
   assert.equal(foes.heroes[2].frozen,.6);
+}
+
+// Shed Skin alternates for each effect across attackers, without skipping hit damage.
+{
+  assert.equal(cards[18][0],'Shed Skin');
+  const t=[{id:4,mods:[18]},{id:2,mods:[18]}];
+  assert(counterPool({team:[{id:0,mods:[]}],scout:[{id:2,mods:[17]}]}).includes(18));
+  const teams=[[{id:0,mods:[1,3,17]},{id:1,mods:[3]},{id:5,mods:[2]}],t];
+  const [p,q]=new Duel(teams,7,15).sides;
+  const [wolf,raptor,boa]=p.heroes,[target,other]=q.heroes;
+  p.attack(wolf,target);
+  assert.equal(target.poison.length,1);
+  assert.equal(target.woundUntil,3);
+  assert.equal(target.slow,1.4);
+  assert(target.chills[0]>0);
+  p.attack(raptor,target);
+  assert.equal(target.poison.length,0);
+  assert.equal(target.slow,1.4);
+  assert.equal(target.woundUntil,3);
+  p.attack(wolf,target);
+  assert.equal(target.poison.length,1);
+  assert.equal(target.woundUntil,0);
+  assert.equal(target.slow,0);
+  assert(!target.chills[0]);
+  assert.equal(q.stats[0].resisted,3);
+  assert.equal(q.log.members[0].uses['Shed Skin'],3);
+  assert.equal(p.stats[0].resisted,0);
+  p.attack(wolf,other);
+  assert.equal(other.slow,1.4);
+  assert.equal(other.poison.length,1);
+  assert.equal(other.woundUntil,3);
+  assert.equal(q.stats[1].resisted,0);
+  p.attack(wolf,target);
+  assert.equal(target.poison.length,0);
+  assert.equal(target.slow,1.4);
+  assert.equal(target.woundUntil,3);
+  const old=new Duel(teams,7,15,undefined,true,false,false,false,.3,false,true);
+  const [pack,def]=old.sides;
+  pack.attack(pack.heroes[0],def.heroes[0]);
+  pack.attack(pack.heroes[0],def.heroes[0]);
+  assert.equal(def.heroes[0].poison.length,2);
+  assert.equal(pack.hurt(pack.heroes[0],def.heroes[0],100,null,false,false,0,false,'Poison'),45);
+  assert.equal(def.log.members[0].guard.Purity,100*.55);
+}
+{
+  const [p,q]=new Duel([[{id:5,mods:[]},{id:4,mods:[]}],[{id:4,mods:[18]}]],5,6).sides;
+  const [boa,mammoth]=p.heroes,[target]=q.heroes;
+  target.hp=target.max=1000;
+  mammoth.x=target.x;
+  mammoth.y=target.y;
+  const third=(a)=>{a.hits=2;p.attack(a,target)};
+  third(boa);
+  assert.equal(target.control,'Bound');
+  target.frozen=0;
+  third(mammoth);
+  assert.equal(target.control,'Stunned');
+  const hp=target.hp;
+  third(boa);
+  assert.equal(target.control,'Stunned');
+  assert.equal(target.frozen,.6);
+  assert(Math.abs(hp-target.hp-boa.atk*2.4)<1e-6);
+  target.frozen=-.1;
+  p.blast(mammoth,target,100,1,'orange',0);
+  third(mammoth);
+  assert(target.frozen<=0);
+  assert.equal(q.stats[0].resisted,2);
+}
+// Glacier applies its slow to the attacker. Attribute the cleanse to that side.
+{
+  const [p,q]=new Duel([[{id:0,mods:[18]}],[{id:4,mods:[1,5]}]],5,123).sides;
+  p.attack(p.heroes[0],q.heroes[0]);
+  assert.equal(p.heroes[0].slow,1.5);
+  p.attack(p.heroes[0],q.heroes[0]);
+  assert.equal(p.heroes[0].slow,0);
+  assert.equal(p.stats[0].resisted,1);
+  assert.equal(q.stats[0].resisted,0);
 }
 
 for (let game = 0; game < 20; game++) {
@@ -193,7 +897,12 @@ for (let game = 0; game < 20; game++) {
       }
       if(rareDay(day)){
         assert.equal(hand().rareFormat,'open');
-        assert.equal(hand().options.length,day===6?12:11);
+        const team=hand().team;
+        const eligible=team.some(h=>h.mods.includes(11)||h.mods.includes(3)&&h.mods.includes(4));
+        for(const id of [lastGiftId,mendingPawsId,hiveMindId]){
+          assert.equal(hand().options.includes(id),eligible&&!team.some(h=>h.mods.includes(id)));
+        }
+        assert.equal(hand().options.length,(day===6?20:19)+(eligible?4:0));
         assert(!call(seat,'roll'));
       }
       const options=actions(view(room,seat).match.players[idx]);
@@ -221,6 +930,14 @@ for (let game = 0; game < 20; game++) {
     assert.equal(state.days.at(-1).shadowRamp,true);
     assert.equal(state.days.at(-1).blizzardCooldown,1.5);
     assert.equal(state.days.at(-1).webSlow,.3);
+    assert.equal(state.days.at(-1).spiritPack,true);
+    assert.equal(state.days.at(-1).shedSkin,true);
+    assert.equal(state.days.at(-1).turtleRebalanced,true);
+    assert.equal(state.days.at(-1).rareRebalanced,true);
+    assert.equal(state.days.at(-1).packRareBuffs,true);
+    assert.equal(state.days.at(-1).bouncingWebs,true);
+    assert.equal(state.days.at(-1).predatorRebalanced,true);
+    assert.equal(state.days.at(-1).readyAttacks,true);
     assert.deepEqual(view(room,b).match.days,state.days);
     const replay=new Duel(state.players.map(p=>p.team),day,state.seed);
     while(!replay.done)replay.tick();
@@ -235,8 +952,14 @@ for (let game = 0; game < 20; game++) {
   assert.equal(room.match.players[0].tokens,2);
   assert.deepEqual(room.match.score,[0,0]);
 }
-const twins=new Duel([[{id:4,mods:[11]}],[{id:7,mods:[7]}]],1,8).sides[0];
-const owner=twins.heroes[0], twin=twins.allies.find(a=>a.ghost);
-assert.deepEqual(spiritTwinStats(owner),{hp:Math.round(owner.max*.5),atk:Math.round(owner.atk*.22)});
-assert.deepEqual({hp:twin.max,atk:twin.atk},spiritTwinStats(owner));
+// Historic recaps retain the original single twin with the owner's innate.
+for(const legacyDraft of [true,false]){
+  const [p,q]=new Duel([[{id:3,mods:[11]}],[{id:7,mods:[7]}]],1,8,undefined,true,false,legacyDraft,false,.3,true).sides;
+  const [owner,twin]=p.allies;
+  assert.equal(p.allies.length,2);
+  assert.equal(twin.max,Math.round(owner.max*(legacyDraft?.16:.5)));
+  assert.equal(twin.atk,Math.round(owner.atk*.22));
+  p.attack(twin,q.heroes[0]);
+  assert.equal(q.heroes[0].slow,.3);
+}
 console.log("300 room duels verified including hidden hands, replays, duplicate actions and rematches.");

@@ -96,7 +96,7 @@ export async function POST(request) {
   const body = await request.json().catch(() => null);
   if (!["create","join","sync","species","pick","roll","next"].includes(body?.op))
     return reply({ error: "Unknown action." }, 400);
-  if (body.draft !== 2)
+  if (body.draft !== 15)
     return reply({ error: "Rivals has been updated. Refresh the page to keep playing." }, 409);
   try {
     const ip = request.headers.get("x-vercel-forwarded-for") || request.headers.get("x-forwarded-for") || "local";

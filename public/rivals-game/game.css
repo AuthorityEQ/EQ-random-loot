@@ -741,7 +741,7 @@ button.resultRow>span:nth-child(2){width:83%;margin:auto;color:var(--team);font-
 .counterGuide small,.counterGuide b{display:block}
 .counterGuide small{color:#c3e0db;margin:3px 0 5px;font-size:14px}
 .counterGuide b{font:bold 21px Georgia}
-#panel .counterStats{display:flex;gap:20px;align-items:center;color:#ffe8b1}
+#panel .counterStats{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;color:#ffe8b1}
 #panel .counterStats .icon{width:30px;height:30px;vertical-align:middle;margin-right:7px;border-width:1px;border-radius:7px}
 .prize:has(.counterIcon) .tag{background:#361e58;border-color:#dbc3ff;color:#f1ddff}
 .prize:has(.counterIcon) .extra{color:#e8c7ff}
@@ -820,6 +820,9 @@ button.resultRow>span:nth-child(2){width:83%;margin:auto;color:var(--team);font-
 .shadowRate{position:absolute;top:-16px;left:9px;min-width:82px;text-align:center;line-height:21px;font-size:14px;font-variant-numeric:tabular-nums;color:#fbebff;background:linear-gradient(#643584,#331857);border:1px solid #daabff;border-radius:12px;padding:0 9px;box-shadow:0 2px 5px #160b29aa}
 .shadowRate:before{content:'✦';color:#e4a6ff;margin-right:4px}
 .shadowRate.full{border-color:#fbdeff;background:linear-gradient(#ae5ccb,#5727ab);box-shadow:0 0 10px #ca63ff}
+.shadowRate.hiveRate{color:#d9ffff;background:linear-gradient(#116674,#082637);border-color:#7deaff}
+.shadowRate.hiveRate:before{content:'⬡';color:#7deaff}
+.shadowRate+.hiveRate{top:-41px}
 @media(prefers-reduced-motion:no-preference){
  .fieldResult{animation:declareWinner .18s ease-out both}
  @keyframes declareWinner{from{opacity:.45;transform:translateY(-10px) scale(.93)}}
@@ -872,6 +875,7 @@ button.resultRow>span:nth-child(2){width:83%;margin:auto;color:var(--team);font-
 .rareCard.choice:hover,.rareCard.choice:focus-visible{transform:translateY(-5px);filter:brightness(1.18)}
 .rune.icon{background:radial-gradient(ellipse at center,color-mix(in srgb,var(--glow) 35%,#120c1a),#040d1c);color:var(--glow);display:inline-grid;place-items:center;box-shadow:0 0 12px #00121188}
 .rune.icon svg{width:76%;height:76%;stroke-width:1.65;filter:drop-shadow(0 0 4px currentColor)}
+.artBox .counterIcon.rune svg{width:43%;height:43%}
 .rareScene{position:relative;overflow:hidden;isolation:isolate;width:100%;height:147px;flex:none;background:radial-gradient(ellipse at 50% 72%,var(--fog),#00111abb),var(--arena) center 31% / cover;border-bottom:1px solid #b9f1e640}
 .rareScene:before,.rareScene:after{content:"";position:absolute;width:104px;height:104px;left:50%;top:60%;border:1px solid var(--glow);transform:translate(-50%,-50%) rotate(45deg);opacity:.44;box-shadow:0 0 28px var(--glow);z-index:-1}
 .rareScene:after{width:124px;height:124px;border-radius:50%;border:2px dotted var(--glow);opacity:.55}
@@ -938,8 +942,140 @@ button.resultRow>span:nth-child(2){width:83%;margin:auto;color:var(--team);font-
 #panel .babyActions .play{font-size:24px}
 #panel .guidePage .rulesText p{font-size:19px;line-height:1.32;margin:12px auto}
 
-#panel:has(.rareGuide){padding:24px 35px}
-#panel:has(.rareGuide) p{font-size:17px;line-height:1.2;margin:8px auto}
+#panel:has(.rareGuide){width:1330px;padding:17px 32px}
+#panel:has(.rareGuide) p{font-size:17px;line-height:1.2;margin:8px auto;max-width:940px}
 #panel:has(.rareGuide) h2{margin:6px 0;font-size:36px}
-#panel .rareGuide section>div{margin:7px 0}
-#panel .rareGuide{margin:11px 0}
+#panel .rareGuide section{padding:7px 13px}
+#panel .rareGuide h3{margin:2px 0 7px}
+#panel .rareGuide section>div{margin:5px 0}
+#panel .rareGuide{margin:10px 0;gap:10px 12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#camp .rareBoard .hand:has(>:nth-child(5)){gap:14px}
+#camp .rareBoard .hand:has(>:nth-child(5)) .rareCard{width:252px}
+#camp .rareBoard .hand:has(>:nth-child(5)) .groupCard>div{font-size:16px;gap:8px}
+#camp .rareBoard .hand:has(>:nth-child(5)) .rareDesc{font-size:17px;padding:0 12px}
+#camp .rareBoard .hand:has(>:nth-child(5)) .rareCard h2{font-size:22px}
+#camp .rareBoard .hand:has(>:nth-child(6)){gap:12px}
+#camp .rareBoard .hand:has(>:nth-child(6)) .groupCard{width:213px}
+#camp .rareBoard .hand:has(>:nth-child(6)) .groupCard>div{gap:6px;font-size:15px}
+#camp .rareBoard .hand:has(>:nth-child(6)) .groupCard .rune{width:36px;height:36px;flex-shrink:0}
+#camp .rareBoard .groupCard:has(>div:nth-of-type(4))>div{padding-block:4px}
+#camp .rareBoard .groupCard:has(>div:nth-of-type(4)) .rune{width:34px;height:34px}
+#panel .rareGuide section>div{font-size:15px;line-height:1.2}
+
+/* Prehistoric */
+#camp.lobby{background:radial-gradient(ellipse at 50% 31%,#0b1c25a6,transparent 56%),linear-gradient(#0614207a,transparent 47%,#031c26eb 96%),var(--pangaea) center top/100% 200%}
+#camp .brand{top:100px;width:670px}
+.brand .wings{color:#fff5cb}
+.brand h1{font-size:133px}
+.brand .epoch{display:inline-block;font:900 31px Georgia;text-transform:uppercase;letter-spacing:7px;padding:7px 40px 8px 47px;margin-top:16px;color:#ffd47b;border-block:1px solid #ffcf64a1;background:linear-gradient(90deg,transparent,#441a0edb 18% 82%,transparent);text-shadow:0 2px 2px #301204}
+.brand p{font-size:18px;margin:13px auto 19px}
+.brand .journalOpen{font-size:21px;padding-inline:27px;background:linear-gradient(#195956,#043235);box-shadow:0 5px 0 #442512,0 8px 22px #1612067a}
+.journalOpen span{font-size:25px;color:var(--gold);margin-left:9px}
+.heroWrap .roar{bottom:252px;left:24px}
+.heroWrap .roar.coral{left:auto;right:18px}
+#arena:before,#camp.pick,#camp.versus,.exampleField:before{background-position:center,center var(--land-y,center);background-size:cover,var(--land-size,cover)}
+#camp.recap:has(.champion){background:linear-gradient(#1007204a,#180b0c82 50%,#061621e6),var(--cinder) center/cover}
+.arenaPlace{display:block;font:900 22px Georgia;letter-spacing:4px;color:#ffedac;text-transform:uppercase;text-shadow:0 2px 5px #140407;-webkit-text-stroke:0}
+.gilded .face.portrait{outline:2px solid #ffb331;outline-offset:2px;box-shadow:0 0 18px #ffbf42a8}
+.winnersLine{position:absolute;top:-7px;left:76px;width:330px;height:116px;display:flex;justify-content:center;align-items:flex-end;filter:drop-shadow(0 4px 7px #120617)}
+.winnersLine .sprite{flex-shrink:0;transform-origin:bottom;animation:reveal .55s ease-out}
+.winnersLine:after{content:'CHAMPIONS';position:absolute;bottom:-13px;color:#ffe39c;letter-spacing:4px;font-size:14px;padding:3px 49px;background:linear-gradient(90deg,transparent,#431d0c 20% 80%,transparent)}
+#panel:has(.journal){width:1250px;padding:26px 44px 24px;background:radial-gradient(ellipse at 50% -40%,#2c6251,#07292e 63%,#031b24);animation:none}
+#panel .journal h2{font-size:42px;margin:3px 0 14px}
+.journal nav,.jLegend{display:flex;align-items:center;justify-content:center;gap:15px}
+.journal nav{margin:6px auto 17px;border-bottom:1px solid #ffdc9342}
+.journal nav button{border-bottom:3px solid transparent;padding:8px 18px 12px;color:#bedad3;font-size:19px}
+.journal nav button[aria-pressed=true]{color:#ffdb88;border-color:#ffc455}
+.journal nav button:hover{color:white}
+.jLegend{gap:45px;font-size:17px;margin:12px 0 17px}
+.jLegend b{color:#ffde85;padding-left:6px}
+.jZoo,.jTiles,.jRewards,.jPairs{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.jAnimal,.jTiles>div,.jRewards button,.jPairs>div{border:1px solid #467067;border-radius:14px;text-align:left;background:linear-gradient(135deg,#163c39,#061e25);padding:12px;display:flex;align-items:center;gap:10px}
+#panel .jAnimal .portrait{width:84px;height:84px;flex-shrink:0;border-width:2px}
+.jAnimal b{font:700 20px Georgia;color:#fff1c4}
+.journal small{display:block;font-size:15px;color:#bfd7d6;margin-top:5px}
+.jAnimal small.jMarks{color:#ffdc92;font-size:14px}
+.jAnimal:hover,.jRewards button:enabled:hover{background:#174740;border-color:#ffe38a}
+.journal footer{color:#9fc4be;font-size:15px;margin:14px 0 0}
+.journal h3{color:#ffdf97;margin:12px 0 9px;font-size:21px}
+.jTiles{gap:7px}
+.jTiles>div{display:block;font-size:16px;padding:6px 12px;border-radius:10px}
+.jTiles small{margin-top:2px;font-size:14px}
+.jTiles>div.found,.jPairs>div.found,.jRewards button.found{border-color:#5de8b2;color:#91ffcd}
+.jPairs,.jRewards{grid-template-columns:1fr 1fr}
+.jPairs>div{padding:24px 20px}.jPairs span{margin-left:8px}
+.jRewards button{justify-content:space-between;min-height:76px;padding:9px 18px;font-size:19px}
+.jRewards button:disabled{opacity:.8;filter:none}
+.jRewards button b{font-size:15px;color:#ffe8a9}
+#panel .journal p{max-width:930px;font-size:18px}
+.exampleField:before{background-position:center var(--land-y,center);background-size:var(--land-size,cover)}
+#panel .speciesSheet .tier{grid-template-columns:146px 182px 216px 254px 292px;padding:10px 5px 20px;min-height:244px;border-block:1px solid #c29b535c;background:linear-gradient(90deg,transparent,#06132366,transparent)}
+#panel .speciesSheet .row{margin-top:22px}
+#panel .speciesSheet .row button{min-width:210px}
+#panel:has(.rareGuide) .rareGuide section>div{font-size:14px;line-height:1.16}
+#panel:has(.rareGuide) .rareGuide section{padding:7px 10px}
+@media(prefers-reduced-motion:reduce){.winnersLine .sprite{animation:none}}
+
+/* Evolution comparison uses the same grounded poses as the versus lineup. */
+.lineup button.formUnit:before{width:calc(var(--body)*.9);left:calc(50% - var(--body)*.45)}
+.lineup .formUnit .evoArt{width:var(--body)}
+.lineup .sprite{flex:none}
+#panel:has(.growthShow){width:1200px;overflow:hidden;padding:5px;background:var(--deep)}
+.growthField{position:relative;height:500px;isolation:isolate;overflow:hidden;border-radius:18px 18px 6px 6px;border-bottom:1px solid #f2c966a1;background:linear-gradient(#0119198c,transparent 57%,#021b1d3b 79%,#061f28 100%),var(--pangaea) center top/100% 200%}
+.growthSign{position:absolute;top:0;left:50%;translate:-50%;padding:22px 90px 14px;background:linear-gradient(95deg,transparent,#081f24e6 30% 70%,transparent);border-bottom:1px solid #ffcd8370}
+.growthSign small{text-transform:uppercase;color:#ffe6a4;letter-spacing:3px;font-size:15px}
+#panel .growthSign h2{font:900 47px/1 Georgia;margin:5px 0}
+.specimens,.growthNames{display:flex;justify-content:space-evenly;position:absolute;left:0;right:0}
+.specimens{bottom:91px;align-items:flex-end}
+.specimens .lineup,.specimen{width:41%}
+.specimens .formUnit{position:relative}
+.specimens .formUnit:before{content:"";position:absolute;bottom:calc(var(--body)*-.06);left:0;width:100%;height:calc(var(--body)*.13);background:#26150877;box-shadow:inset 0 0 15px var(--team),0 0 14px var(--team);border:2px solid var(--team);border-radius:50%}
+.specimens .evoArt{height:335px}
+.specimens .evoArt:after{height:calc(var(--body)*.15)}
+.growthNames{bottom:13px}
+.specimen{position:relative;display:flex;align-items:center;justify-content:center}
+#panel .specimen .portrait{width:58px;height:58px;display:block;border-color:var(--team);position:relative;z-index:1;margin-right:-31px}
+.specimen select{background:#061e27f5;color:#fff2c2;border:2px solid var(--team);border-radius:24px;padding:10px 16px 10px 48px;font:700 22px Georgia;width:270px;cursor:pointer}
+.growthControls,.growthControls .steps{display:flex;align-items:center;justify-content:center}
+.growthControls{gap:32px;margin:23px 0 14px}
+.growthControls .steps{gap:7px}
+.steps button{width:155px;padding:10px 0;border-radius:12px;color:var(--glow);border:1px solid #9dc9b14a;background:#0217218c;line-height:1.1}
+.steps button[aria-pressed=true],.steps button:hover{border-color:var(--glow);background:color-mix(in srgb,var(--glow) 15%,#07222c)}
+.growthControls .steps b{font:700 21px Georgia}
+.steps small{display:block;color:#e1f0dd;font-size:15px;margin-top:3px}
+#panel #grow{width:176px;margin:0;min-height:64px}
+.backGrowth{margin:0 auto 14px;padding:6px 15px;color:var(--gold)}
+.impactRing,.impactDust{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .lineup .transforming:has(.impactRing) .afterForm{animation:land .99s ease-out both,breathe 3s .99s ease-in-out infinite alternate}
+ .impactRing,.impactDust{display:block;position:absolute;bottom:-4%;width:100%;height:18%;pointer-events:none;border-radius:50%;animation:groundWave .53s .77s ease-out both}
+ .impactRing{border:4px solid #fff3cc;box-shadow:0 0 12px var(--glow),inset 0 0 12px var(--glow)}
+ .impactDust{background:radial-gradient(ellipse,#fff8dfcc,transparent 68%);animation-name:groundDust}
+ .lineup:has(.impactRing){animation:rumble .21s .77s ease-out}
+}
+@keyframes land{
+ 0%,43%{opacity:0;transform:scale(.66)}
+ 56%{opacity:1;filter:brightness(1.9) drop-shadow(0 0 22px var(--glow))}
+ 64%{transform:translateY(-12%) scale(1.04)}
+ 78%{transform:scale(1.08,.87)}
+ 90%{transform:scale(.985,1.03)}
+ to{transform:scale(1)}
+}
+@keyframes groundWave{from{opacity:1;transform:scale(.34)}to{opacity:0;transform:scale(1.52)}}
+@keyframes groundDust{from{opacity:.9;transform:scale(.8)}to{opacity:0;transform:translateY(-75%) scale(1.85,2.6)}}
+@keyframes rumble{20%{translate:0 5px}50%{translate:0 -3px}75%{translate:0 2px}}
+
+#verdict{display:flex;flex-direction:column;align-items:center}
+.scoreView{position:absolute;top:21px;right:69px;display:grid;gap:6px;text-align:left;letter-spacing:1.6px;text-transform:uppercase;font:700 14px 'Trebuchet MS';color:#ffdc95;text-shadow:0 2px 4px #080401}
+.scoreView select{width:279px;cursor:pointer;background:#05272ef5;color:#ffedbf;border:1px solid #efc67e;padding:11px 14px;border-radius:14px;font:700 19px 'Trebuchet MS';letter-spacing:0}
+.scoreView select:hover,.specimen select:hover{background:#104645}
+.journalOpen span.newLoot,.newLoot{padding:3px 9px;font:900 14px 'Trebuchet MS';border-radius:12px;background:#ffce66;color:#472204;margin-left:7px;text-shadow:none}
+#rewardNotice{padding:6px 36px;margin-top:8px;border-block:1px solid #ffdc857d;color:#ffe9a2;font:700 18px Georgia;background:linear-gradient(90deg,transparent,#58320def 18% 82%,transparent)}
+#rewardNotice:hover{color:white}
+.steps button:hover:not([aria-pressed=true]){background:#143839;border-color:#9dc9b199}
+.steps button[aria-pressed=true]{box-shadow:inset 0 -3px var(--glow)}
+.steps button:focus-visible{outline-offset:2px}
+#panel #grow{padding-inline:18px}
+#grow svg{min-width:20px;min-height:20px}
+#verdict h1.longTitle{font-size:37px;line-height:61px}
+.splitBoard .openerTip{position:absolute;left:11px;bottom:10px;padding:6px 11px;border-radius:18px;background:#031e23ed;border:1px solid #92d9c4;color:#baf9ea;font-size:15px;text-shadow:0 1px 2px #092127}

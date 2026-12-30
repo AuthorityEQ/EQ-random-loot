@@ -1,7 +1,24 @@
 'use strict';
-const art={"0":"./0.webp","1":"./1.webp","counters":"./counters.png","arena":"./arena.webp","cinder":"./cinder.webp","face6":"./face6.webp","face8":"./face8.webp","foes":"./foes.webp","ice":"./ice.webp","icons":"./icons.webp","oak":"./oak.webp","pack":"./pack.webp","pack2":"./pack2.webp","ring":"./ring.webp","summit":"./summit.webp","tusk":"./tusk.webp"};
+const art={"armor":"./plate-armor.webp","kings":"./plate-kings.webp","heads":"./heads.webp","pangaea":"./pangaea.webp","bog":"./bog.webp","0":"./0.webp","1":"./1.webp","counters":"./counters.png","arena":"./arena.webp","cinder":"./cinder.webp","face6":"./face6.webp","face8":"./face8.webp","foes":"./foes.webp","ice":"./ice.webp","icons":"./icons.webp","oak":"./oak.webp","pack":"./pack.webp","pack2":"./pack2.webp","ring":"./ring.webp","summit":"./summit.webp","tusk":"./tusk.webp"};
 
 const cells=[[[20,79,200,172,1402,1122,[]],[273,77,226,171,1402,1122,[]],[522,67,258,184,1402,1122,[]],[798,61,282,188,1402,1122,[]],[1083,23,302,231,1402,1122,[]]],[[18,373,209,145,1402,1122,[]],[239,351,258,168,1402,1122,[[0,0],[258,0],[258,79],[251,80],[251,90],[258,91],[258,168],[0,168]]],[491,331,290,194,1402,1122,[[0,0],[290,0],[290,91],[278,92],[278,105],[290,106],[290,194],[0,194],[0,77],[6,76],[6,51],[0,50]]],[770,321,302,208,1402,1122,[[0,0],[302,0],[302,96],[285,97],[285,164],[302,165],[302,208],[0,208],[0,87],[11,86],[11,48],[0,47]]],[1056,297,335,233,1402,1122,[[0,0],[335,0],[335,233],[0,233],[0,106],[16,105],[16,64],[0,63]]]],[[18,652,187,137,1402,1122,[]],[238,631,223,158,1402,1122,[]],[481,602,268,193,1402,1122,[[0,0],[268,0],[268,116],[255,117],[255,138],[268,139],[268,193],[0,193]]],[737,584,302,219,1402,1122,[[0,0],[302,0],[302,134],[285,135],[285,158],[302,159],[302,219],[0,219],[0,117],[12,116],[12,34],[0,33]]],[1023,552,375,252,1402,1122,[[0,0],[375,0],[375,252],[0,252],[0,155],[16,154],[16,49],[0,48]]]],[[28,940,182,126,1402,1122,[]],[244,926,223,144,1402,1122,[]],[493,900,253,179,1402,1122,[]],[771,881,273,202,1402,1122,[]],[1057,850,326,239,1402,1122,[]]],[[33,119,158,110,1254,1254,[]],[240,97,186,129,1254,1254,[]],[454,73,234,153,1254,1254,[]],[697,44,262,182,1254,1254,[[0,0],[262,0],[262,106],[250,107],[250,135],[262,136],[262,182],[0,182]]],[948,16,306,210,1254,1254,[[0,0],[306,0],[306,210],[0,210],[0,131],[11,130],[11,70],[0,69]]]],[[45,391,136,88,1254,1254,[]],[248,352,160,129,1254,1254,[]],[466,321,204,162,1254,1254,[]],[704,291,224,197,1254,1254,[]],[949,251,280,239,1254,1254,[]]],[[23,616,164,113,1254,1254,[]],[220,599,200,131,1254,1254,[]],[438,578,235,163,1254,1254,[]],[679,548,260,192,1254,1254,[]],[935,514,315,244,1254,1254,[[0,0],[315,0],[315,244],[0,244],[0,113],[4,112],[4,100],[0,99]]]],[[24,848,156,89,1254,1254,[]],[223,840,199,96,1254,1254,[]],[432,832,244,105,1254,1254,[]],[681,809,263,129,1254,1254,[[0,0],[263,0],[263,79],[261,80],[261,88],[263,89],[263,129],[0,129]]],[943,767,307,171,1254,1254,[]]],[[35,1117,141,92,1254,1254,[]],[222,1096,180,113,1254,1254,[]],[427,1067,226,147,1254,1254,[]],[664,1025,262,191,1254,1254,[]],[927,960,319,264,1254,1254,[]]]];
+// Keep the two original sheets for matches started before Prehistoric.
+const classicCells=cells.slice(),newHeads=[8,3,9,10,11],wildCards=[beasts[3].slice(),beasts[8].slice()];
+const newPlates={};
+function atlasRow(id,key,W,H,boxes){
+ newPlates[id]=boxes.map(([x,y,r,b,outline=[]])=>[x,y,r-x,b-y,W,H,outline,key])
+}
+atlasRow(8,'armor',1983,793,[[21,216,254,360],[304,149,600,359],[602,115,994,359],[1003,60,1431,359,[[0,0],[385,0],[428,145],[428,299],[0,299]]],[1406,0,1983,359,[[0,0],[577,0],[577,359],[60,359],[25,199],[0,150]]]]);
+atlasRow(3,'armor',1983,793,[[20,593,226,751],[268,540,584,748],[586,500,963,770],[978,443,1433,779],[1435,362,1983,789]]);
+atlasRow(9,'kings',1619,971,[[34,155,247,299],[252,111,534,300],[534,76,870,298],[870,52,1218,299,[[0,0],[348,0],[348,94],[328,94],[328,247],[0,247]]],[1197,4,1618,295,[[0,162],[26,114],[26,0],[421,0],[421,291],[0,291]]]]);
+atlasRow(10,'kings',1619,971,[[38,401,237,554],[249,364,525,556],[523,345,855,556],[849,316,1203,559],[1204,291,1619,560]]);
+atlasRow(11,'kings',1619,971,[[10,733,240,932,[[0,0],[230,0],[230,91],[205,91],[205,199],[0,199]]],[224,675,535,932,[[0,143],[28,122],[28,0],[311,0],[311,124],[259,194],[259,257],[0,257]]],[496,623,859,939,[[0,193],[46,171],[46,0],[363,0],[363,176],[307,230],[307,316],[0,316]]],[810,586,1209,940,[[0,241],[56,215],[56,0],[399,0],[399,211],[348,260],[348,354],[0,354]]],[1159,560,1617,941,[[0,257],[56,208],[56,0],[458,0],[458,381],[0,381]]]]);
+const swampForms=[[0,199,834,607,1921,819,[],'bog'],[854,0,1067,819,1921,819,[],'bog']];
+let classicArt=false;
+function bodyCell(id,n){
+ if(!classicArt&&id===3&&n>=3&&journalStyle('swamp'))return swampForms[n-3];
+ return ((!classicArt&&newPlates[id])||classicCells[id])[n]
+}
 const $=id=>document.getElementById(id), world=$('world'),camp=$('camp'),arena=$('arena'),overlay=$('overlay'),hud=$('hud'),panel=$('panel'),shade=$('shade');
 function fit(){world.style.setProperty('--zoom',Math.min(innerWidth/1440,innerHeight/810))}
 onresize=fit;fit();
@@ -21,17 +38,18 @@ const book=sym('M3 4Q7 2 12 5Q16 2 21 4V20Q16 18 12 21Q7 18 3 20ZM12 5V21');
 const roll=sym('M4 9a8 8 0 0115-2l1 2m0-6v6h-6M20 15a8 8 0 01-15 2l-1-2m0 6v-6h6');
 const swords=sym('M3 3L7 4 19 16 16 19 4 7ZM14 20L20 14M18 18L21 21M3 21L9 15M4 14L10 20M15 9L20 4M17 4L21 3 20 7',30);
 function face(id,n=0,cl='portrait'){
+ if(!classicArt&&newHeads.includes(id))return `<i class="face ${cl}" style="background-image:var(--heads);background-size:506% 506%;background-position:${.7+24.65*n}% ${.85+24.5*newHeads.indexOf(id)}%"></i>`;
  let alt=id===6||id===8,k=alt?'face'+id:Math.floor(id/4),x=alt?[0,1,4,7,11][n]%4:n,y=alt?Math.floor([0,1,4,7,11][n]/4):id%4;
  return `<i class="face ${cl}" style="background-image:var(--${k});background-size:${alt?'400% 300%':'500% 400%'};background-position:${100*x/(alt?3:4)}% ${100*y/(alt?2:3)}%"></i>`
 }
-const icon=(i,cl='')=>i>=22?rareIcon(i,cl):i>=16?counterIcon(i,cl):`<i class="icon ${cl}" style="background-image:var(--icons);background-size:400% 400%;background-position:${i%4*100/3}% ${Math.floor(i/4)*100/3}%"></i>`;
+const icon=(i,cl='')=>isRare(i)?rareIcon(i,cl):i>=16?counterIcon(i,cl):`<i class="icon ${cl}" style="background-image:var(--icons);background-size:400% 400%;background-position:${i%4*100/3}% ${Math.floor(i/4)*100/3}%"></i>`;
 // Each sheet is mapped in 500 reference units. Clip adjacent tails at cell edges.
 const xbounds=[
  [2,92,181,281,388,500],[2,82,176,278,376,500],[2,80,169,265,366,500],[3,80,170,269,375,500],
  [8,85,177,274,381,500],[9,85,174,274,374,500],[5,82,171,271,373,500],[5,82,171,270,376,500],[6,80,165,262,372,500]
 ],ybounds=[[3,87],[88,188],[189,290],[291,389],[0,92],[94,197],[199,299],[301,376],[377,493]];
 function rect(id,n=0,foe=false){
- if(!foe){const [x,y,w,h,W,H]=cells[id][n];return [id<4?'pack':'pack2',x/W,y/H,w/W,h/H]} let xs=xbounds[id],ys=ybounds[id];
+ if(!foe){const [x,y,w,h,W,H,,sheet]=bodyCell(id,n);return [sheet||(id<4?'pack':'pack2'),x/W,y/H,w/W,h/H]} let xs=xbounds[id],ys=ybounds[id];
  if(foe){
   let row=Math.floor(id/4);xs=row===3?[0,125,250,371,500]:[0,125,250,375,500];n=id%4;ys=[[5,108],[109,230],[243,363],[371,496]][row];
  }
@@ -40,7 +58,8 @@ function rect(id,n=0,foe=false){
 }
 function sprite(id,n,width,foe=false,cl=''){
  let [k,x,y,w,h]=rect(id,n,foe);
- return `<i class="sprite ${cl}" style="${foe?'':spriteClip(id,n)}width:${width}px;height:${width*h/w*(k==='pack'?.8:1)}px;background-image:var(--${k});background-size:${100/w}% ${100/h}%;background-position:${100*x/(1-w)}% ${100*y/(1-h)}%"></i>`
+ const ratio=foe?1:bodyCell(id,n)[5]/bodyCell(id,n)[4];
+ return `<i class="sprite ${cl}" style="${foe?'':spriteClip(id,n)}width:${width}px;height:${width*h/w*ratio}px;background-image:var(--${k});background-size:${100/w}% ${100/h}%;background-position:${100*x/(1-w)}% ${100*y/(1-h)}%"></i>`
 }
 const newGameButton='<button class="pill dark" id="reset" onclick="resetPrompt()">New Game</button>';
 
@@ -68,7 +87,7 @@ function pickPreview(k){
  }
  let data=cards[k];
  modal(`${icon(k)}<h2>${data[0]}</h2><p>${skillOffer(k).text}</p>
- <div class="tag band">Pick a recipient to lock in this ${k<8?'element':k>=22?'rare mutation':k>=16?'counter':'mutation'}</div>
+ <div class="tag band">Pick a recipient to lock in this ${k<8?'element':isRare(k)?'rare mutation':k>=16?'counter':'mutation'}</div>
  <div class="row">${s.team.map((h,j)=>{
  let prev=packInfo(s,h),a=fits(h,k,s)?packInfo(s,h,k):prev;
  let bonus=packBonus(s.team.map((u,n)=>j===n?{...u,mods:[...u.mods,k]}:u));
@@ -79,10 +98,10 @@ function pickPreview(k){
  <span style="color:${a.color}">${a.form} · ${stages[a.stage]}</span>
  <b class="gold small">${blocked(s,h,k)||(a.stage>prev.stage?'✦ Evolve now':a.stage===4?'Mythic upgrade':progressLabel(h.mods.length+1))}</b>
  ${a.active.filter(c=>!prev.active.includes(c)).map(c=>'<span class="small">'+c[2]+' · '+c[3]+'</span>').join('')}
- ${k===11&&fits(h,k,s)?'<span class="small" style="color:#e6baff">'+twinLabel(a)+'</span>':k>=22?'<div class="rareHelp">'+rareHint(k,h)+'</div>':recipientNote(newPartners(k,j))}
+ ${k===11&&fits(h,k,s)?'<span class="small" style="color:#e6baff">'+spiritLabel(a)+'</span>':isRare(k)?'<div class="rareHelp">'+rareHint(k,h)+'</div>':recipientNote(newPartners(k,j))}
  ${fits(h,k,s)&&bonus>packBonus(s.team)?'<span class="small">Pack bonus → +'+bonus+'%</span>':''}</button>`
  }).join('')}</div>
- <p class="tip">${k>=22?'Each rare is unique within your pack. Both rares can go on one animal.':k<8?'Two elements per animal · '+fusions.filter(f=>f[0]===k||f[1]===k).map(f=>cards[f[0]===k?f[1]:f[0]][0]+' → '+f[2]).join(' · '):'Max '+cap(k)+' per animal'+(k===8?' · A second copy increases the base hit to 126% ATK. The HP bonus keeps its cap.':'')}</p>${k===13?'<div class="linkTip">Only direct hits count. Shields, splash, poison and reflected hits do not trigger Briar Shell. Enemy defenses still apply.</div>':tipFor(k)}`)
+ <p class="tip">${isRare(k)?'Each rare is unique within your pack. Both rares can go on one animal.':k<8?'Two elements per animal · '+fusions.filter(f=>f[0]===k||f[1]===k).map(f=>cards[f[0]===k?f[1]:f[0]][0]+' → '+f[2]).join(' · '):'Max '+cap(k)+' per animal'+(k===8?' · A second copy increases the base hit to 126% ATK. The HP bonus keeps its cap.':'')}</p>${k===13?'<div class="linkTip">Only direct hits count. Shields, splash, poison and reflected hits do not trigger Briar Shell. Enemy defenses still apply.</div>':tipFor(k)}`)
  bindChoiceTips();
 }
 const playGlyph='<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M4 2L16 9 4 16Z"/></svg>';
@@ -91,6 +110,7 @@ const pauseGlyph=sym('M8 5V19M16 5V19',20);
 let preview=null;
 function stopPreview(){
  if(!preview)return;
+ preview.dispose?.();
  cancelAnimationFrame(preview.frame);sfx.fade('preview');
  preview=null;
 }
@@ -141,9 +161,9 @@ function playDemo(scene,drawFrame,paused,rate){
  slow.onclick=()=>{demo.rate=demo.rate===1?.5:1;slow.setAttribute('aria-pressed',demo.rate===.5)};
  $('rewindDemo').onclick=()=>{demo.elapsed=0;sfx.fade('preview');setPaused(false)};
  setPaused(paused);
- if(!images.foes.complete||!images.pack.complete||!images.pack2.complete){
-  Promise.all(['foes','pack','pack2'].map(k=>images[k].decode())).then(()=>{if(demo===preview)draw()});
- }
+ // Redraw a paused preview if it was opened before its sprite sheet decoded.
+ const loading=['foes','pack','pack2','armor','kings'].filter(k=>!images[k].complete);
+ if(loading.length)Promise.allSettled(loading.map(k=>images[k].decode())).then(()=>{if(demo===preview)draw()});
  toggle.focus({preventScroll:true});
 }
 
@@ -183,6 +203,7 @@ function paintUnit(g,u,foe,x,y,w,t,lean=0,hit=0){
  oval(g,x,y,w*.46,w*.105,'#0a160d89',tint,2.5);
  g.translate(x,y-bounce);g.rotate(lean);
  g.shadowColor=hit>0?'#fff5c0':'#211b0cd9';g.shadowBlur=hit>0?19:6;g.shadowOffsetY=3;
+ if(!foe)clipAnimal(u,w,h,g);
  g.drawImage(img,sx*img.width,sy*img.height,sw*img.width,sh*img.height,-w/2,-h,w,h);
  g.restore()
 }
@@ -288,20 +309,28 @@ function meleeImpact(g,a,hit,x,y,tx,ty,t,color){
 
 // The tryout uses a scripted skirmish so even a one-time or chance effect
 // is visible. The damage, heals and status changes run through Fight.
-const innateNames=['Pack howl','Stealth & Finisher','Charge','Web volley','Stomp','Constrict','Feather volley','Life steal','Shell guard'];
+const innateNames=['Pack howl','Stealth & Finisher','Charge','Sticky tongue','Stomp','Constrict','Feather volley','Life steal','Spiked armor','Bone Crush','Pounce','Canopy'];
+function setRosterArt(classic){
+ if(classicArt===classic)return;
+ classicArt=classic;
+ beasts[3]=classic?['Giant Spider','Web caster',wildCards[0][2].replace('Tongue','Web'),...wildCards[0].slice(3)]:wildCards[0];
+ beasts[8]=classic?['Snap Turtle',...wildCards[1].slice(1)]:wildCards[1];
+ innateNames[3]=classic?'Web volley':'Sticky tongue';innateNames[8]=classic?'Shell guard':'Spiked armor';
+ fusions[7][3]='Every third attack hatches a venomous '+(classic?'spiderling':'froglet')+'.'
+}
 function tryoutNote(id,mod){
  const tips=[
   'The orange ring shows splash damage.', 'Ice slows the main target.', 'Lightning arcs to two more enemies.',
   'Green numbers on the boar show poison ticks.', 'The wounded ally receives the heal.', 'The baby starts with extra HP and takes smaller hits.',
   'Hit 2 is a scripted crit. The violet glow grows with crit chance.', 'The gold bars show starting shields.', 'Watch for a second slash on even hits.',
-  'The baby starts wounded to show the stronger heal.', 'Faster movement and attacks are included in the stats.', 'The translucent twin attacks alongside the baby.',
+  'The baby starts wounded to show the stronger heal.', 'Faster movement and attacks are included in the stats.', 'The four spirits use basic attacks only.',
   'Pink stars hit all enemies on every basic hit.', 'The Hornet takes damage when it attacks.', 'Second sting is lethal. Revive shown in slow motion.', 'The third strike echoes to both nearby enemies.'
  ];
  return 'Sample fight · '+tips[mod]+(id===6?' The first sting is a scripted dodge.':'')
 }
-function twinLabel(a){
- const twin=spiritTwinStats(a);
- return 'Twin · '+twin.hp+' HP · '+twin.atk+' ATK'
+function spiritLabel(a){
+ const copy=spiritStats(a);
+ return spiritPack.count+' spirits · '+Number(copy.hp.toFixed(2))+' HP · '+Number(copy.atk.toFixed(2))+' ATK each'
 }
 function join(i){
  if(match.screen!=='pick'||!Number.isInteger(i)||i<0||i>=s.options.length)return;
@@ -320,6 +349,13 @@ function recruitOffer(i){
  const mod=skill?s.options[i]:null;
  return {id,mod,a:info({id,mods:skill?[mod]:[]},s.relics)}
 }
+// Day 1 has a single main animal per side. Show players when an innate
+// needs more bodies without changing the offer or scoring their build.
+function openerTip(id){
+ if(classicArt)return '';
+ const tip=({1:'No stealth solo',3:'Fragile solo',5:'Strong solo',6:'Fragile solo',8:'Strong solo',10:'No stealth solo'})[id];
+ return tip?'<span class="openerTip">'+tip+'</span>':''
+}
 function draftRecruit(){
  const d=match.day,skill=s.phase==='starterAbility',who=s.pendingSpecies;
  const title=skill?`Choose ${beasts[who][0]}’s first ability`:d===1?'Choose your starter':d===2?'Choose your second companion':'Complete your pack';
@@ -332,7 +368,7 @@ function draftRecruit(){
   const links=skill?newPartners(mod,s.team.length,id):[];
   return `<div class="frame choice pet splitCard">
    <button class="splitPreview" ${skill?`data-ability="${mod}"`:`data-baby="${i}"`} onclick="recruitPreview(${i})" aria-label="Preview ${name}">
-    <div class="${skill?'artBox':'portraitBox'}">${visual}<span class="tag">${role}</span>${synergyTag(links)}<span class="tryBaby">${playGlyph} Preview</span></div>
+    <div class="${skill?'artBox':'portraitBox'}">${visual}<span class="tag">${role}</span>${synergyTag(links)}${d===1&&!skill?openerTip(id):''}<span class="tryBaby">${playGlyph} Preview</span></div>
     <h2 ${skill?`style="color:${cards[mod][3]}"`:''}>${name}</h2>
     ${skill?`<div class="abilityText">${desc}</div><div class="projection">With ${name}</div>${statLine(a)}`:
       `${statLine(a)}<div class="innate"><span>${innateNames[id]}</span>${desc}</div>`}
@@ -363,7 +399,7 @@ function recruitPreview(i){
    <span>${skill?cards[mod][0]:beasts[id][0]}<small style="color:${skill?cards[mod][3]:'#95e7d2'}">${skill?mod<8?'Element':'Mutation':beasts[id][1]}</small></span></button>`
  }).join('');
  const stats=[['HP',a.hp],['ATK',a.atk],['Per hit',a.delay.toFixed(2)+'s'],['Range',a.range],['Speed',Math.round(a.speed)]];
- const note=mod===11?twinLabel(a)+' · Attacks alongside '+a.name+'.':skill?tryoutNote(id,mod):'Base stats · '+(id===6?'The first sting is a scripted dodge.':'Choose this species to reveal three abilities.');
+ const note=mod===11?spiritLabel(a):skill?tryoutNote(id,mod):'Base stats · '+(id===6?'The first sting is a scripted dodge.':'Choose this species to reveal three abilities.');
  const label=a.name+' demonstrating '+innateNames[id]+(skill?' and '+cards[mod][0]:'')+' against three enemies';
  modal(`<div class="attackPreview nursery">
  <div class="babyHead">
@@ -394,12 +430,13 @@ function tryoutScene(id,mod,base){
  const rear=body(enemyInfo(encounterStats(1,0),4),first+(id===4?63:71),22,Math.ceil(power*6));
  const foes=[front,shooter,rear];
  const mate=body({...info(baby(id===1?2:1)),ally:true,owner:0,size:75},-70,-44);
- const hasMate=[0,1,8].includes(id)||[4,7].includes(mod);
- const twin=mod===11?body({...hero,...spiritTwinStats(hero),ghost:true},-80,-43):null;
- const friends=[hero,...(hasMate?[mate]:[]),...(twin?[twin]:[])];
+ const hasMate=[0,1,8,10,11].includes(id)||[4,7].includes(mod);
+ const spirits=mod===11?Array.from({length:spiritPack.count},(_,j)=>
+  body({...spiritCopy(hero),size:hero.size*spiritPack.size},-110+j%2*40,j<2?-38:30)):[];
+ const friends=[hero,...(hasMate?[mate]:[]),...spirits];
  const units=[...foes,...friends];
  const f=Object.assign(Object.create(Fight.prototype),{
-  t:0,trial:false,allies:friends,enemies:foes,r:[],ranks:relics.map(()=>0),guard:id===8?.88:1,
+  t:0,trial:false,allies:friends,enemies:foes,r:[],ranks:relics.map(()=>0),guard:id===8?1-turtleShell.guard:1,
   stats:[{damage:0,kills:0,heal:0}],kills:0,emit(){}
  });
  if(id===1){front.max=power*30;front.hp=front.max*.45}
@@ -411,8 +448,12 @@ function tryoutScene(id,mod,base){
   const x=hx+u.x*demoScale;
   if(i<3)return {x,y:[groundY,149,267][i],w:[126,87,107][i]};
   if(u===hero)return {x,y:groundY,w:id===4||id===2?158:143};
-  const crowded=twin&&hasMate&&u===twin;
-  return {x:Math.max(62,x-(crowded?21:0)),y:crowded?266:136,w:crowded?80:87};
+  if(u.mini){
+   const j=spirits.indexOf(u);
+   if(hero.range>160)return {x:46+j*71,y:111,w:56};
+   return {x:hx-239+j%2*74,y:j<2?192:267,w:60}
+  }
+  return {x:Math.max(62,x),y:spirits.length?116:136,w:87};
  });
  const record=()=>units.map(u=>({hp:u.hp,shield:u.shield}));
  const initial=record(),events=[];
@@ -424,7 +465,7 @@ function tryoutScene(id,mod,base){
   const at=t+flight;
   moves.push({at,h,kind:'strike'});
   if(mod===3)for(const gap of [1,2])moves.push({at:at+gap,h,kind:'poison'});
-  if(twin)moves.push({at:at+.23,h,kind:'twin'});
+  if(spirits.length)moves.push({at:at+.23,h,kind:'spirits'});
   if(h===1||h===2||h===3&&id===6)moves.push({at:at+hero.delay*.49,h,kind:'return'});
   t+=hero.delay/(id===0&&h===4?1.35:1);
  }
@@ -437,13 +478,20 @@ function tryoutScene(id,mod,base){
   if(!target)continue;
   if(kind==='strike'){
    // Showcase a single Shadow critical on the second hit.
+   if(id===3){
+    move.webPath=[];
+    f.emit=(type,from,to)=>{if(type==='web')move.webPath.push(points[units.indexOf(to)])}
+   }
    f.attack(hero,target,mod===6&&h===2?0:.99)
   }else if(kind==='return'){
    if(shooter.hp<=0)continue;
    shooter.atk=mod===14&&h===2?hero.max*2:Math.max(7,Math.round(power*.55));
    f.strike(shooter,hero,h===1?0:3)
-  }else if(kind==='twin'){
-   f.attack(twin,target,.99)
+  }else if(kind==='spirits'){
+   for(const spirit of spirits){
+    const victim=foes.find(u=>u.hp>0);
+    if(victim)f.attack(spirit,victim,.99)
+   }
   }else if(kind==='poison'){
    f.hurt(hero,front,power*.5,'#bafa57')
   }
@@ -462,14 +510,15 @@ function tryoutScene(id,mod,base){
    events.push({...move,at,before,after,changes:changes(before,after),evade,kill:before[0].hp>0&&!after[0].hp});
   }
  }
- return {hero,id,mod,events,initial,units,points,hx,range,start,flight,duration:events.at(-1).at+1.35}
+ const drawOrder=[...units.slice(4).map((_,i)=>i+4),1,0,2,3];
+ return {hero,id,mod,events,initial,units,points,drawOrder,hx,range,start,flight,duration:events.at(-1).at+1.35}
 }
 
 
 function tryoutStatus(scene,event){
  if(!event)return ['Getting into range',''];
  const {id,mod}=scene,{h,kind}=event;
- const trait=({0:h===4?'Pack howl':null,1:'Finisher',2:h%4===1?'Charge':null,3:'Web volley',4:h%3===0?'Stomp':null,5:h%3===0?'Constrict':null,6:'Feather volley',7:'Life steal'})[id];
+ const trait=({0:h===4?'Pack howl':null,1:'Finisher',2:h%4===1?'Charge':null,3:innateNames[3],4:h%3===0?'Stomp':null,5:h%3===0?'Constrict':null,6:'Feather volley',7:'Life steal',9:h%3===1?'Bone Crush':null,10:h===1?'Pounce':null,11:h%3===1?'Canopy':null})[id];
  const proc=([true,true,true,true,true,true,h===2,false,h%2===0,true,true,true,true,false,false,h%3===0])[mod];
  return ['Hit '+h+(trait?' · '+trait:''),proc?cards[mod][0]:'',!!trait,proc]
 }
@@ -494,7 +543,41 @@ function waveFX(g,p,r,v,color){
 function showStatus(g,p,text,color){
  callout(g,text,p.x,p.y-p.w*.26,color,17)
 }
+// The showcase and battlefield trace the same web path, one thinner strand per hop.
+const webHopTime=.09;
+const webDelay=(event,point)=>Math.max(0,event?.webPath?.indexOf(point)??0)*webHopTime;
+function webThread(g,x,y,X,Y,age,hop){
+ const t=age-hop*webHopTime;
+ if(t<0||t>=.37)return;
+ const progress=unit(t/webHopTime),width=[3,2.1,1.25][hop];
+ g.save();
+ g.globalAlpha*=1-unit((t-.13)/.24);
+ g.lineCap='round';g.shadowColor='#af9eff';g.shadowBlur=7;
+ const dx=X-x,dy=Y-y,len=Math.hypot(dx,dy)||1;
+ if(!classicArt){
+  const tipX=x+dx*progress,tipY=y+dy*progress;
+  g.shadowColor='#ae1c4a';
+  for(const [tint,r] of [['#820d30',3.6],['#ff7089',2.5],['#ffd0c1',.8]]){
+   g.beginPath();g.moveTo(x,y);g.quadraticCurveTo((x+tipX)/2,(y+tipY)/2+23*(1-progress*.8),tipX,tipY);
+   g.strokeStyle=tint;g.lineWidth=r*width;g.stroke()
+  }
+  oval(g,tipX,tipY,width*3,width*2.4,'#ff8298','#8b133c',2);
+  g.restore();return
+ }
+ for(let j=-1;j<=1;j++){
+  let px=x,py=y;
+  for(let i=1;i<=9;i++){
+   const u=progress*i/9,bend=Math.sin(u*Math.PI)*width*3*j;
+   const nx=x+dx*u-bend*dy/len,ny=y+dy*u+bend*dx/len;
+   beam(g,px,py,nx,ny,j?'#ded3ff':'#fff',j?width*.45:width);
+   px=nx;py=ny
+  }
+ }
+ glow(g,x+dx*progress,y+dy*progress,4+width*2,'#c6b2ff');
+ g.restore()
+}
 function webFX(g,p){
+ if(!classicArt){waveFX(g,p,p.w*.38,.55,'#ff92b7');return}
  g.save();g.strokeStyle='#f2edff';g.lineWidth=1.6;g.globalAlpha*=.85;
  g.translate(p.x,p.y-p.w*.4);
  for(let j=0;j<7;j++){
@@ -526,9 +609,19 @@ function strikeFX(g,scene,e,t){
  const {id,mod,points,flight}=scene;
  const [b,high,low,a]=points,p=t-e.at,h=e.h;
  const color=cards[mod]?.[3]||'#ffe8a5',on=unit((p+flight)/flight);
+ if(id===3){
+  let from=a;
+  for(const [hop,to] of e.webPath.entries()){
+   const age=p<0?webHopTime*on:p+webHopTime;
+   webThread(g,from.x,from.y-from.w*.4,to.x,to.y-to.w*.4,age,hop);
+   if(p>=hop*webHopTime&&p<hop*webHopTime+.32)webFX(g,to);
+   from=to
+  }
+ }
  if(p<0){
-  if(id===3||id===6){
-   for(const dest of [b,high,low])bolt(g,a.x+43,a.y-65,dest.x,dest.y-43,on,id===3?'#e5d7ff':'#82edff',id===3?5:2)
+  if(id===3)return;
+  if(id===6){
+   for(const dest of [b,high,low])bolt(g,a.x+43,a.y-65,dest.x,dest.y-43,on,'#82edff',2)
   }else swipe(g,b.x-24,b.y-50,p+flight,color);
   return
  }
@@ -539,10 +632,12 @@ function strikeFX(g,scene,e,t){
  }
  if(id===2&&h%4===1)waveFX(g,b,137*demoScale,p/.7,'#ffce50');
  if(id===4&&h%3===0)waveFX(g,a,173*demoScale,p/.69,'#ffdb76');
+ if(id===9&&h%3===1){waveFX(g,b,70,p/.5,'#ff8240');showStatus(g,b,'Cracked','#ffba80')}
+ if(id===10&&h===1)showStatus(g,b,'Pounce','#9eeaff');
+ if(id===11&&h%3===1)for(const q of points.slice(3,5))if(e.after[points.indexOf(q)].shield>e.before[points.indexOf(q)].shield)waveFX(g,q,86,p/.6,'#74ffbb');
  if(id===5&&h%3===0){
   for(let i=0;i<3;i++)oval(g,b.x,b.y-26-i*12,37+6*Math.sin(p*9),9,null,'#78ffb3',3)
  }
- if(id===3)for(const q of points.slice(0,3))webFX(g,q);
  if(mod===0)waveFX(g,b,105*demoScale,p/.6,'#ff7d26');
  if(mod===2&&p<.58){
   chain(g,b,low,unit(p/.51),'#ffde46');
@@ -557,13 +652,15 @@ function strikeFX(g,scene,e,t){
  if(mod===10)for(let i=0;i<4;i++)beam(g,a.x-85,a.y-37-i*13,a.x-42,a.y-37-i*13,'#8aeaff',2);
  for(let j=0;j<3;j++){
   const q=points[j];
-  if(e.changes[j]<0)sparks(g,q.x-12,q.y-44,p/.35,color,j?8:14);
+  const sinceHit=p-webDelay(e,q);
+  if(sinceHit<0)continue;
+  if(e.changes[j]<0)sparks(g,q.x-12,q.y-44,sinceHit/.35,color,j?8:14);
   if(e.after[j].hp<=0)continue;
   if(id===4&&h%3===0&&p<mammothStomp.stun)showStatus(g,q,'Stunned','#ffe29d');
   else if(id===5&&h%3===0&&!j)showStatus(g,q,'Bound','#95ffc5');
   else if(mod===1&&!j)showStatus(g,q,'Chilled','#98e7ff');
   else if(mod===6&&h===2&&!j)showStatus(g,q,'Critical hit','#eac3ff');
-  else if(id===3)showStatus(g,q,'Slowed','#efe6ff');
+  else if(id===3&&e.webPath.includes(q))showStatus(g,q,'Slowed','#efe6ff');
   else if(id===1&&!j)showStatus(g,q,'2× hit','#ffdd96')
  }
  for(let j=3;j<points.length;j++)if(e.changes[j]>0){
@@ -582,7 +679,7 @@ function drawTryout(g,scene,t){
  const elapsed=cast?t-cast.at:99,react=reaction?t-reaction.at:99;
  const [title,gift,innateOn,giftOn]=tryoutStatus(scene,cast);
  let label=title+(gift?' · '+gift:'');
- const stealth=id===1&&t<start+flight;
+ const stealth=(id===1||id===10)&&t<start+flight;
  if(stealth)label='Stealth · Hidden until the first bite';
  const down=!!reaction?.lethal,reborn=reaction?.reborn&&react<1.02;
  if(down)label='Lethal hit · 0 HP';
@@ -593,7 +690,7 @@ function drawTryout(g,scene,t){
   else if(mod===5)label='Earth · Reduced damage'
  }
  const passive=[5,7,10,11].includes(mod);
- $('trait').classList.toggle('lit',stealth||id===8||!!innateOn&&elapsed<.75||!!reaction?.evade&&react<.6);
+ $('trait')?.classList.toggle('lit',stealth||id===8||!!innateOn&&elapsed<.75||!!reaction?.evade&&react<.6);
  $('gift')?.classList.toggle('lit',passive||!!giftOn&&elapsed<.68||react<.7&&mod===13||!!reborn);
  const entry=clamp((start-t)*(stealth?115:hero.speed)*demoScale,0,Math.min(hx-78,145));
  const jump=Math.sin(unit((elapsed+flight)/(flight+.24))*Math.PI);
@@ -625,11 +722,11 @@ function drawTryout(g,scene,t){
   const q=points[j],x=j===3?anchor:q.x;
   oval(g,x,q.y-q.w*.41,q.w*.57,q.w*.57,mod===7?'#ffd75839':'#cf853628',cards[mod][3],3)
  }
- for(const j of [4,5,1,0,2,3]){
+ for(const j of scene.drawOrder){
   const q=points[j];if(!q)continue;
-  const u=units[j],v=health[j];
-  const hurt=events.findLast(e=>e.at<=t&&e.changes[j]<0);
-  const age=hurt?t-hurt.at:100;
+  const u=units[j],v=latest&&t<latest.at+webDelay(latest,q)?latest.before[j]:health[j];
+  const hurt=events.findLast(e=>e.changes[j]<0&&e.at+webDelay(e,q)<=t);
+  const age=hurt?t-hurt.at-webDelay(hurt,q):100;
   const flash=unit(1-age/.22),knock=flash*12;
   const fall=!v.hp?unit(age/.4):0;
   if(fall>=1)continue;
@@ -666,18 +763,23 @@ function drawTryout(g,scene,t){
   if(age<-.36||age>1.12)continue;
   if(e.kind==='strike'&&age>=-flight&&age<Math.min(.76,hero.delay))strikeFX(g,scene,e,t);
   if(e.kind==='return'&&age>=-.27&&age<.52)counterFX(g,scene,e,t);
-  if(e.kind==='twin'&&age<0&&age>=-.22){
-   const q=points.at(-1);bolt(g,q.x,q.y-38,points[0].x,groundY-51,1+age/.22,'#c583ff',2)
+  if(e.kind==='spirits'&&age<0&&age>=-.22){
+   const target=points[e.before.findIndex(v=>v.hp>0)];
+   for(let j=4;j<units.length;j++)if(units[j].mini){
+    const q=points[j];
+    bolt(g,q.x,q.y-24,target.x,target.y-51,1+age/.22,'#c583ff',2)
+   }
   }
   if(e.kind==='poison'&&age>=0&&age<.4)sparks(g,points[0].x,groundY-45,age/.4,'#b7f541',9);
-  if(age<0||age>.62)continue;
+  if(age<0||age>.62+(e.webPath?2*webHopTime:0))continue;
   for(let j=0;j<points.length;j++){
    const d=e.changes[j],q=points[j];
-   if(!d||events.some(l=>l.at>e.at&&l.at<=t&&l.changes[j]!==0&&l.kind===e.kind))continue;
-   const side=e.kind==='return'||e.reborn?-1:e.kind==='twin'||e.kind==='poison'?1:0;
+   const sinceHit=age-webDelay(e,q);
+   if(!d||sinceHit<0||sinceHit>.62||events.some(l=>l.at>e.at&&l.at+webDelay(l,q)<=t&&l.changes[j]!==0&&l.kind===e.kind))continue;
+   const side=e.kind==='return'||e.reborn?-1:e.kind==='spirits'||e.kind==='poison'?1:0;
    const x=clamp(q.x+side*46+(j===2?20:0),32,925);
-   const y=Math.max(j===1?76:j===2?187:70,q.y-q.w*.82-11-20*unit(age/.43)+side*17);
-   const tint=d>0?'#8aff9c':e.kind==='poison'?'#c4ff6d':e.kind==='twin'?'#e6baff':'#ffe8a5';
+   const y=Math.max(j===1?76:j===2?187:70,q.y-q.w*.82-11-20*unit(sinceHit/.43)+side*17);
+   const tint=d>0?'#8aff9c':e.kind==='poison'?'#c4ff6d':e.kind==='spirits'?'#e6baff':'#ffe8a5';
    callout(g,(d>0?'+':'−')+Math.max(1,Math.round(Math.abs(d))),x,y,tint,side?19:26)
   }
  }
@@ -723,6 +825,7 @@ function commonNames(names){
  return {from:same('from'),to:same('to'),third:same('third')}
 }
 function tipFor(k){
+ if(k===18)return '<div class="linkTip">The first slow lands. The next is blocked and clears the slow. Stuns, binds, freezes, Poison and Wound each follow their own count.</div>';
  const options=partnerOptions(k),all=options.flat();
  if(!all.length){
   const def=synergies.find(l=>l.ids.includes(k));
@@ -768,7 +871,7 @@ function bindChoiceTips(){
 }
 function linkGuide(){
  const active=packLinks(s.team);
- return '<div class="synergyIntro">Pair skills on <b>two living animals</b>. Each synergy shares one cooldown. Twins and hatchlings can’t trigger it.</div>'+
+ return '<div class="synergyIntro">Pair skills on <b>two living animals</b>. Each synergy shares one cooldown. Mini spirits and hatchlings can’t trigger it.</div>'+
  '<div class="dual synergyGrid">'+synergies.map((_,id)=>guidePair(id,active.filter(l=>l.id===id))).join('')+'</div>'
 }
 function guidePair(id,pairs,selected=0){
@@ -904,12 +1007,12 @@ function drawSynergy(e,r,labels){
 
 
 const domains=[
- {art:'tusk',place:'Stampede Grounds',elder:'The Dust Eclipse',hue:'#ffb13c',shadow:'#9e310c',moniker:'The Sultan of Squeal'},
- {art:'oak',place:'Hollow Grove',elder:'The Blighted Hollow',hue:'#94f679',shadow:'#115f4b',moniker:'The Undertimber'},
- {art:'ice',place:'Glacier Pass',elder:'The Endless Winter',hue:'#99ecff',shadow:'#154390',moniker:'The Abominable Showman'},
- {art:'cinder',place:'Cinder Crown',elder:'The Last Eruption',hue:'#ff7949',shadow:'#ab1525',moniker:'The Scalyweight Champion'}
+ {art:'pangaea',place:'Tar Pit Valley',elder:'The Dust Eclipse',hue:'#ffb13c',shadow:'#9e310c',moniker:'The Sultan of Squeal'},
+ {art:'pangaea',place:'Fern Hollow',elder:'The Blighted Hollow',hue:'#94f679',shadow:'#115f4b',moniker:'The Undertimber'},
+ {art:'ice',place:'Mammoth Pass',elder:'The Endless Winter',hue:'#99ecff',shadow:'#154390',moniker:'The Abominable Showman'},
+ {art:'cinder',place:'The Last Eruption',elder:'The Last Eruption',hue:'#ff7949',shadow:'#ab1525',moniker:'The Scalyweight Champion'}
 ];
-const regionIndex=day=>Math.floor((day-1)/5)%4;
+const regionIndex=day=>day>=15?3:day>=11?2:day>=6?0:1;
 const region=day=>domains[regionIndex(day)];
 const regionName=day=>day>20?region(day).elder:region(day).place;
 const minimized=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -917,10 +1020,10 @@ const fleck=n=>{const v=Math.sin(n*78.233+3.476)*43758.5453;return v-Math.floor(
 const ease=t=>1-(1-unit(t))**3;
 function arenaStyle(day){
  const d=region(day),index=regionIndex(day);
- const ground=day<=2?'arena':d.art;
+ const ground=d.art;
  const filter=day>20?['hue-rotate(-24deg) saturate(1.12) brightness(.74)','hue-rotate(72deg) saturate(1.3)','hue-rotate(25deg) saturate(1.45) brightness(.77)','hue-rotate(-12deg) saturate(1.52) contrast(1.13)'][index]:
   day%5===0?'none':day%5===4?'brightness(.94) saturate(1.12)':'brightness(1.05) saturate(.94)';
- return (ground==='arena'?'':'--arena:var(--'+ground+');')+'--season:'+filter+';--accent:'+d.hue+';--shade:'+d.shadow
+ return (ground==='arena'?'':'--arena:var(--'+ground+');')+'--land-y:'+(index===0?'bottom':'top')+';--land-size:'+(ground==='pangaea'?'100% 200%':'cover')+';--season:'+filter+(journalStyle('dusk')?' hue-rotate(-32deg) saturate(1.32) brightness(.82)':'')+';--accent:'+d.hue+';--shade:'+d.shadow
 }
 
 function drift(g,t,index,amount,storm=0){
@@ -950,7 +1053,7 @@ function drift(g,t,index,amount,storm=0){
  g.restore()
 }
 
-const skins={};const ctx=$('field').getContext('2d');
+const skins=new Map();const ctx=$('field').getContext('2d');
 const resultHoldSeconds=2.4;
 let effects=[],last=0,acc=0,resultAge=null;
 
@@ -959,7 +1062,7 @@ function controls(){
 }
 function pause(v){paused=v;if(v)sfx.fade('battle');sfx.environment();controls()}
 function setSpeed(i){speed=i;pause(false)}
-function eventFX(k,a,b,c,crit){
+function eventFX(k,a,b,c,crit,hop=0){
  if(k==='link'){
   effects.push({k,id:c.id,advanced:c.advanced,partner:a,actor:b,target:c.target,x:c.target.x,y:c.target.y-c.target.size*.4,age:0,len:1.14});
   return;
@@ -969,8 +1072,8 @@ function eventFX(k,a,b,c,crit){
  let text=k==='call'||k==='text',down=k==='down',len=k==='star'?.4:text?(k==='call'?1.1:.72):down?.45:k==='ring'?.36:k==='web'?.55:.24;
  let x=a.x,y=a.y-a.size*.39;
  if(text&&k!=='call'&&!crit&&this.enemies.length>22&&!a.ally&&effects.filter(e=>e.k==='text').length>18)return;
- effects.push({k,x,y,endX:b?.x,endY:b?.y-b?.size*.38,x2:rnd(40)-20,age:0,len,b,c,crit,actor:down?a:null,foe:!a.ally,source:a.id,boss:a.boss,seed:Math.random()*6});
- sfx.combat(k,a,b,c,crit);
+ effects.push({k,x,y,endX:b?.x,endY:b?.y-b?.size*.38,x2:rnd(40)-20,age:0,len,b,c,crit,hop,actor:down?a:null,foe:!a.ally,source:a.id,boss:a.boss,seed:Math.random()*6});
+ if(!hop)sfx.combat(k,a,b,c,crit);
 }
 
 function ellipse(x,y,w,h,color){
@@ -1014,17 +1117,25 @@ function drawAnimal(a,dead=0){
  }else if(a.ally||a.frozen>0||a.ward||a.boss){
   ctx.shadowBlur=a.ally?8+a.stage*6:7;ctx.shadowColor=a.spiritUntil?'#ff9ed4':a.frozen>0?'cyan':a.ward?'#ad51ff':a.ghost?'#bf93ff':a.color||'#ff5311';
  }
- if(a.ally)clipAnimal(a,w,h);if(a.ally&&a.element!=null){
-  let key=a.id+'-'+a.stage+'-'+a.element;
-  if(!skins[key]){
-   let skin=document.createElement('canvas');skin.width=Math.round(sw*img.width);skin.height=Math.round(sh*img.height);
-   let g=skin.getContext('2d');g.drawImage(img,sx*img.width,sy*img.height,sw*img.width,sh*img.height,0,0,skin.width,skin.height);
-   g.globalCompositeOperation='source-atop';
-   let glow=g.createLinearGradient(0,0,skin.width*.6,skin.height);
-   glow.addColorStop(0,a.color+'bc');glow.addColorStop(.6,a.color+'32');glow.addColorStop(1,a.color+'87');
-   g.fillStyle=glow;g.fillRect(0,0,skin.width,skin.height);skins[key]=skin;
+ if(a.ally&&(a.element!=null||bodyCell(a.id,a.stage)[6].length)){
+  // Cut out the silhouette first so the glow can extend past the atlas crop.
+  const key=k+'-'+a.id+'-'+a.stage+'-'+a.element;
+  if(!skins.has(key)){
+   const skin=document.createElement('canvas');skin.width=Math.round(sw*img.width);skin.height=Math.round(sh*img.height);
+   const g=skin.getContext('2d');
+   g.save();g.translate(skin.width/2,skin.height);clipAnimal(a,skin.width,skin.height,g);
+   g.drawImage(img,sx*img.width,sy*img.height,sw*img.width,sh*img.height,-skin.width/2,-skin.height,skin.width,skin.height);
+   g.restore();
+   if(a.element!=null){
+    g.globalCompositeOperation='source-atop';
+    const glow=g.createLinearGradient(0,0,skin.width*.6,skin.height);
+    glow.addColorStop(0,a.color+'bc');glow.addColorStop(.6,a.color+'32');glow.addColorStop(1,a.color+'87');
+    g.fillStyle=glow;g.fillRect(0,0,skin.width,skin.height)
+   }
+   if(skins.size>=24)skins.delete(skins.keys().next().value);
+   skins.set(key,skin)
   }
-  ctx.drawImage(skins[key],-w*.5,-h,w,h);
+  ctx.drawImage(skins.get(key),-w*.5,-h,w,h);
  }else ctx.drawImage(img,sx*img.width,sy*img.height,sw*img.width,sh*img.height,-w*.5,-h,w,h);
  ctx.restore();
  if(dead)return;
@@ -1070,15 +1181,15 @@ function renderFX(e){
   ctx.lineWidth=6*(1-r);ctx.strokeStyle=b;
   ctx.beginPath();ctx.ellipse(x,y,rad,rad*.61,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle=b+'30';ctx.fill();
   for(let i=0;i<11;i++)ellipse(x+Math.cos(seed+i*2.4)*rad,y+Math.sin(seed+i*2.4)*rad*.61,4,4,'#fff8d4')
- }else if(k==='bolt'||k==='web'){
+ }else if(k==='web'){
+  webThread(ctx,x,y,X,Y,age,e.hop)
+ }else if(k==='bolt'){
   ctx.shadowColor=c;ctx.shadowBlur=9;
-  for(let j=0;j<(k==='web'?3:1);j++){
-   let px=x,py=y;
-   for(let i=1;i<=9;i++){
-    let t=i/9,nx=x+(X-x)*t,ny=y+(Y-y)*t+(k==='web'?Math.sin(t*Math.PI)*12*(j-1):i===9?0:Math.sin(i*8+seed)*16);
-    if(k==='bolt')line(px,py,nx,ny,c,8);
-    line(px,py,nx,ny,'#fff',k==='bolt'?2.6:1.3);px=nx;py=ny;
-   }
+  let px=x,py=y;
+  for(let i=1;i<=9;i++){
+   let t=i/9,nx=x+(X-x)*t,ny=y+(Y-y)*t+(i===9?0:Math.sin(i*8+seed)*16);
+   line(px,py,nx,ny,c,8);
+   line(px,py,nx,ny,'#fff',2.6);px=nx;py=ny;
   }
  }else if(k==='shot'){
   const tone=e.foe?({2:'#ffc44d',5:'#d571ff',9:'#b9ed51',15:'#ff642d'})[e.source]||c:c;
@@ -1138,10 +1249,10 @@ function skillText(k,n=1){
  }
 }
 function skillDetail(k,a){
- if(k===11)return twinLabel(a);
+ if(k===11)return spiritLabel(a);
  const count=a.stacks[k]||1,m=a.m[k];
  if(k===12)return 'Includes the original target and summons. Extra hits and kills do not trigger another pulse.';
- if(k===13&&a.id===8)return 'With Snap Turtle’s shell, '+skillPct(45+100*briarRate*m)+' total before the attacker’s defenses.';
+ if(k===13&&a.id===8)return 'With '+a.name+'’s armor, '+skillPct(100*(turtleShell.reflection+briarRate*m))+' total before the attacker’s defenses.';
  if(k===13)return 'Excludes shields, splash, poison and reflections. Enemy defenses still apply.';
  if(k===3&&a.has(8))return 'Nightshade doubles this to '+skillPct(200*m)+'.';
  if(k===4&&a.has(10))return 'Bloom doubles this to '+skillPct(60*m)+'.';
@@ -1175,19 +1286,32 @@ function skillOffer(k){
 // A single growth scale for the draft, pack inspection and the reveal.
 // Separate a few overlapping tails and horns on the original shared sheets.
 function spriteClip(id,n){
- const [,,W,H,,,points]=cells[id][n];
+ const [,,W,H,,,points]=bodyCell(id,n);
  return points.length?'clip-path:polygon('+points.map(([x,y])=>(100*x/W)+'% '+(100*y/H)+'%').join(',')+');':''
 }
-function clipAnimal(a,w,h){
- const [,,W,H,,,points]=cells[a.id][a.stage];
+function clipAnimal(a,w,h,g=ctx){
+ const [,,W,H,,,points]=bodyCell(a.id,a.stage);
  if(!points.length)return;
- ctx.beginPath();
- for(const [x,y] of points)ctx.lineTo((x/W-.5)*w,(y/H-1)*h);
- ctx.closePath();ctx.clip()
+ g.beginPath();
+ for(const [x,y] of points)g.lineTo((x/W-.5)*w,(y/H-1)*h);
+ g.closePath();g.clip()
 }
 const tierColors=['#c9f6e8','#87f2b9','#89dbff','#efafff','#ffe17d'];
-function stageRail(id,at=-1){
- return '<div class="tier stages">'+seq(5,n=>'<div style="--glow:'+tierColors[n]+'" class="'+(n===at?'current':'')+'">'+sprite(id,n,[76,105,135,156,183][n])+'<span>'+stages[n]+'</span><small>'+(n===0?'Recruit':milestones[n]+' upgrades')+'</small></div>')+'</div>'
+// Only the artwork grows at different rates. All species reach the same
+// reference width by Alpha. Never pass these dimensions into Duel.
+const hatchlingScale=[.90,.80,1.08,.62,1.08,.90,.80,1,1.03,1.06,.91,1.08];
+function growthScale(id,n){
+ if(classicArt)return [2,4].includes(id)?1.08:1;
+ return 1+(hatchlingScale[id]-1)*[1,.72,.46,0,0][n]
+}
+const stageWidth=(id,n)=>[105,156,204,250,298][n]*growthScale(id,n);
+function evolutionArt(id,n,width,previousWidth){
+ const before=previousWidth?sprite(id,n-1,previousWidth,false,'beforeForm'):'';
+ const impact=previousWidth&&n>=3?'<i class="impactRing" aria-hidden="true"></i><i class="impactDust" aria-hidden="true"></i>':'';
+ return '<div class="evoArt">'+before+sprite(id,n,width,false,'afterForm')+impact+'</div>'
+}
+function stageRail(id,at=-1,large=false){
+ return '<div class="tier stages">'+seq(5,n=>'<div style="--glow:'+tierColors[n]+'" class="'+(n===at?'current':'')+'">'+sprite(id,n,(large?[113,152,188,221,266]:[76,105,135,156,183])[n]*growthScale(id,n))+'<span>'+stages[n]+'</span><small>'+(n===0?'Recruit':milestones[n]+' upgrades')+'</small></div>')+'</div>'
 }
 function showStages(i){
  const {id}=recruitOffer(i);
@@ -1204,29 +1328,29 @@ function dots(h){
  return '<div class="gold small">'+progressLabel(h.mods.length)+'</div>'
 }
 function counterGuide(){
- return '<p>Counter cards answer the opposing pack you saw yesterday. They can appear on upgrade days, with a guaranteed offer on Days 6 and 10 if a matching counter is available. One copy of each per animal. They use no element slots.</p>'+
- '<div class="dual counterGuide">'+counterCards.map(([name,desc,,color],i)=>'<div class="combo">'+icon(i+16)+'<div><b style="color:'+color+'">'+name+'</b><small>Against '+counterLabels[i].toLowerCase()+'</small>'+desc+'</div></div>').join('')+'</div>'
+ return '<p>Counter cards answer the opposing pack you saw yesterday. They can appear on upgrade days, with a guaranteed offer on Day 10 if a matching counter is available. One copy of each per animal. They use no element slots.</p>'+
+ '<div class="dual counterGuide">'+counterCards.map(([name,desc,,color],i)=>'<div class="combo">'+icon(counterIds[i])+'<div><b style="color:'+color+'">'+name+'</b><small>Against '+counterLabels[i].toLowerCase()+'</small>'+desc+'</div></div>').join('')+'</div>'
 }
 function combatNotes(records,index){
  const rows=records.flatMap(r=>index===-1?r.stats:[r.stats[index]]).filter(Boolean);
  const total=k=>rows.reduce((v,r)=>v+(r[k]||0),0);
- const values=[['denied','healing denied',17],['stripped','shield removed',21]].filter(([k])=>total(k)>0);
+ const values=[['denied','healing denied',17],['stripped','shield removed',21],['resisted',total('resisted')===1?'debuff resisted':'debuffs resisted',18]].filter(([k])=>total(k)>0);
  return values.length?'<div class="counterStats">'+values.map(([k,text,i])=>'<span>'+icon(i,'tiny')+cards[i][0]+' · '+fmtStat(total(k))+' '+text+'</span>').join('')+'</div>':''
 }
 function parade(i,team){
  const turn=match.locked[i][0];
  const actors=team.map(h=>info(h));
  const widths=actors.map(a=>{
-  const [,,w,h]=cells[a.id][a.stage];
-  return Math.min(236*w/h,[125,169,212,251,298][a.stage]*(team.length===1?1.75:team.length===2?1.13:1))
+  const [,,w,h]=bodyCell(a.id,a.stage);
+  return Math.min(236*w/h,[125,169,212,251,298][a.stage]*growthScale(a.id,a.stage)*(team.length===1?1.75:team.length===2?1.13:1))
  });
  const scale=Math.min(1,594/widths.reduce((sum,v)=>sum+v,0));
  return '<div class="lineup '+tone(i)+' pets'+team.length+'">'+team.map((h,j)=>{
   const a=actors[j],level=a.stage,growing=turn===j&&!isRecruitDay(match.day)&&evolves(h.mods.length);
   const w=Math.round(widths[j]*scale),accent=tierColors[level];
-  const before=growing?sprite(h.id,level-1,Math.round(w*.73),false,'beforeForm'):'';
-  return '<button style="--scale:'+w+'px;--glow:'+accent+';--tint:'+a.color+'" class="formUnit rank'+level+(growing?' transforming':'')+'" onclick="inspectAnimal('+i+','+j+')" title="'+a.name+' · '+a.form+'">'+
-   '<div class="evoArt">'+before+sprite(h.id,level,w,false,'afterForm')+'</div>'+
+  const old=growing?Math.round(w*stageWidth(h.id,level-1)/stageWidth(h.id,level)):0;
+  return '<button style="--scale:'+Math.max(118,w)+'px;--body:'+w+'px;--glow:'+accent+';--tint:'+a.color+'" class="formUnit rank'+level+(growing?' transforming':'')+'" onclick="inspectAnimal('+i+','+j+')" title="'+a.name+' · '+a.form+'">'+
+   evolutionArt(h.id,level,w,old)+
    '<span>'+a.name+'<small>'+(growing?'✦ ':'')+stages[level]+'</small></span></button>'
  }).join('')+'</div>'
 }
@@ -1234,17 +1358,19 @@ function selection(i){
  const [j,k]=match.locked[i],p=match.players[i],newPet=isRecruitDay(match.day);
  const h=p.team[newPet?p.team.length-1:j],a=info(h),fresh=a.active.find(f=>f.slice(0,2).includes(k)&&h.mods.filter(n=>n===k).length===1);
  const changed=!newPet&&evolves(h.mods.length);
- const note=[changed?stages[a.stage-1]+' → '+stages[a.stage]:'',fresh?'Fusion · '+fresh[2]:''].filter(Boolean).join('  ✦  ')||(newPet?'Joins the pack':k>=22?rareThemes[themeOf(k)]:k>=16?'Counter · '+counterLabels[k-16]:'Upgrade');
+ const note=[changed?stages[a.stage-1]+' → '+stages[a.stage]:'',fresh?'Fusion · '+fresh[2]:''].filter(Boolean).join('  ✦  ')||(newPet?'Joins the pack':isRare(k)?rareThemes[themeOf(k)]:k>=16?'Counter · '+counterLabels[counterIds.indexOf(k)]:'Upgrade');
  const why=i===1&&match.mode==='ai'&&p.reason?'<div class="reason">Day '+(match.day-1)+' · '+p.reason+'</div>':'';
  const n=a.stacks[k],count=n>1?' ×'+n:'';
  return '<div class="picked '+tone(i)+(changed?' evolved':'')+'">'+icon(k)+'<span><small>'+note+'</small><b>'+a.name+' + '+cards[k][0]+count+'</b><em>'+skillText(k,n)+'</em>'+why+'</span></div>'
 }
 function counterIcon(k,cl){
- const i=k-16;
+ if(k===thickHideId)return '<i class="icon counterIcon rune '+cl+'" style="--glow:'+cards[k][3]+'">'+sym('M12 2L21 6V11Q20 18 12 22Q4 18 3 11V6ZM7 8L12 6L17 8M7 12L12 10L17 12M9 16L12 14L15 16',40)+'</i>';
+ const i=counterIds.indexOf(k);
  return '<i class="icon counterIcon '+cl+'" style="background-image:var(--counters);background-size:300% 200%;background-position:'+(i%3)*50+'% '+Math.floor(i/3)*100+'%"></i>'
 }
 
 const net=createRoomClient();
+let practiceReturn=null;
 const fileKey='wildshift-rivals-v1',ghostKey=fileKey+'-ghost';
 let s=pack(),match=null,home=true,show=null,bossForecast=null,paused=false,sound=true,speed=1,timeout,ac,fight=null,landscape=null;
 try{
@@ -1252,7 +1378,7 @@ try{
  if(saved?.players?.length===2&&saved.day<=FINAL&&saved.day>0){match=upgradeMatch(saved);home=false}
 }catch{}
 function saveMatch(){
- if(match.mode==='online')return;
+ if(match.mode==='online'||match.practice)return;
  try{
   localStorage.setItem(fileKey,JSON.stringify(match));
   if(match.days.length===FINAL)localStorage.setItem(ghostKey,ghostCode(match.days))
@@ -1267,18 +1393,23 @@ function header(){
  const music=`<button class="pill dark round" id="audio" onclick="audioSettings()" title="Sound settings · M" aria-label="Sound settings">${volumeIcon()}</button>`;
  const help=`<button class="pill dark round" id="help" onclick="guide()" title="How to play" aria-label="How to play">${book}</button>`;
  if(home){hud.innerHTML='<div class="row">'+help+music+'</div><div></div>';return}
- const recap=match.screen==='recap',day=match.day;
+ const day=replayDay?.wave??match.day;
+ const score=replayDay?(match.days[day-2]?.score??[0,0]):match.score;
  const series=seq(FINAL,j=>{
-  const r=match.days[j],d=j+1;
+  const r=replayDay&&j+1>=day?null:match.days[j],d=j+1;
   return `<i title="Day ${d} · ${points(d)}${rareDay(d)?' · Rare pick':''}" class="${r?r.winner<0?'tie':tone(r.winner):d===day?'active':''} ${d===5||d===10||d===15?'gem':rareDay(d)?'rareMark':''}"></i>`
  });
- const teamSide=i=>`<div class="teamScore ${tone(i)}"><span>${playerName(i)}<small>${match.mode==='online'?(i===match.turn?'Your pack':'Online'):match.mode==='local'?'Local':i===0?'Your pack':match.mode==='ai'?'AI rival':'Saved run'}</small></span><b>${match.score[i]}</b></div>`;
+ const teamSide=i=>`<div class="teamScore ${tone(i)}"><span>${playerName(i)}<small>${match.mode==='online'?(i===match.turn?'Your pack':'Online'):match.mode==='local'?'Local':i===0?journalTitle():match.mode==='ai'?'AI rival':'Saved run'}</small></span><b>${score[i]}</b></div>`;
  hud.innerHTML=`<div class="row">${fight?'':help}${music}${!fight&&match.days.length?'<button class="pill dark reportButton" onclick="openReport('+match.turn+')">'+reportGlyph+' Reports</button>':''}</div>
  <div class="score frame">${teamSide(0)}<div class="roundDay"><strong>Day ${day} <small>/ 15</small></strong><div class="gems">${series}</div></div>${teamSide(1)}</div>
- <div class="row">${fight?'<button id="skip" class="pill dark" onclick="finishFast()">Skip battle ›</button>':'<button class="pill dark" id="newMatch" onclick="menu()">Match menu</button>'}</div>`
+ <div class="row">${fight?'<button id="skip" class="pill dark" onclick="finishFast()">Skip battle ›</button>':'<button class="pill dark" id="newMatch" onclick="menu()">'+(match.practice?'Exit practice':'Match menu')+'</button>'}</div>`
 }
 function render(){
  hide();arena.hidden=true;camp.hidden=false;overlay.innerHTML='';
+ setRosterArt(!home&&!!match?.classic);
+ if(!home)journalRecord(match);
+ world.classList.toggle('gilded',journalStyle('gilded'));
+ camp.style.cssText=home?'':arenaStyle(match.day);
  s=home?pack():match.players[match.turn];header();sfx.environment();
  camp.className=home?'lobby':match.screen;
  if(home){lobby();net?.decorateLobby();return}
@@ -1291,37 +1422,42 @@ function render(){
 }
 function lobby(){
  const resume=match&&match.days.length<FINAL;
- camp.innerHTML=`<div class="heroWrap"><div class="roar jade">${sprite(0,4,424)}</div><div class="roar coral">${sprite(2,4,452)}</div>
- <div class="brand"><div class="wings">WILDPACK</div><h1>Rivals</h1><p>Two packs. Fifteen days. One crown.</p></div>
+ camp.innerHTML=`<div class="heroWrap"><div class="roar jade">${sprite(9,4,470)}</div><div class="roar coral">${sprite(10,4,470)}</div>
+ <div class="brand"><div class="wings">WILDPACK</div><h1>Rivals</h1><span class="epoch">Prehistoric</span><p>Twelve species · Fifteen days · One crown</p>
+ <button class="pill journalOpen" id="collection" onclick="journalOpen()">Field guide &amp; collection ${journalBadge()}<span>›</span></button></div>
  <div class="lobbyBox">${resume?'<button class="play resume" onclick="home=false;render()">Resume Day '+match.day+' · '+match.score.join(' – ')+'</button>':''}
  <div class="modes">
  <button class="frame mode" id="ai" onclick="chooseAI()">${face(4,2)}<span><b>Play vs AI</b><small>Choose one of six rivals</small></span><strong>›</strong></button>
  <button class="frame mode" id="local" onclick="begin('local')">${face(1,3)}<span><b>Pass &amp; play</b><small>Two players · One device</small></span><strong>›</strong></button>
  <button class="frame mode" id="ghost" onclick="ghostMenu()">${face(3,3)}<span><b>Ghost duel</b><small>Face a saved rival pack</small></span><strong>›</strong></button>
  </div>
- <div class="lobbyNote">${resume?'Your match is saved on this device.':match?'<button class="pill dark" onclick="home=false;render()">Last match · '+match.score.join(' – ')+' &nbsp; ›</button>':'<button class="pill dark" onclick="rareGuide()">View the 12 rare mutations ›</button>'}</div></div></div>`
+ <div class="lobbyNote">${resume?'Your match is saved on this device.':match?'<button class="pill dark" onclick="home=false;render()">Last match · '+match.score.join(' – ')+' &nbsp; ›</button>':'<button class="pill dark" onclick="rareGuide()">View all '+rareIds.length+' rare mutations ›</button>'}</div></div></div>`
 }
-function menu(){if(match?.mode==='online')return net.leave();home=true;render()}
+function menu(){
+ if(match?.mode==='online')return net.leave();
+ if(match?.practice){match=practiceReturn;practiceReturn=null}
+ home=true;render()
+}
 function chooseAI(){
  modal(`<div class="tag">Solo match</div><h2>Choose your rival</h2><p>Pick your species, then its first ability. Your rival picks in secret.</p><div class="rivals">${rivals.map(([name,desc,id],i)=>`<button class="rival" data-ai="${i}" onclick="begin('ai',${i})">${face(id,2)}<span><h3>${name}</h3><small>${desc}</small></span></button>`).join('')}</div><button class="play" onclick="begin('ai',rnd(6))">Random rival</button>`)
 }
 function begin(mode,ai=4,ghost=null){
  const start=()=>{match=makeMatch(mode,ai,ghost,trialFormat);home=false;render()};
  if(!match||match.days.length===FINAL)return start();
- modal(`<div class="tag">Day ${match.day} · ${match.score.join(' – ')}</div><h2>Replace this match?</h2><p>Starting on Day 1 will replace the saved Rivals match. Adventure is saved separately.</p><div class="row"><button class="pill" onclick="hide()">Cancel</button><button class="pill dark" id="replace">New match</button></div>`);
+ modal(`<div class="tag">Day ${match.day} · ${match.score.join(' – ')}</div><h2>Replace this match?</h2><p>Starting on Day 1 will replace your saved match. Your collection stays unlocked.</p><div class="row"><button class="pill" onclick="hide()">Cancel</button><button class="pill dark" id="replace">New match</button></div>`);
  $('replace').onclick=start
 }
 function ghostMenu(){
  let recent='';try{recent=localStorage.getItem(ghostKey)||''}catch{}
  modal(`<div class="tag">Ghost duel</div><h2>Challenge a saved pack</h2><p>Paste a friend’s code to fight their actual picks from Days 1–15. Finish a match to make your own code.</p>
- <input id="code" aria-label="Challenge code" maxlength="90" spellcheck="false" placeholder="RARE2-…" autocomplete="off">
+ <input id="code" aria-label="Challenge code" maxlength="90" spellcheck="false" placeholder="RARE3-…" autocomplete="off">
  <div id="feedback" role="status"></div><div class="row">${recent?'<button id="lastGhost" class="pill dark">Use my last run</button>':''}<button class="play" id="useCode">Play ghost</button></div>`);
  if(recent)$('lastGhost').onclick=()=>{$('code').value=recent;$('feedback').textContent='Your last completed pack is ready.'};
  $('useCode').onclick=()=>{try{begin('ghost',0,parseGhost($('code').value))}catch{$('feedback').textContent='That code is incomplete or invalid. Check all 15 days.'}};
  $('code').onkeydown=e=>{if(e.key==='Enter')$('useCode').click()};$('code').focus()
 }
 function share(side=match.mode==='online'?match.turn:0){
- modal(`<div class="tag">Ghost duel</div><h2>Share ${side?'Player 2’s':match.mode==='local'?'Player 1’s':'your'} pack</h2><p>Send this code to a friend with Wildpack Rivals. They can choose <b>Ghost duel</b> to play against your 15 daily builds.</p>
+ modal(`<div class="tag">Ghost duel</div><h2>Share ${match.mode==='local'?'Player '+(side+1)+'’s':'your'} pack</h2><p>Send this code to a friend with Wildpack Rivals. They can choose <b>Ghost duel</b> to play against your 15 daily builds.</p>
  <input id="code" aria-label="Your challenge code" readonly value="${ghostCode(match.days,side)}"><div id="feedback" role="status"></div>
  <div class="row">${match.mode==='local'?'<button class="pill dark" onclick="share('+(1-side)+')">Switch player</button>':''}<button class="play" id="copy">Copy code</button></div>`);
  $('code').select();$('copy').onclick=async()=>{
@@ -1340,7 +1476,7 @@ function guide(tab=0){
  <p>On Days 1, 2 and 5, choose one of three species. That choice is final. Pick one of three abilities for your new companion. This counts as your daily upgrade. On Days 6 and 11, take a rare mutation. Each rare can be picked once per pack. On other days, give one skill to one animal.</p><p>Start with two rerolls and earn one after every two battles, win or lose. Rerolls replace only the current choices. Unused rerolls carry over. Rare mutations can’t be rerolled.</p>
  <p>Inspect the last battle’s packs before you pick. Both sides heal fully each day, win or lose. Animals evolve at 3, 5, 7 and 9 skills, counting their first one. Each stage all three reach grants 10% pack HP and attack. Two elements per animal, plus mutations and counters.</p>
  <p>The last pack standing wins. After 45 seconds, the pack with the higher fraction of original companion HP wins. A draw awards no points. A tied match shares the crown.</p>
- <p>Space pauses. Use 1, 2 or 4 for speed and M for sound. No Adventure bonuses carry over.</p></div>`;
+ <p>Space pauses. Use 1, 2 or 4 for speed and M for sound. After each fight, choose any completed day on the results screen to see its stats or replay the duel.</p></div>`;
  const fusion=()=>'<div class="dual">'+fusions.map(([a,b,n,t])=>'<div class="combo"><div class="row">'+icon(a,'tiny')+icon(b,'tiny')+'<b>'+n+'</b> '+cards[a][0]+' + '+cards[b][0]+'</div>'+t+'</div>').join('')+'</div>';
  const pages=[rules,fusion,linkGuide,counterGuide];
  // Keep a single frame while browsing. Reopen with a fresh snapshot of this player's pack.
@@ -1390,7 +1526,7 @@ function draftDay(){
  const turn=match.mode==='local'?playerName(match.turn)+' · ':'';
  const skillCard=k=>{
   const [name]=cards[k],{text:desc,label}=skillOffer(k),combines=s.team.some(h=>fits(h,k,s)&&!h.mods.includes(k)&&fusions.some(([a,b])=>a===k&&h.mods.includes(b)||b===k&&h.mods.includes(a)));
-  return `<button class="frame choice prize" data-reward="${k}" onclick="pickPreview(${k})"><div class="artBox">${icon(k)}<span class="tag">${k<8?'Element':k>=16?'Counter':'Mutation'}</span>${synergyTag(partnerOptions(k).flat())}</div><h2>${name}</h2><div class="itemText">${desc}</div><div class="extra">${k>=16?'Counters '+counterLabels[k-16].toLowerCase():combines?'✦ Fusion available':label||'Choose a recipient'}</div></button>`
+  return `<button class="frame choice prize" data-reward="${k}" onclick="pickPreview(${k})"><div class="artBox">${icon(k)}<span class="tag">${k<8?'Element':k>=16?'Counter':'Mutation'}</span>${synergyTag(partnerOptions(k).flat())}</div><h2>${name}</h2><div class="itemText">${desc}</div><div class="extra">${k>=16?'Counters '+counterLabels[counterIds.indexOf(k)].toLowerCase():combines?'✦ Fusion available':label||'Choose a recipient'}</div></button>`
  };
  camp.innerHTML=`<div class="draftBoard">
  <div class="tag">${turn}Day ${d} · ${points(d)} at stake</div><h1>${title}</h1>
@@ -1407,7 +1543,7 @@ function lockIn(choice){
  if(match.mode==='online')return net.action('pick',choice);
  const before=isRecruitDay(match.day)?0:s.team[choice[0]].mods.length;
  if(!commit(match,choice))return;
- sfx.ui(!before?'join':evolves(before+1)?'evolve':'upgrade');render()
+ sfx.ui(!before?'join':'upgrade');render()
 }
 function versus(){
  camp.style.cssText=arenaStyle(match.day);
@@ -1416,6 +1552,8 @@ function versus(){
  <div class="armies">${parade(0,p[0].team)}<div class="clash">VS</div>${parade(1,p[1].team)}</div>
  <div class="reveal">${selection(0)}<button class="play" id="battle" onclick="startBattle()">${swords} Battle</button>${selection(1)}</div>
  <div class="compare">${roster(0)}${roster(1)}</div>`
+ const changed=camp.querySelector('.transforming');
+ if(changed)sfx.evolution(!!camp.querySelector('.impactRing'))
 }
 function passDay(){
  if(match.mode==='online')return net.action('next');
@@ -1423,28 +1561,54 @@ function passDay(){
  advanceMatch(match);render()
 }
 function recap(){
- const d=match.days.at(-1),final=match.day===FINAL;
+ const final=match.day===FINAL,last=match.days.length-1;
  const champion=match.score[0]===match.score[1]?-1:match.score[0]>match.score[1]?0:1;
- const victor=final?champion:d.winner;
- const winner=victor<0?(final?'Shared crown':'Draw'):victor===match.turn&&match.mode!=='local'?(final?'You won the match!':'Victory!'):playerName(victor)+(final?' wins the match!':' wins!');
- const award=d.winner<0?'No points awarded':playerName(d.winner)+' +'+points(d.wave);
- const results=i=>{
-  const r=d.reports[i],team=d.teams[i],best=Math.max(1,...r.stats.map(t=>t.damage));
-  const list=team.map((h,j)=>{
-   const a=info(h),stat=r.stats[j];
-   return `<button class="resultRow" onclick="openReport(${i},${j})"><span>${face(a.id,a.stage)}<span>${a.name}<small style="color:${a.color}">${a.form}</small></span></span><span>${Math.round(stat.damage)}<i style="width:${100*stat.damage/best}%"></i></span><span>${Math.round(stat.heal)}</span><span>${r.hp[j]}</span></button>`
-  }).join('');
-  return `<div class="frame resultsSide ${tone(i)}"><div class="row spread"><h3>${playerName(i)}</h3><button class="pill dark" onclick="openReport(${i})">${reportGlyph} Ability details</button></div>
-  <div class="resultRow tag"><span>Companion</span><span>Damage</span><span>Healed</span><span>HP left</span></div>${list}${damageLeaders(r.report)}</div>`
- };
- const msg=final?'Final score · '+match.score.join(' – '):'Day '+d.wave+' · '+d.time.toFixed(1)+'s'+(d.timeout?' · Time limit':'');
- camp.innerHTML=`<div class="outcome"><div class="tag">${msg}</div><h1>${winner}</h1><div class="award">${final?'Day 15 · ':''}${award}</div>
- <div class="twoSides">${results(0)}${results(1)}</div>
- <div class="row endBtns"><button class="pill dark" onclick="startBattle(true)">${playGlyph} Replay</button>
+ const totals=last>0&&match.days.every(d=>d.reports.every(r=>r.report));
+ const options=match.days.map((d,j)=>'<option value="'+j+'">Day '+d.wave+' · '+(d.winner<0?'Draw':playerName(d.winner)+' +'+stake(d.wave))+'</option>').reverse().join('');
+ const picker=totals?'<label class="scoreView">Battle history<select id="scoreView" aria-label="Results to show"><option value="-1">Match totals · '+(last+1)+' days</option>'+options+'</select></label>':'';
+ const next=match.day+1;
+ const hint=final?'Share your ghost to challenge a friend to all 15 days.':
+  (match.day%2===0?'<b class="gold">+1 reroll each</b>　·　':'')+'Both packs heal fully. Tomorrow’s duel is worth '+points(next)+'.';
+ const celebrate=final?champion:match.days[last].winner;
+ camp.innerHTML=`<div class="outcome ${final?'champion':''}">${picker}<div id="verdict"></div>
+ <div class="twoSides"></div>
+ <div class="row endBtns"><button class="pill dark" id="replayDay"></button>
+ ${match.classic?'':'<button class="pill dark" onclick="journalOpen()">Collection ›</button>'}
  ${final?'<button class="play" id="share" onclick="share()">Share ghost</button><button class="pill" onclick="menu()">New match</button>':
- '<button class="play" id="next" onclick="passDay()">Day '+(match.day+1)+' · '+(isRecruitDay(match.day+1)?'Recruit':'Upgrade')+' ›</button>'}</div>
- <p class="hint">${final?'Your 15 daily builds are ready to challenge a friend.':(match.day%2===0?'<b class="gold">+1 reroll for each player</b> &nbsp;·&nbsp; ':'')+'Both packs heal fully. Tomorrow’s duel is worth '+points(match.day+1)+'.'}</p></div>
- ${victor<0||minimized()?'':seq(final?65:24,i=>'<i class="paper" style="left:'+fleck(i)*100+'%;background:'+['#ffe285','#fff5e3','#ff7653','#68ffd8'][i%4]+';animation-delay:-'+fleck(80+i)*4+'s"></i>')}`
+ '<button class="play" id="next" onclick="passDay()">Day '+next+' · '+(isRecruitDay(next)?'Recruit':rareDay(next)?'Rare mutation':'Upgrade')+' ›</button>'}</div>
+ <p class="hint">${hint}</p>${match.classic||match.practice?'':rewardNotice()}</div>
+ ${celebrate<0||minimized()?'':seq(final?65:24,i=>'<i class="paper" style="left:'+fleck(i)*100+'%;background:'+['#ffe285','#fff5e3','#ff7653','#68ffd8'][i%4]+';animation-delay:-'+fleck(80+i)*4+'s"></i>')}`;
+ function paint(pos){
+  const total=pos<0,d=match.days[total?last:pos],full=total&&final;
+  const victor=full?champion:total?-1:d.winner;
+  const won=victor===match.turn&&match.mode!=='local';
+  const headline=total&&!full?'Match so far':victor<0?(full?'Shared crown':'Draw'):won?(full?'You won the match!':'Victory!'):playerName(victor)+(full?' wins the match!':' wins!');
+  const msg=total?(full?'Final score':'Score')+' · '+match.score.join(' – '):'Day '+d.wave+' · '+d.time.toFixed(1)+'s'+(d.timeout?' · Time limit':'');
+  const wins=side=>match.days.filter(r=>r.winner===side).length;
+  const subtitle=total?'Duels won　'+wins(0)+' – '+wins(1):d.winner<0?'No points awarded':playerName(d.winner)+' +'+points(d.wave);
+  $('verdict').innerHTML=(full?podium(victor):'')+'<div class="tag">'+msg+'</div><h1 class="'+(headline.length>19?'longTitle':'')+'">'+headline+'</h1><div class="award">'+subtitle+'</div>';
+  const sideTable=i=>{
+   const team=d.teams[i],rows=total?match.days.map(day=>({...day.reports[i],time:day.time})):[];
+   const stats=total?team.map((h,j)=>({...sumReports(rows,j),id:h.id})):d.reports[i].report;
+   const values=team.map((_,j)=>total?{damage:sumStat(stats[j].damage),heal:sumStat(stats[j].heal),kills:stats[j].kills}:d.reports[i].stats[j]);
+   const best=Math.max(1,...values.map(t=>t.damage));
+   const list=team.map((h,j)=>{
+    const a=info(h),stat=values[j];
+    return `<button class="resultRow" onclick="openReport(${i},${j},${pos})"><span>${face(a.id,a.stage)}<span>${a.name}<small style="color:${a.color}">${a.form}</small></span></span><span>${fmtStat(stat.damage)}<i style="width:${100*stat.damage/best}%"></i></span><span>${fmtStat(stat.heal)}</span><span>${total?stat.kills:d.reports[i].hp[j]}</span></button>`
+   }).join('');
+   return `<div class="frame resultsSide ${tone(i)}"><div class="row spread"><h3>${playerName(i)}</h3><button class="pill dark" onclick="openReport(${i},-1,${pos})">${reportGlyph} Ability details</button></div>
+   <div class="resultRow tag"><span>Companion</span><span>Damage</span><span>Healed</span><span>${total?'Kills':'HP left'}</span></div>${list}${damageLeaders(stats)}</div>`
+  };
+  camp.querySelector('.twoSides').innerHTML=sideTable(0)+sideTable(1);
+  $('replayDay').innerHTML=playGlyph+' Replay'+(totals?' Day '+d.wave:'');
+  $('replayDay').onclick=()=>startBattle(true,d)
+ }
+ const position=totals&&final?-1:last;
+ if(totals){
+  $('scoreView').value=String(position);
+  $('scoreView').onchange=e=>paint(Number(e.target.value))
+ }
+ paint(position)
 }
 // Use the report's pack-wide damage buckets and reconcile rounding before
 // filtering. The numbers match the report even when two animals share a skill.
@@ -1559,7 +1723,7 @@ const sfx=(()=>{
   active.add(item);src.onended=()=>{active.delete(item);src.disconnect();node.disconnect()};
   node.gain.setValueAtTime(0,t);
   node.gain.linearRampToValueAtTime(vol,t+(group==='score'?.23:loop?.77:.002));
-  if(loop){src.loop=true;src.loopStart=offset;src.loopEnd=offset+full;src.start(t,offset+(group==='score'?(4*(s.wave%6)+(landscape?.age||0))%full:0))}
+  if(loop){src.loop=true;src.loopStart=offset;src.loopEnd=offset+full;src.start(t,offset+(group==='score'?(4*((replayDay?.wave??s.wave)%6)+(landscape?.age||0))%full:0))}
   else{
    const end=t+span;
    const release=impact?.09:group==='check'?.36:.015;
@@ -1570,15 +1734,16 @@ const sfx=(()=>{
  }
  function environment(){
   if(!bank||!main)return;
-  const day=s.wave,zone=regionIndex(day);
+  const day=replayDay?.wave??s.wave,zone=regionIndex(day);
   const style=show?'show':fight&&!paused?'action':'rest';
-  const key=zone+style;
+  const key=zone+style+(home?'menu':'');
   if(key===bgDay)return;
   fade('bed',.52);fade('score',.21);bgDay=key;
-  if(fight&&!fight.done&&!show&&!paused)sample(isBossDay(s.wave)?'duel':'pursuit',.456,1,0,0,'score','music',true);
+  if(fight&&!fight.done&&!show&&!paused)sample(isBossDay(day)?'duel':'pursuit',.456,1,0,0,'score','music',true);
   if(show)return;
   const bed=(n,v,r)=>sample(n,v*(fight&&!paused?.8:1),r,0,0,'bed','ambience',true);
-  if(zone===0)bed('forest',.155,.98);
+  if(zone===0){bed('air',.14,.78);bed('hiss',.058,.65)}
+  if(home)sample('pursuit',.16,.82,0,0,'score','music',true);
   if(zone===1){bed('stream',.123,.88);bed('forest',.094,.74)}
   if(zone===2){bed('air',.18,.8);bed('hiss',.052,.74)}
   if(zone===3){bed('hiss',.134,.57);bed('air',.111,.53)}
@@ -1596,9 +1761,15 @@ const sfx=(()=>{
   if(name==='shuffle'){play('shuffle',.25,1.23);play('flight',.15,.89)}
   if(name==='join'){play('treasure',.31,1.08);play('glint',.086,1.14,.125)}
   if(name==='upgrade'){play('coins',.2,1.08);play('click',.16,.86)}
-  if(name==='evolve'){play('rise',.31,1.4);play('treasure',.39,.96,.428);play('shine',.133,1,.43)}
   if(name==='relic'){play('coins',.184,.79);play('shine',.112,1.14,.243)}
   if(name==='path')play('knock',.19,[1.46,1.12,.87][s.risk]);
+ }
+ function evolution(heavy,group='ui'){
+  if(!available())return;
+  const cue=(name,gain,pitch,delay)=>sample(name,gain,pitch,0,delay,group,'scenes');
+  cue('rise',.23,1.4,0);
+  cue('glint',.15,1.14,.43);
+  if(heavy)cue('stomp',.32,.78,minimized()?.12:.78)
  }
  function check(category){
   fade('check',.08);
@@ -1650,6 +1821,8 @@ const sfx=(()=>{
    fade('battle',.16);
    sample('gush',.34,.61,0,.02,'report','scenes');
    sample('wood',.266,.55,0,.195,'report','scenes');
+  }else if((replayDay?.wave??match.day)===FINAL){
+   sample('win',.45,1,0,0,'report','music');sample('cheer',.11,1,.15,0,'report','scenes')
   }else if(!parade){
    sample('treasure',.313,1,0,.26,'report','scenes');
    sample('glint',.082,.95,0,.525,'report','scenes')
@@ -1693,7 +1866,9 @@ const sfx=(()=>{
    else voice(choose(['hide','bark','cut']),.15,1.257);
    return
   }
-  if(sp===0||sp===7)voice(h%3?hard():blow(),.259,sp===0?1.22:.93);
+  if(sp===9)voice(hard(),.27,.73);
+  else if(sp===10)voice(claw(),.22,.9);
+  else if(sp===0||sp===7)voice(h%3?hard():blow(),.259,sp===0?1.22:.93);
   else if(sp===1)voice(claw(),.239,1.42);
   else if(sp===3)voice(choose(['cut','flick','draw']),.201,1.22);
   else if(sp===5)voice(h%3?'cut':'gush',.218,1.16);
@@ -1773,7 +1948,7 @@ const sfx=(()=>{
   }
  }
  load();
- return {check,get ready(){return ready},get loaded(){return !!bank},volume,unlock,fade,environment,ui,arrive,scene,endScene,result,combat,warning,demo}
+ return {check,get ready(){return ready},get loaded(){return !!bank},volume,unlock,fade,environment,ui,evolution,arrive,scene,endScene,result,combat,warning,demo}
 })();
 
 function muteGame(){
@@ -1832,25 +2007,33 @@ const reportArt={
  guard:'M12 2l9 4v6q-1 7-9 10-8-3-9-10V6zM8 12l3 3 5-6'
 };
 const sourceArt={
+ Purity:18,'Spirit Twin':11,
  'Basic attack':8,Finisher:8,Charge:5,'Web volley':3,Stomp:5,Constrict:3,'Feather volley':10,
  'Life steal':9,'Shell reflection':13,'Pack guard':5,Shields:7,Charms:14,Evade:10
 };
 const reportHints={
- 'Basic attack':'Direct damage before hit bonuses. Attack stats already include evolution, relics and pack bonuses.',
+ Purity:'Poison damage blocked by the previous version of this counter.',
+ 'Basic attack':'Direct damage before hit bonuses. Attack stats already include evolution and pack bonuses.',
+ 'Blood in the Water':'Base damage from free attacks. Uses include dodged strikes. Critical damage and other bonuses appear separately.',
  Finisher:'Velociraptor’s extra damage against a target at half health or lower.',
  Charge:'Area damage from Triceratops charging into the group.',
- 'Web volley':'Giant Spider’s web damage to secondary targets.',
- Stomp:`Every third attack, Mammoth deals ${Math.round(100*mammothStomp.power)}% ATK to nearby foes and stuns them for ${mammothStomp.stun}s. Bosses are stunned for ${mammothStomp.stun/4}s.`,
+ 'Web volley':'Each bounce deals 45% then 25% damage within 260 range of the preceding target.',
+ 'Bone Crush':'Bonus damage from direct attacks against a target cracked by T. rex. Credited to the animal that landed the attack.',
+ Pounce:'Smilodon’s first hit on each rival deals an extra 90% of ATK.',
+ Canopy:'Brachiosaurus shields the teammate with the lowest health percentage, including itself.',
+ Stomp:`Every third attack, Mammoth deals ${Math.round(100*mammothStomp.power)}% ATK to nearby foes and stuns them for ${mammothStomp.stun}s.`,
  Constrict:'Bonus damage from Titanoboa’s third hit.',
  'Feather volley':'Pterodactyl’s feather damage to secondary targets.',
  'Life steal':'Health recovered by Ancient Croc from direct bites.',
- 'Shell reflection':'The share of reflected damage from Snap Turtle’s innate shell.',
- 'Pack guard':'Damage this animal avoided thanks to Snap Turtle’s pack protection.',
+ 'Shell reflection':'Health lost by the attacker to the defender’s innate armor.',
+ 'Pack guard':'Damage the pack’s armored defender prevented for this animal.',
  Shields:'Damage absorbed by starting shields, including Light, Sunstone and retry shields.',
  Charms:'Flat damage reductions from the pack’s permanent charms.',
  Evade:'Direct hit damage dodged by Pterodactyl before armor and shields.',
+ 'Spirit Pack':'Basic attack damage from the four mini spirits. Uses count the spirits summoned.',
+ 'Thick Hide':'Ranged basic damage blocked before shields, including bouncing shots and feather hits.',
  'Spirit Twin':'All damage dealt by the twin, including effects it triggers. Uses count twins called.',
- Plague:'All damage from summoned spiderlings, including their webs and poison. Uses count hatches.',
+ Plague:'Damage from hatched summons, including bounces and poison. Uses count hatches.',
  Shadow:'Bonus damage on critical primary hits. A critical hit deals 3× damage.',
  'Storm Glass':'Its share of bonus damage on critical primary hits, based on the chance it supplied.',
  Ice:'Extra damage on the primary hit from Ice. Slowing enemies adds no separate damage.',
@@ -1865,9 +2048,9 @@ const reportHints={
  Nature:'Healing the weakest ally. Additional healing from Bloom is listed separately.',
  Bloom:'The extra healing added to Nature by this fusion.',
  Glacier:'Additional incoming damage reduction from Glacier after pack protection and Earth.',
- Earth:'Damage stopped by Earth’s resistance before Glacier, charms and shields.'
+ Earth:'Damage stopped by Earth’s resistance before Glacier and shields.'
 };
-const innateArt={Finisher:1,Charge:2,'Web volley':3,Stomp:4,Constrict:5,'Feather volley':6,'Life steal':7,'Shell reflection':8,'Pack guard':8,Evade:6};
+const innateArt={'Bone Crush':9,Pounce:10,Canopy:11,Finisher:1,Charge:2,'Web volley':3,Stomp:4,Constrict:5,'Feather volley':6,'Life steal':7,'Shell reflection':8,'Pack guard':8,Evade:6};
 function sourceLabel(key,records=[],member=-1){
  const advanced=advancedLinks.findIndex(l=>l.name===key);
  if(advanced>=0){
@@ -1910,18 +2093,17 @@ function reportRows(map,target=Math.round(sumStat(map))){
  }
  return entries.sort((a,b)=>b.value-a.value)
 }
-const safeReport=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function openReport(side=0,member=-1){
- let position=match.days.length-1,kind='damage',example=false,origin=false;
+const safeReport=v=>String(!classicArt&&v==='Web volley'?'Sticky tongue':!classicArt&&v==='Shell reflection'?'Spiked armor':v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function openReport(side=0,member=-1,position=match.days.length-1){
+ let kind='damage',example=false,origin=false;
  const lastFocus=document.activeElement;
  modal('<div id="reports"></div>',true,()=>{hide();lastFocus?.focus({preventScroll:true})});
  function choose(){
  const history=match.days.map(d=>({...d.reports[side],team:d.teams?.[side],wave:d.wave,time:d.time,win:d.winner===side,draw:d.winner<0}));
  const attempts=history.map((r,i)=>history.slice(0,i).filter(e=>e.wave===r.wave).length+1);
  function paint(){
-  const run=position<0,scope=({'-1':'Run totals','-2':'Boss fights','-3':'Regular fights'})[position];
-  const bosses=[],regular=history;
-  const records=position===-2?bosses:position===-3?regular:run?history:[history[position]],r=records.at(-1);
+  const run=position<0;
+  const records=run?history:[history[position]],r=records.at(-1);
   if(member>=r.report.length)member=-1;
   const totals=sumReports(records,-1),members=r.report.map((_,i)=>sumReports(records,i)),a=member<0?totals:members[member];
   const teamTotal=sumStat(totals[kind]),amount=sumStat(a[kind]);
@@ -1931,10 +2113,8 @@ function openReport(side=0,member=-1){
   const pct=v=>amount?100*v/amount:0;
   const gear=kind==='damage'?['Uses','Hits','Damage']:kind==='heal'?['Excess','Healed']:['Prevented'];
   const caption=run?records.length+' duels':(r.draw?'Draw':r.win?'Victory':'Defeat')+' · '+r.time.toFixed(1)+'s';
-  const scene=run?'summit':r.wave<=2?'arena':region(r.wave).art;
-  const groups=history.length<2?'':[['Match totals',history],...(bosses.length&&regular.length?[['Boss fights',bosses],['Regular fights',regular]]:[])].map(([label,list],i)=>
-   '<option value="'+(-1-i)+'" '+(position===-1-i?'selected':'')+'>'+label+' · '+list.length+'</option>'
-  ).join('');
+  const scene=run?'summit':r.wave<11?'arena':region(r.wave).art;
+  const groups=history.length<2?'':'<option value="-1" '+(run?'selected':'')+'>Match totals · '+history.length+'</option>';
   const chooser=history.map((item,i)=>'<option value="'+i+'" '+(position===i?'selected':'')+'>Day '+item.wave+(attempts[i]>1?' · Try '+attempts[i]:'')+' · '+(item.draw?'Draw':item.win?'Victory':'Defeat')+'</option>').reverse().join('');
   const metric=(title,value)=>'<div><strong>'+value+'</strong><span>'+title+'</span></div>';
   const stats=kind==='damage'?metric('Damage / sec',(amount/Math.max(.01,a.time)).toFixed(1))+metric('Attacks',fmtStat(a.attacks))+metric('Critical hits',fmtStat(a.crits))+metric('Kills',fmtStat(a.kills)):
@@ -2011,7 +2191,9 @@ function openReport(side=0,member=-1){
 
 choose();
 }
-let replaying=false;
+// A replay is a read-only snapshot. Match, room readiness and collection
+// remain on the latest day even when viewing a much earlier duel.
+let replayDay=null;
 // Keep neighboring silhouettes and health bars readable in a scrum. Offsets live
 // outside the simulation so presentation speed cannot change attacks or replays.
 const offsets=new WeakMap();
@@ -2028,7 +2210,8 @@ function trackAim(a,b,attacking){
 // continue to use the simulation's size even under extreme camera zoom.
 function displaySize(a){
  if(summoned(a))return a.size;
- return [105,156,204,250,298][a.stage]*([2,4].includes(a.id)?1.08:1)
+ const scale=a.m[gigantismId]?1+giantSize:1;
+ return stageWidth(a.id,a.stage)*scale
 }
 // Shared by battle and the baby tryout. No combat RNG or wall clock is used.
 function drawShadowAura(g,x,y,w,h,pct,seconds,still){
@@ -2179,27 +2362,29 @@ function drawStarPulse(g,x,y,t){
  }
  g.restore()
 }
-function battleEvent(k,a,b,c,crit){
+function battleEvent(k,a,b,c,crit,hop){
  if(k==='link')c={...c,target:screenAnimal(c.target)};
- eventFX.call(this,k,screenAnimal(a),screenAnimal(b),c,crit)
+ eventFX.call(this,k,screenAnimal(a),screenAnimal(b),c,crit,hop)
 }
-function startBattle(replay=false){
+function startBattle(replay=false,snapshot=match.days.at(-1)){
  if(fight||match.screen!==(replay?'recap':'versus'))return;
- replaying=replay;hide();camp.hidden=true;arena.hidden=false;
+ replayDay=replay?snapshot:null;hide();camp.hidden=true;arena.hidden=false;
  clearTimeout(timeout);$('notice').className='';
- const day=match.day;
+ const day=replayDay?.wave??match.day;
  effects=[];paused=false;acc=0;resultAge=null;last=performance.now();
  // Replays and reconnects must use the same rules that scored the saved round.
- const record=match.mode==='online'?net.outcome():replay?match.days.at(-1):null;
- fight=new Duel(match.players.map(p=>p.team),day,match.seed,battleEvent,true,
+ const record=replayDay??(match.mode==='online'?net.outcome():null);
+ fight=new Duel(record?.teams??match.players.map(p=>p.team),day,record?.seed??match.seed,battleEvent,true,
    !!record&&!record.shadowRamp,!!record&&!record.splitDraft,!!record&&!record.blizzardCooldown,
-   record?(record.webSlow??.7):undefined);
+   record?(record.webSlow??.7):undefined,!!record&&!record.spiritPack,!!record&&!record.shedSkin,
+   !!record&&!record.turtleRebalanced,!!record&&!record.rareRebalanced,!!record&&!record.packRareBuffs,
+   !!record&&!record.bouncingWebs,!!record&&!record.predatorRebalanced,!!record&&!record.readyAttacks);
  for(const side of fight.sides)side.onAim=trackAim;
  arena.style.cssText=arenaStyle(day);
- landscape={still:minimized(),age:0,index:regionIndex(day),theme:region(day),cx:720,cy:407,zoom:1};
+ landscape={day,still:minimized(),age:0,index:regionIndex(day),theme:region(day),cx:720,cy:407,zoom:1};
  header();
- const group=i=>`<div class="vitals ${tone(i)}">${fight.sides[i].heroes.map((h,j)=>`<div class="vital">${face(h.id,h.stage)}<span>${h.name}<small id="hp${i}${j}"></small><span class="life"><i id="life${i}${j}"></i></span></span>${h.stacks[6]?`<b id="crit${i}${j}" class="shadowRate"></b>`:''}</div>`).join('')}</div>`;
- overlay.innerHTML=`<div class="timer" id="duelTime"></div><div class="bottomBar">${group(0)}<div class="speed" id="speed"></div>${group(1)}</div><div class="combatStart">${replay?'Replay':'Fight!'}</div>`;
+ const group=i=>`<div class="vitals ${tone(i)}">${fight.sides[i].heroes.map((h,j)=>`<div class="vital">${face(h.id,h.stage)}<span>${h.name}<small id="hp${i}${j}"></small><span class="life"><i id="life${i}${j}"></i></span></span>${h.stacks[6]?`<b id="crit${i}${j}" class="shadowRate"></b>`:''}${h.m[hiveMindId]?`<b id="hive${i}${j}" class="shadowRate hiveRate" title="Hive Mind · Attack speed"></b>`:''}</div>`).join('')}</div>`;
+ overlay.innerHTML=`<div class="timer" id="duelTime"></div><div class="bottomBar">${group(0)}<div class="speed" id="speed"></div>${group(1)}</div><div class="combatStart">${replay?'Replay':'Fight!'}<small class="arenaPlace">${region(day).place}</small></div>`;
  controls();sfx.arrive(false);requestAnimationFrame(frame)
 }
 function finishFast(){
@@ -2210,22 +2395,26 @@ function finishFast(){
 }
 function showBattleResult(){
  resultAge=0;
- const {winner,timeout}=match.mode==='online'?net.outcome():replaying?match.days.at(-1):fight;
- const tie=winner<0,won=!tie&&winner===match.turn&&match.mode!=='local';
- const title=tie?'Draw':won?'You win!':playerName(winner)+' wins!';
- const detail=[replaying?'Replay':'Day '+match.day,timeout?'Time limit':'',tie?'No points awarded':'+'+points(match.day)].filter(Boolean).join(' · ');
+ const {winner,timeout}=replayDay??(match.mode==='online'?net.outcome():fight);
+ const day=landscape.day;
+ const tie=winner<0,final=day===FINAL&&!replayDay;
+ const score=replayDay?.score??match.score.map((n,i)=>n+(i===winner?stake(day):0));
+ const victor=final?(score[0]===score[1]?-1:Number(score[1]>score[0])):winner;
+ const won=victor>=0&&(victor===match.turn||match.mode==='local');
+ const title=victor<0?(final?'Shared crown':'Draw'):victor===match.turn&&match.mode!=='local'?(final?'You won the match!':'You win!'):playerName(victor)+(final?' wins the match!':' wins!');
+ const detail=[replayDay?'Replay':'','Day '+day,timeout?'Time limit':'',tie?'No points awarded':(final?playerName(winner)+' ':'')+'+'+points(day),final?'Final score '+score.join(' – '):''].filter(Boolean).join(' · ');
  $('duelTime').hidden=true;
  overlay.querySelector('.combatStart').remove();
  $('skip').hidden=true;
  $('speed').innerHTML='<button id="viewStats" class="selected">View stats ›</button>';
  $('viewStats').onclick=()=>{resultAge=resultHoldSeconds};
- overlay.insertAdjacentHTML('beforeend',`<div class="fieldResult ${tie?'tie':tone(winner)}" role="status"><strong>${title}</strong><span>${detail}</span></div>`);
+ overlay.insertAdjacentHTML('beforeend',`<div class="fieldResult ${victor<0?'tie':tone(victor)}" role="status"><strong>${title}</strong><span>${detail}</span></div>`);
  // Preview the awarded point(s) without changing the match or counting a replay twice.
- if(!replaying&&!tie)hud.querySelectorAll('.teamScore b')[winner].textContent=match.score[winner]+stake(match.day);
- const gem=hud.querySelectorAll('.gems i')[match.day-1];
+ if(!tie)hud.querySelectorAll('.teamScore b')[winner].textContent=score[winner];
+ const gem=hud.querySelectorAll('.gems i')[day-1];
  gem.classList.remove('active');gem.classList.add(tie?'tie':tone(winner));
- if(!tie)overlay.querySelectorAll('.vitals')[winner].classList.add('winningPack');
- sfx.result(won||match.mode==='local'&&!tie,false)
+ if(victor>=0)overlay.querySelectorAll('.vitals')[victor].classList.add('winningPack');
+ sfx.result(won,false)
 }
 // Frame both packs. The camera moves only the artwork, never attack distances or targeting.
 function camera(elapsed,units){
@@ -2235,7 +2424,7 @@ function camera(elapsed,units){
   const right=Math.max(...units.map(u=>u.x+u.size*.67));
   const top=Math.min(...units.map(u=>u.y-u.size*1.05-(u.id===6?68:43)));
   const low=Math.max(...units.map(u=>u.y+u.size*.18));
-  const cap=match.day===1?2.1:match.day<5?1.57:1.33;
+  const cap=c.day===1?2.1:c.day<5?1.57:1.33;
   const z=clamp(Math.min(1300/(right-left),528/(low-top)),.58,cap);
   const blend=c.still||fight.frames<=3?1:1-Math.exp(-elapsed*(z<c.zoom?10:speed>1?5:3));
   c.zoom+=(z-c.zoom)*blend;
@@ -2293,19 +2482,32 @@ function frame(now){
     }
    }
   }
+  if(u.m[hiveMindId]){
+   const badge=$('hive'+id),text='Hive +'+skillPct(100*hiveMindBonus(p.allies));
+   badge.hidden=u.hp<=0;
+   if(badge.textContent!==text)badge.textContent=text
+  }
   if($('hp'+id).textContent!==label){
    $('hp'+id).textContent=label;$('life'+id).style.width=100*u.hp/u.max+'%';
    $('hp'+id).closest('.vital').style.opacity=u.hp>0?1:.5
   }
  }
- if(!fight.done)$('duelTime').textContent=(replaying?'Replay · ':'')+points(match.day)+' · '+Math.ceil(45-fight.t)+'s';
+ if(!fight.done)$('duelTime').textContent=(replayDay?'Replay · ':'')+points(landscape.day)+' · '+Math.ceil(45-fight.t)+'s';
  if(paused)lettering('PAUSED',720,388,'#fff1ae',52);
  if(fight.done){
   if(resultAge===null)showBattleResult();
   else if(!document.hidden&&shade.hidden)resultAge+=elapsed;
   if(resultAge>=resultHoldSeconds){
-   if(match.mode==='online')net.finish();else if(!replaying)settle(match,fight);
-   fight=null;paused=false;render();return
+   const watched=replayDay;
+   if(!watched){
+    if(match.mode==='online')net.finish();else settle(match,fight)
+   }
+   fight=null;replayDay=null;paused=false;render();
+   if(watched&&$('scoreView')){
+    $('scoreView').value=String(watched.wave-1);
+    $('scoreView').dispatchEvent(new Event('change'))
+   }
+   return
   }
  }
  requestAnimationFrame(frame)
@@ -2320,10 +2522,10 @@ document.addEventListener('keydown',e=>{
 
 const formatLabel={four:'Four cards',open:'Choose a theme',lottery:'Mystery draw',fixed:'Shared theme'}
 const formatCopy={
- four:'Both players see one card per theme. All four change on Day 11.',
- open:'Explore all four themes and pick any available mutation.',
+ four:'Both players see one card per core theme. All four change on Day 11.',
+ open:'Choose a theme. Spirit Pack or Plague unlocks the Summoning theme.',
  lottery:'Choose a theme and draw a random mutation from it. Then choose its recipient.',
- fixed:'One theme for both players. Pick one of three on Day 6 and one of the remaining two on Day 11.'
+ fixed:'Both players share one theme. Choose a mutation on Day 6 and a different one from that theme on Day 11.'
 }
 let trialFormat='open'
 try{const v=localStorage.getItem(fileKey+'-format');if(formats.includes(v))trialFormat=v}catch{}
@@ -2339,13 +2541,25 @@ const runePaths=[
  'M2 12H7L10 4 14 20 17 12H22M5 7L7 5M17 19L19 17',
  'M3 6L10 12 3 18M10 6L17 12 10 18M17 6L22 12 17 18',
  'M12 2C17 7 14 9 18 10L20 7Q23 19 12 22Q1 19 5 9L8 12Q12 10 12 2ZM12 14Q7 20 12 21Q17 20 12 14Z',
- 'M12 17C9 13 3 7 2 12S7 19 12 12 22 7 22 12 17 18 12 12M12 4V7M6 3L8 6M18 3L16 6'
+ 'M12 17C9 13 3 7 2 12S7 19 12 12 22 7 22 12 17 18 12 12M12 4V7M6 3L8 6M18 3L16 6',
+ 'M12 2L14 9 21 12 14 15 12 22 10 15 3 12 10 9ZM4 4L6 6M18 6L20 4M4 20L6 18M18 18L20 20M12 10L13 12 12 14 11 12Z',
+ 'M12 10C8 10 4 16 5 19Q6 22 12 20Q18 22 19 19C20 16 16 10 12 10ZM12 13V17M10 15H14M3 8Q1 8 2 11T5 11Q6 8 3 8ZM21 8Q23 8 22 11T19 11Q18 8 21 8ZM8 3Q6 3 7 6T10 6Q11 3 8 3ZM16 3Q18 3 17 6T14 6Q13 3 16 3Z',
+ 'M12 2L17 5V11L12 14L7 11V5ZM7 11L2 14V20L7 23L12 20V14M17 11L22 14V20L17 23L12 20M12 7V9M7 16V18M17 16V18',
+ 'M12 2C6 5 4 10 3 16L7 14L8 19L12 22L16 19L17 14L21 16C20 10 18 5 12 2ZM6 10L12 7L18 10M8 12L10 13M16 12L14 13',
+ 'M4 19C0 16 2 11 6 11Q4 7 8 6Q9 1 14 4Q19 3 19 9C25 10 22 18 18 17Q17 23 11 20Q6 23 4 19ZM6 14C9 8 17 10 15 14Q13 17 11 14',
+ 'M2 12Q7 5 13 8M22 12Q13 22 2 12M15 11A3 3 0 1 1 10 10M19 2L18 5M22 6L20 7M5 19L2 22M2 19L5 22',
+ 'M2 8V2H8M16 2H22V8M22 16V22H16M8 22H2V16M2 2L6 6M22 2L18 6M2 22L6 18M22 22L18 18M12 17L7 12C4 8 10 6 12 10C14 6 20 8 17 12Z',
+ 'M12 2C10 6 7 8 7 11A5 5 0 0 0 17 11C17 8 14 6 12 2ZM10 11Q10 13 12 13M2 16Q5 19 8 16M16 16Q19 19 22 16M2 20Q5 23 9 20Q12 23 15 20Q19 23 22 20',
+ 'M12 4L19 7V12Q19 18 12 22Q5 18 5 12V7ZM12 8V16M9 11L12 14L15 11M3 3L5 5M21 3L19 5',
+ 'M17 3A10 10 0 1 0 21 16Q7 18 17 3ZM17 6Q11 14 17 14Q23 14 17 6Z',
+ 'M12 21V12M12 17Q2 16 3 8Q12 8 12 17M12 13Q12 3 21 3Q21 12 12 13M6 21H18',
+ 'M3 4Q12 7 21 4L18 12L14 20L13 8H10L8 20L4 11ZM8 3L9 5M16 3L15 5'
 ]
 function rareIcon(k,cl=''){
- return `<i class="icon rune ${cl}" style="--glow:${cards[k][3]}">${sym(runePaths[k-22],40)}</i>`
+ return `<i class="icon rune ${cl}" style="--glow:${cards[k][3]}">${sym(runePaths[rareIds.indexOf(k)],40)}</i>`
 }
 function trialMenu(){
- modal(`<div class="tag">Rare mutations · Days 6 and 11</div><h2>Choose a draft format</h2><p>For AI and pass & play. Private rooms always let you choose a theme.</p><div class="formatChoices">${formats.map(f=>`<button class="formatOption ${trialFormat===f?'current':''}" data-format="${f}" onclick="setTrial('${f}')"><b>${formatLabel[f]} ${trialFormat===f?'✦':''}</b><span>${formatCopy[f]}</span></button>`).join('')}</div><button class="pill dark" onclick="rareGuide(true)">View all 12 mutations</button> <button class="pill" id="trySix" onclick="trySix()">Practice Day 6 ›</button>`)
+ modal(`<div class="tag">Rare mutations · Days 6 and 11</div><h2>Choose a draft format</h2><p>Applies to new AI and pass &amp; play matches. ${net.action?'Private rooms always let you choose a theme.':'Ghost duels use the original draft format.'}</p><div class="formatChoices">${formats.map(f=>`<button class="formatOption ${trialFormat===f?'current':''}" data-format="${f}" onclick="setTrial('${f}')"><b>${formatLabel[f]} ${trialFormat===f?'✦':''}</b><span>${formatCopy[f]}</span></button>`).join('')}</div><button class="pill dark" onclick="rareGuide(true)">View all ${rareIds.length} mutations</button> <button class="pill" id="trySix" onclick="trySix()">Practice Day 6 ›</button>`)
 }
 function setTrial(f){
  trialFormat=f
@@ -2353,11 +2567,12 @@ function setTrial(f){
  render()
 }
 function rareGuide(back=false){
- modal(`<div class="tag">Rare mutations · Days 6 and 11</div><h2>Rare mutations</h2><p>Each rare counts as your daily upgrade. Each pack can take a mutation once. You can give both rares to the same animal.</p><div class="rareGuide">${rareThemes.map((theme,i)=>`<section style="--glow:${rareColors[i]}"><h3>${theme}</h3>${inTheme(i).map(k=>`<div>${rareIcon(k,'tiny')}<div><b>${cards[k][0]}</b> ${cards[k][1]}</div></div>`).join('')}</section>`).join('')}</div><p>Overflow and Blood Rush need Shadow or Precision on that animal. Healing shared by Contagious Recovery cannot spread again. Afterlife can force a draw if the last enemy falls to a ghost.</p><button class="pill dark" onclick="closePanel()">${back?'Back to formats':'Close'}</button>`,true,back?trialMenu:null)
+ modal(`<div class="tag">Rare mutations · Days 6 and 11</div><h2>Rare mutations</h2><p>Pick one rare each time. Both can go on the same animal. Each rare is unique to your pack.</p><div class="rareGuide">${rareThemes.map((theme,i)=>`<section style="--glow:${rareColors[i]}"><h3>${theme}</h3>${inTheme(i).map(k=>`<div>${rareIcon(k,'tiny')}<div><b>${cards[k][0]}</b> ${cards[k][1]}</div></div>`).join('')}</section>`).join('')}</div><p>Summoning requires Spirit Pack or Plague (Poison + Nature) in the Choose a theme format. Overflow, Blood Moon and Blood Rush need Shadow or Precision on the same animal.</p><button class="pill dark" onclick="closePanel()">${back?'Back to formats':'Close'}</button>`,true,back?trialMenu:null)
 }
 function trySix(){
  const jump=()=>{
-  match=makeMatch('ai',4,null,trialFormat)
+  practiceReturn=match;
+  match=makeMatch('ai',4,null,trialFormat);match.practice=true;
   while(match.day<6){
    const a=pickAI(match.players[0],match.players[1].team,rnd(5),match.days.at(-1),0)
    if(!commit(match,a))throw Error('Could not complete trial day')
@@ -2367,7 +2582,7 @@ function trySix(){
   }
   home=false;render()
  }
- modal(`<div class="tag">${formatLabel[trialFormat]} · Play vs Strategist</div><h2>Start on Day 6?</h2><p>Auto-play the opening five days for both packs, then take over for the first rare pick. ${match&&match.day<15?'This will replace your saved match.':''}</p><p>${formatCopy[trialFormat]}</p><button id="startSix" class="play">Play from Day 6</button>`)
+ modal(`<div class="tag">${formatLabel[trialFormat]} · Play vs Strategist</div><h2>Practice from Day 6?</h2><p>The first five days play out automatically. Take over at the first rare pick and play through Day 15.</p><p>${formatCopy[trialFormat]}</p><p>Practice ends when you leave. Your saved match and collection stay untouched.</p><button id="startSix" class="play">Play from Day 6</button>`)
  $('startSix').onclick=jump
 }
 function readyNames(i){
@@ -2376,14 +2591,50 @@ function readyNames(i){
  return list.length===s.team.length?'All three animals':list.join(' & ')
 }
 function rareHint(k,h){
+ if(k===lastRoarId)return h?'Shield each ally for '+Math.round(.25*packInfo(s,h,k).hp):'Triggers after Phoenix'
+ if(k===redFangId)return h?(rareSources(s.team)[1][s.team.indexOf(h)]?'Heal '+Math.round(.10*packInfo(s,h,k).hp)+' HP per crit':'Needs Shadow or Precision'):'Requires Shadow or Precision'
+ if(k===regrowthId)return h?'Heal '+Math.round(.05*packInfo(s,h,k).hp)+' HP per pulse':'Up to 40% max HP'
+ if(k===firstFangId)return h?'Each first hit adds '+Number((.6*packInfo(s,h,k).atk).toFixed(1))+' damage':'For '+readyNames(4)
+ if(k===bloodWaterId)return h?'Free hit for '+packInfo(s,h,k).atk+' base ATK · Triggers on-hit effects':'Up to 3 free attacks per battle'
+ if(k===gigantismId)return h?'Grow to '+packInfo(s,h,k).hp+' HP':'Same reach and spacing'
+ if(k===ambushId){
+  if(!h)return 'Breaks stealth on attack'
+  const bonus=Number((packInfo(s,h,k).atk*ambushRate).toFixed(1))
+  return '+'+bonus+' per opening hit'+([1,10].includes(h.id)?' · One stealth only':'')
+ }
+ if(k===smokeBombId)return h?'Heal up to '+Number((packInfo(s,h,k).hp*smokeHeal).toFixed(1))+' HP':'Cleanse before healing'
+ if(k===distractedId){
+  if(!h)return 'Strong alongside a frontliner'
+  return 'If the enemy targets '+s.team.filter(u=>u!==h).map(u=>beasts[u.id][0]).join(' or ')
+ }
+ if(k===24&&h){
+  const a=packInfo(s,h,k),grant=fraction=>'+'+Number((a.atk*fraction).toFixed(1))+' ATK';
+  return a.stage>=2?grant(.3)+' at half HP · '+grant(.4)+' on death':grant(.7)+' on death'
+ }
+ if(k===hiveMindId){
+  const spirits=s.team.filter(u=>u.mods.includes(11)).length*spiritPack.count;
+  const bonus=skillPct(100*hiveMindRate*Math.min(spirits,hiveMindCap))
+  return h?(spirits?'Starts at +'+bonus+' attack speed':'Builds as summons hatch'):'Any animal · Up to '+hiveMindCap+' summons'
+ }
+ if(k===mendingPawsId){
+  if(!h)return 'For '+readyNames(themeOf(k))
+  if(!fits(h,k,s))return ''
+  return 'Heals the weakest pack member, including '+beasts[h.id][0]
+ }
+ if(k===lastGiftId){
+  if(!h)return 'For '+readyNames(themeOf(k))
+  if(!fits(h,k,s))return ''
+  const a=packInfo(s,h,k),damage=hp=>Number((hp*lastGiftRate).toFixed(1))
+  return [a.m[11]&&damage(spiritStats(a).hp)+' damage per spirit',a.has(7)&&damage(a.hp*spiderlingHP)+' damage per hatchling'].filter(Boolean).join(' · ')
+ }
  if(k===25)return 'Provides its own crits'
  if(k>=26&&k<=30){
-  const g=themeOf(k),crit=g===1,missing=crit?'Needs Shadow or Precision':'No healing source yet'
+  const g=themeOf(k),crit=g===1,missing=crit?'Needs Shadow or Precision':'Regrowth can start this build'
   if(h)return rareSources(s.team)[g][s.team.indexOf(h)]?(crit?'Crit source ready':'Can receive healing'):missing
   const names=readyNames(g)
   return names?(crit?'Crit':'Healing')+' · '+names:missing
  }
- return ['Stacks twice','Can force a draw','Surviving allies only','No Shadow required','','','','','','Scales with missing HP','Low HP only','Before Phoenix'][k-22]
+ return ['+180% ATK as last survivor','Can force a draw','Surviving allies only','No Shadow required','','','','','','Scales with missing HP','Below 60% HP','Before Phoenix'][k-22]
 }
 function rareCard(k){
  const [name,desc,,color]=cards[k]
@@ -2391,8 +2642,11 @@ function rareCard(k){
 }
 function groupCard(i,random){
  const pool=s.options.filter(k=>themeOf(k)===i)
+ if(!pool.length)return ''
+ const summoning=summoningIds.includes(pool[0])
+ if(pool.length===1&&summoning)return rareCard(pool[0])
  const names=readyNames(i)
- const note=i===1?(names?'Crit · '+names:random?'Only Precision works today':'Precision can start this build'):i===2?(names?'Healing · '+names:'No healing source yet'):'Works with any pack'
+ const note=summoning?'Summoners · '+names:i===themeOf(ambushId)?'Stealth and targeting':i===1?(names?'Crit · '+names:random?'Only Precision works today':'Precision can start this build'):i===2?(names?'Healing · '+names:'Regrowth can start this build'):'Works with any pack'
  return `<button class="frame choice rareCard groupCard" data-theme="${i}" style="--glow:${rareColors[i]}" onclick="chooseGroup(${i})"><h2>${rareThemes[i]}</h2>${pool.map(k=>`<div>${rareIcon(k,'tiny')}<b>${cards[k][0]}</b></div>`).join('')}<span class="readiness">${note}</span><small>${random?'Draw 1 of '+pool.length:'View '+pool.length+' mutations'} ›</small></button>`
 }
 function chooseGroup(i){
@@ -2406,7 +2660,7 @@ function rareDraft(group=null){
  const d=match.day,random=s.rareFormat==='lottery',groups=group===null&&(s.rareFormat==='open'||(random&&s.options.length>1))
  const title=groups?'Choose a theme':group!==null?rareThemes[group]:random?'Your rare mutation':'Choose a rare mutation'
  const pool=group===null?s.options:s.options.filter(k=>themeOf(k)===group)
- const sub=groups?(random?'Draw one random card from your chosen theme':'Explore any theme before you lock in'):random?'Choose the recipient of your draw':s.rareFormat==='four'?'Same four cards for both packs':s.rareFormat==='fixed'?'Shared theme · '+rareThemes[match.plan.theme]:'Select a card to choose its recipient'
+ const sub=groups?(random?'Draw one random card from your chosen theme':s.options.some(k=>summoningIds.includes(k))?'Explore any theme before you lock in':'Summoning unlocks with Spirit Pack or the Plague fusion'):random?'Choose the recipient of your draw':s.rareFormat==='four'?'Same four cards for both packs':s.rareFormat==='fixed'?'Shared theme · '+rareThemes[match.plan.theme]:'Select a card to choose its recipient'
  camp.innerHTML=`<div class="draftBoard rareBoard"><div class="tag">${match.mode==='local'?playerName(match.turn)+' · ':''}Day ${d} · ${points(d)} at stake · Rare ${d===6?'1':'2'} of 2</div><h1>${title}</h1><div class="rareSub">${sub} · ${s.tokens} reroll${s.tokens===1?'':'s'} saved</div>
  <div class="hand">${groups?rareThemes.map((_,i)=>groupCard(i,random)).join(''):pool.map(rareCard).join('')}</div>
  <div class="row draftActions">${group===null?'':'<button class="pill" onclick="rareDraft()">‹ Themes</button>'}<button class="pill dark" onclick="rareGuide()">All mutations</button><button class="pill dark" onclick="guide(2)">Synergies</button></div>

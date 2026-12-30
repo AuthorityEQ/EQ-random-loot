@@ -26,23 +26,28 @@ function starburst(pack,a){
   pack.hurt(a,foe,amount,color,false,true,0,false,'Starburst')
  }
 }
+// Append new counter IDs after the original rares so saved teams and challenge codes stay valid.
+const thickHideId=34,thickHideRate=.35;
+const counterIds=[16,17,18,19,20,21,thickHideId];
 const counterCards=[
  ['Thorns','Each direct hit you take returns '+(100*thornsRate)+'% of your ATK to the attacker.',0,'#bcf77e'],
  ['Wound','Direct hits cut the target’s healing by 55% for 3s.',0,'#ff8688'],
- ['Purity','Slows, binds and stuns wear off 55% sooner. Take 55% less poison damage.',0,'#94fffc'],
+ ['Shed Skin','Resist every second application of each debuff and clear that effect, including all Poison stacks.',0,'#94fffc'],
  ['Executioner','Direct hits add 4% of the target’s max HP, up to 75% of your ATK.',0,'#ffb652'],
  ['Hunter','Deal '+(100*hunterBonus)+'% more direct damage to ranged foes. Hitting a melee foe fires a '+(100*hunterShot)+'% ATK shot at the nearest visible ranged foe.',0,'#ffd16c'],
- ['Dispel','Strip shields on direct hits. Deal double direct damage to summons.',0,'#ddb0ff']
+ ['Dispel','Strip shields on direct hits. Deal double direct damage to summons.',0,'#ddb0ff'],
+ ['Thick Hide',`Take ${thickHideRate*100}% less damage from ranged basic attacks, including bounces and feathers.`,0,'#ffbf76']
 ];
-const counterLabels=['Fast attackers','Healing','Control & poison','High HP','Ranged attackers','Shields & summons'];
-const controlTime=(u,n)=>u.m?.[18]?n*.45:n;
+const counterLabels=['Fast attackers','Healing','Control, Poison & Wound','High HP','Ranged attackers','Shields & summons','Ranged attacks'];
+// Historic replays used card 18 for Purity.
+const controlTime=(u,n)=>u.legacyPurity&&u.m?.[18]?n*.45:n;
 // Both players draw from the same rules. Never read the hidden current-day pick.
 function counterPool(s){
  const foe=s.scout||[],has=(...ks)=>foe.some(h=>h.mods.some(k=>ks.includes(k))),ids=(...ns)=>foe.some(h=>ns.includes(h.id));
- return [ids(0,1,5,6)||has(10,11),ids(7)||has(4,9)||foe.some(h=>info(h).has(5)||info(h).has(11)),
-  ids(3,4,5)||has(1,3),ids(2,4,7,8)||has(5)||foe.some(h=>info(h).hp>=230),
-  ids(3,6),has(7,11)||foe.some(h=>info(h).has(7))]
-  .flatMap((ok,i)=>ok&&eligible(s,i+16)?[16+i]:[])
+ return [ids(0,1,5,6,10)||has(10,11),ids(7)||has(4,9,44,45)||foe.some(h=>info(h).has(5)||info(h).has(11)),
+  ids(3,4,5)||has(1,3,17),ids(2,4,7,8,9,11)||has(5)||foe.some(h=>info(h).hp>=230),
+  ids(3,6),ids(11)||has(7,11,43)||foe.some(h=>info(h).has(7)),ids(3,6)]
+  .flatMap((ok,i)=>ok&&eligible(s,counterIds[i])?[counterIds[i]]:[])
 }
 function addCounterOption(s,old){
  const available=counterPool(s).filter(k=>!old.includes(k));
@@ -93,7 +98,7 @@ function readBattle(last,side){
   const share=foes.stats[i].damage/Math.max(1,dmg),a=packInfo(stateFor(team,last.wave),h);
   if(firesShot(a)&&share>=.32){
    const label=a.name+' dealt '+round(share*100)+'% of your damage';
-   note([20],Math.min(6,2+5*share),label);note([7,14],1.5,label)
+   note([20,thickHideId],Math.min(6,2+5*share),label);note([7,14],1.5,label)
   }
   if(foes.hp[i]>0&&a.hp>=210){
    const label=a.name+' had '+foes.hp[i]+' HP left';
@@ -107,42 +112,92 @@ function readBattle(last,side){
 // The same fixed-step simulation drives both the game and the balance tests.
 const mammothStomp={power:.60,stun:.6};
 const webSlow=.3;
-const twinStats={hp:.50,atk:.22};
-function spiritTwinStats(hero){
- return {hp:Math.round((hero.max??hero.hp)*twinStats.hp),atk:Math.round(hero.atk*twinStats.atk)}
+const webReach=260,webDamage=[.45,.25],adrenalineRate=.5;
+const turtleShell={reflection:.35,guard:.10};
+const previousShell={reflection:.45,guard:.12};
+const spiritPack={count:4,hp:.25,atk:.05,size:.42};
+const spiderlingHP=.22;
+function spiritStats(hero){
+ // Keep fractions in combat. Rounding each small hit disproportionately buffs low-ATK packs.
+ return {hp:(hero.max??hero.hp)*spiritPack.hp,atk:hero.atk*spiritPack.atk}
 }
+function spiritCopy(hero){
+ // Keep the owner's art and physical stats, but no skills, fusions or innate triggers.
+ return {...hero,...spiritStats(hero),mini:true,ghost:true,element:undefined,color:'#c583ff',
+  m:hero.m.map(()=>0),stacks:hero.stacks.map(()=>0),active:[],has:()=>false}
+}
+const innateId=a=>a.mini?-1:a.id;
 const beasts=[
  ['Dire Wolf','Pack leader','Every fourth bite boosts the pack’s attack and movement speed by 35% for 2s.',160,16,.84,65,152],
- ['Velociraptor','Assassin','Stalks unseen with allies until its first bite. Double damage at ≤50% enemy HP.',130,13,.59,60,198],
+ ['Velociraptor','Assassin','With allies, avoids targeting and chains until its first bite. Area damage still hits. Double damage at ≤50% enemy HP.',130,13,.59,60,198],
  ['Triceratops','Vanguard','Charges on hits 1, 5, 9 and so on, dealing 75% ATK in an area.',202,19,1.23,78,126],
- ['Giant Spider','Web caster',`Webs two extra enemies for 45% damage and slows all three for ${webSlow}s.`,98,11,.93,345,114],
+ ['Devil Frog','Marsh hunter',`Tongue bounces twice within ${webReach} range per hop. Damage 100% → 45% → 25%. Slow ${webSlow}s → 0.15s → 0.075s.`,98,11,.93,345,114],
  ['Mammoth','Guardian',`Draws melee foes. Every third hit deals ${Math.round(100*mammothStomp.power)}% ATK nearby and stuns for ${mammothStomp.stun}s.`,238,15,1.39,85,104],
  ['Titanoboa','Constrictor','Every third hit deals 2.4× damage and binds for 1s.',135,17,.91,115,134],
  ['Pterodactyl','Sky hunter','Flings feathers at two extra foes for 50% damage. Evades one in four hits.',100,11,.94,298,182],
  ['Ancient Croc','Bruiser','Prefers foes with high HP. Heals for 20% of direct bite damage.',182,22,1.21,72,128],
- ['Snap Turtle','Defender','Reflects 45% of direct HP damage and reduces damage to the pack by 12%.',212,15,1.17,76,91]
+ ['Ankylosaurus','Defender',`Reflects ${turtleShell.reflection*100}% of HP lost to direct hits and reduces damage to the pack by ${turtleShell.guard*100}%.`,212,15,1.17,76,91],
+ ['T. rex','Armor breaker','First bite and every third bite after it crack the target for 2.5s. Your pack’s direct hits deal 20% more damage to it.',196,27,1.58,87,110],
+ ['Smilodon','Ambusher','With allies, starts hidden and stalks ranged enemies. First hit on each target adds 90% ATK.',145,15,.85,67,178],
+ ['Brachiosaurus','Protector','First hit and every third hit after it shield the weakest pack member for 8% of Brachiosaurus’s max HP.',230,15,1.38,135,98]
 ];
 const stages=['Baby','Juvenile','Adult','Alpha','Mythic'];
-const rareThemes=['Death & Sacrifice','Critical Strikes','Healing & Regeneration','Berserker'];
-const rareColors=['#ff8a92','#deabff','#74efc5','#ffc674'];
+// Shared drafts encode an index into each of the four core themes.
+const sharedThemes=['Death & Sacrifice','Critical Strikes','Healing & Regeneration','Berserker'];
+const rareThemes=[...sharedThemes,'Summoning','Predator'];
+const rareColors=['#ff8a92','#deabff','#74efc5','#ffc674','#7deaff','#ff9ec9'];
+const lastGiftId=35,lastGiftRate=.25,lastGiftRange=230;
+const mendingPawsId=36,mendingPawsRate=.02;
+const hiveMindId=37,hiveMindRate=.12,hiveMindCap=5;
+const ambushId=38,smokeBombId=39,distractedId=40;
+const ambushRate=.5,rushRate=.70,smokeHeal=.25,distractedRate=.60;
+const gigantismId=41,giantHealth=.40,giantSize=.25;
+const bloodWaterId=42;
+const lastRoarId=43,redFangId=44,regrowthId=45,firstFangId=46;
+const summoningIds=[lastGiftId,mendingPawsId,hiveMindId,firstFangId];
+const canSummon=h=>h.mods.includes(11)||(h.mods.includes(3)&&h.mods.includes(4));
+function hiveMindBonus(allies){
+ let count=0;
+ for(const u of allies){
+  if(u.hp<=0||(!u.mini&&!u.spawned))continue;
+  count++;
+  if(count===hiveMindCap)break;
+ }
+ return count*hiveMindRate
+}
 const rareCards=[
- ['Cannibalize','Gain 60% ATK for each teammate that falls.'],
+ ['Cannibalize','Gain 60% of starting ATK when one teammate falls and another 120% when the second falls.'],
  ['Afterlife','Keep attacking as an untargetable ghost for 3s after death.'],
- ['Inheritance','On death, give each surviving teammate 70% of your starting ATK.'],
+ ['Inheritance','Give allies 70% of starting ATK on death. From Adult, give 30% at half HP and 40% on death instead.'],
  ['Precision','Every third landed attack is a guaranteed 3× critical hit.'],
  ['Overflow','Critical hits splash 75% damage to other enemies within 230 range.'],
- ['Blood Rush','Critical hits grant +85% attack speed for 3s.'],
+ ['Blood Rush',`Critical hits grant +${100*rushRate}% attack speed for 3s.`],
  ['Overheal','Shield for 100% of incoming healing. First heal adds 20% max HP to the shield.'],
- ['Contagious Recovery','Share 150% of incoming healing with each teammate, including excess healing.'],
- ['Adrenaline','Restoring HP grants +70% ATK for 3s.'],
- ['Desperation','Gain 1% attack speed per 2% of missing HP.'],
- ['Enrage','Deal 80% more damage while below 50% HP.'],
- ['Undying','Once per fight, survive lethal damage at 1 HP and stay alive for 2s.']
-].map(([name,text],i)=>[name,text,0,rareColors[Math.floor(i/3)]]);
-const rareIds=rareCards.map((_,i)=>22+i);
+ ['Contagious Recovery','Share 150% of incoming healing with each teammate. Recover half the excess that doesn’t become shields.'],
+ ['Adrenaline',`Restoring HP grants +${adrenalineRate*100}% ATK for 3s. Further heals refresh the timer.`],
+ ['Desperation','Gain 3% attack speed per 4% of missing HP.'],
+ ['Enrage','Deal 80% more damage while below 60% HP.'],
+ ['Undying','Once per fight, survive lethal damage at 1 HP and stay alive for 2s.'],
+ ['Last Gift',`When this animal’s summons die, each deals ${100*lastGiftRate}% of its own max HP to all enemies within ${lastGiftRange} range.`],
+ ['Mending Paws',`Each summon’s basic hit heals the ally with the lowest HP percentage for ${100*mendingPawsRate}% of that ally’s max HP.`],
+ ['Hive Mind',`Gain ${hiveMindRate*100}% attack speed per living allied summon, up to ${hiveMindCap*hiveMindRate*100}%.`],
+ ['Ambush','Start hidden. Your first hit stuns for 1s. Your first 3 hits each add 50% of starting ATK.'],
+ ['Smoke Bomb',`Once per fight at half HP or less, clear debuffs and restore ${100*smokeHeal}% of max HP.`],
+ ['Distracted',`Deal ${100*distractedRate}% more damage to enemies targeting another teammate.`],
+ ['Gigantism',`Gain ${100*giantHealth}% max HP and grow ${100*giantSize}% larger without taking up extra space in combat.`],
+ ['Blood in the Water','When a foe drops below half HP, dash into range for a free basic attack. Once per foe. Excludes summons.'],
+ ['Last Roar','On death, shield each surviving teammate for 25% of this animal’s max HP.'],
+ ['Blood Moon','Each critical hit heals this animal for 10% of its max HP.'],
+ ['Regrowth','Below 60% HP, heal 5% of max HP every second. Up to 8 heals per battle.'],
+ ['First Fang','Each of your summons deals an extra 60% of your starting ATK on its first landed hit.']
+];
+// Card and icon IDs stay stable even when a theme gains a fourth option.
+const rareGroups=[[22,23,24,lastRoarId],[25,26,27,redFangId],[28,29,30,regrowthId],[31,32,33,gigantismId],summoningIds,[ambushId,smokeBombId,distractedId,bloodWaterId]];
+const rareIds=rareGroups.flat().sort((a,b)=>a-b);
+const isRare=k=>rareIds.includes(k);
 const rareDay=d=>d===6||d===11;
-const themeOf=k=>Math.floor((k-22)/3);
-const inTheme=i=>rareIds.slice(i*3,i*3+3);
+const themeOf=k=>rareGroups.findIndex(group=>group.includes(k));
+const inTheme=i=>rareGroups[i]?.slice()??[];
 const cards=[
  ['Fire','Splash 18% damage around each hit.',4,'#ff783c'],
  ['Ice','Chill targets and deal 22% extra damage.',4,'#75daff'],
@@ -155,12 +210,14 @@ const cards=[
  ['Double Claw','Every other attack adds 90% ATK + 3% of the foe’s max HP (bonus capped at 60% ATK).',4,'#b8c8ff'],
  ['Bloodlust','Direct hits heal 30% ATK, doubled below half HP.',5,'#ff6c81'],
  ['Gale','Attack 32% faster and move 25% faster.',4,'#59caff'],
- ['Spirit Twin',`Call a ghost twin with ${twinStats.hp*100}% of your max HP and ${twinStats.atk*100}% of your ATK.`,7,'#c583ff'],
+ ['Spirit Pack',`Summon ${spiritPack.count} mini copies with ${spiritPack.hp*100}% of your max HP and ${spiritPack.atk*100}% of your ATK each. Basic attacks only.`,7,'#c583ff'],
  ['Starburst','Each basic hit deals an extra '+(100*burstRate)+'% ATK to every enemy.',5,'#ff7bdd'],
  ['Briar Shell','Return '+(100*briarRate)+'% of HP lost to direct hits to the attacker.',4,'#a9e95d'],
  ['Phoenix','Revive once per battle with 40% health.',6,'#ff9543'],
  ['Echo','Every third attack hits two more foes for 75% ATK, or the lone target.',5,'#73ffe9']
-,...counterCards,...rareCards];
+];
+counterIds.forEach((k,i)=>{cards[k]=counterCards[i]});
+rareIds.forEach((k,i)=>{cards[k]=[...rareCards[i],0,rareColors[themeOf(k)]]});
 const blizzardCooldown=1.5;
 const fusions=[
  [0,2,'Plasma','Lightning arcs burst for 20% splash damage.'],
@@ -170,7 +227,7 @@ const fusions=[
  [1,5,'Glacier','Chill nearby attackers and absorb 18% more damage.'],
  [1,7,'Aurora','Every third hit restores 5% of the whole pack’s health.'],
  [2,6,'Phantom','Critical strikes call three extra bolts.'],
- [3,4,'Plague','Every third attack hatches a venomous spiderling.'],
+ [3,4,'Plague','Every third attack hatches a venomous froglet.'],
  [3,6,'Nightshade','Double poison damage and execute lesser foes below 15% health.'],
  [4,5,'Ancient','Regenerate 2% of maximum health every second.'],
  [4,7,'Bloom','Double Nature healing and start with a second shield.'],
@@ -287,14 +344,18 @@ function info(h,relic=[],bonus=0){
  active.sort((x,y)=>affinity(x)-affinity(y));
  let form=active.at(-1)?.[2]||cards[element]?.[0]||'Wild';
  let growth=(1+.061*Math.min(n,15))*(1+.18*stage)*(1+bonus/100);
+ const baseHP=Math.round(hp*growth*(1+.28*m[5])*(1+.12*rank(relic,2)));
  return {id:h.id,name,role,text,stage,m,stacks,element,active,has,form,color:cards[element]?.[3]||'#ffd979',
- hp:Math.round(hp*growth*(1+.28*m[5])*(1+.12*rank(relic,2))),atk:Math.round(atk*growth*(1+.08*rank(relic,0))),
+ hp:m[gigantismId]?Math.round(baseHP*(1+giantHealth)):baseHP,atk:Math.round(atk*growth*(1+.08*rank(relic,0))),
  delay:delay/(1+.32*m[10]+.09*rank(relic,1)),range:range+stage*6,speed:speed*(1+.25*m[10])};
 }
 function cap(i){return i>=16?1:i<8?3:[2,2,3,1,2,2,1,2][i-8]}
 const elementsOf=h=>[...new Set(h.mods.filter(k=>k<8))];
 function blocked(s,h,i){
  if(!h)return 'Recruit a baby';
+ if(i===hiveMindId){
+  if(!(s?.team??[h]).some(canSummon))return 'Your pack needs Spirit Pack or Plague';
+ }else if(summoningIds.includes(i)&&!canSummon(h))return 'Needs Spirit Pack or Plague';
  if(h.mods.filter(k=>k===i).length>=cap(i))return 'Max stacks';
  if(i<8&&!h.mods.includes(i)&&elementsOf(h).length>=2)return 'Both elements chosen';
  return '';
@@ -396,7 +457,7 @@ const allCards=cards.slice(0,16).map((_,i)=>i);
 function dealTrail(s,repeat=false){
  const old=repeat?s.options||[]:[];
  if(s.phase==='recruit'){
-  let pool=beasts.map((_,i)=>i).filter(id=>!s.team.some(h=>h.id===id));
+  let pool=beasts.map((_,i)=>i).filter(id=>(!s.classic||id<9)&&!s.team.some(h=>h.id===id));
   if(repeat)pool=pool.filter(id=>!old.some(o=>o.id===id));
   const ids=draw(pool);
   if(s.duel){
@@ -530,21 +591,21 @@ function enemyInfo({w,risk,trial,scale,force},id){
 function reportMember(h){
  const f=info(h);
  const log={id:h.id,stage:f.stage,form:f.form,damage:{'Basic attack':0},hits:{},uses:{},heal:{},waste:{},guard:{},taken:0,attacks:0,crits:0,revives:0};
- for(const id of [0,1,2,3,6,8,11,12,13,15,16,19,20,21])if(f.m[id])log.damage[cards[id][0]]=0;
+ for(const id of [0,1,2,3,6,8,11,12,13,15,16,19,20,21,lastGiftId,ambushId,distractedId,bloodWaterId])if(f.m[id])log.damage[cards[id][0]]=0;
  for(const id of [0,1,2,6,7,8,12])if(f.has(id))log.damage[fusions[id][2]]=0;
- const innate=['','Finisher','Charge','Web volley','Stomp','Constrict','Feather volley','','Shell reflection'][h.id];
+ const innate=['','Finisher','Charge','Web volley','Stomp','Constrict','Feather volley','','Shell reflection','Bone Crush','Pounce',''][h.id];
  if(innate)log.damage[innate]=0;
  return log
 }
 function addCredit(map,key,amount){map[key]=(map[key]||0)+amount}
-function summoned(a){return a.spawned?'Plague':a.ghost?'Spirit Twin':null}
+function summoned(a){return a.spawned?'Plague':a.mini?'Spirit Pack':a.ghost?'Spirit Twin':null}
 class BattleLog{
  constructor(s){this.members=s.team.map(reportMember)}
  use(a,key){
-  if(!summoned(a))addCredit(this.members[a.owner].uses,key,1)
+  if(!summoned(a)||key==='Last Gift')addCredit(this.members[a.owner].uses,key,1)
  }
  damage(a,amount,source){
-  const row=this.members[a.owner],key=summoned(a)||source;
+  const row=this.members[a.owner],key=source==='Last Gift'||source==='First Fang'?source:summoned(a)||source;
   const book=(id,n)=>{
    if(n<=0)return;
    addCredit(row.damage,id,n);addCredit(row.hits,id,1)
@@ -571,8 +632,8 @@ class BattleLog{
  }
  // Only the primary hit is shared among its multipliers. Follow-up attacks
  // receive their own actual damage, even when their power scales with the hit.
- direct(a,crit,fifth,finish,ranks,shadow,precision){
-  const m=a.m,parts=[['Basic attack',1]];
+ direct(a,crit,fifth,finish,ranks,shadow,precision,freeStrike){
+  const m=a.m,parts=[[freeStrike?cards[bloodWaterId][0]:'Basic attack',1]];
   let power=1;
   const bonus=(key,increment)=>{
    if(increment>0){parts.push([key,increment]);power+=increment;this.use(a,key)}
@@ -580,7 +641,7 @@ class BattleLog{
   if(!summoned(a)){
    const log=this.members[a.owner];log.attacks++;
    if(crit)log.crits++;
-   this.use(a,'Basic attack');
+   if(!freeStrike)this.use(a,'Basic attack');
   }
   bonus('Ice',.22*m[1]);
   if(precision)bonus('Precision',power*2);
@@ -591,7 +652,7 @@ class BattleLog{
   }
   if(fifth)bonus('Falling Star',power*.6*ranks[3]);
   if(finish)bonus('Finisher',power);
-  if(a.id===5&&a.hits%3===0)bonus('Constrict',power*1.4);
+  if(innateId(a)===5&&a.hits%3===0)bonus('Constrict',power*1.4);
   return parts
  }
 }
@@ -605,17 +666,23 @@ class Fight{
    let f=packInfo(s,h);shield+=.12*f.m[7]*(f.has(10)?2:1);
    let y=s.team.length===1?455:s.team.length===2?355+i*205:[448,272,613][i];
    let a=this.spawn({...f,ally:true,owner:i,x:f.range>200?111:220,y,size:animalSize(f)});
-   if(f.m[11])this.log?.use(a,'Spirit Twin');
-   for(let j=0;j<f.m[11];j++){
-    const twin=spiritTwinStats(f);
-    if(s.legacyDraft)twin.hp=Math.round(f.hp*.16);
-    this.spawn({...f,x:90+j*29,y:y-56,size:a.size*.72,...twin,ally:true,owner:i,ghost:true})
+   if(f.m[11]&&s.legacyTwin){
+    this.log?.use(a,'Spirit Twin');
+    this.spawn({...f,x:90,y:y-56,size:a.size*.72,hp:Math.round(f.hp*(s.legacyDraft?.16:.5)),
+     atk:Math.round(f.atk*.22),ally:true,owner:i,ghost:true})
+   }else if(f.m[11]){
+    for(let j=0;j<spiritPack.count;j++){
+     this.log?.use(a,'Spirit Pack');
+     this.spawn({...spiritCopy(f),x:85+(j%2)*51,y:y+(j<2?-42:42),size:a.size*spiritPack.size,ally:true,owner:i})
+    }
    }
   });
-  this.guard=s.team.some(h=>h.id===8)?.88:1;
+  this.guard=s.team.some(h=>h.id===8)?1-turtleShell.guard:1;
   this.allies.forEach(a=>{a.shield=a.hp*(Math.min(.75,shield)+s.losses*.3);a.atk*=1+.12*s.losses});
   this.heroes=this.allies.filter(a=>!summoned(a));
-  for(const h of this.heroes)if(h.id===1&&this.heroes.length>1)h.stealth=true;
+  // Opening stealth is granted once. A Raptor with Ambush still reveals on its first attack.
+  for(const h of this.heroes)if(h.id===1||h.id===10||h.m[ambushId])h.stealth=true;
+  this.revealLastAllies();
   this.links=packLinks(s.team,linkMask);
   this.linkReady=synergies.map(()=>0);
   this.linkStats=synergies.map(()=>({uses:0,amount:0,advancedUses:0,advancedAmount:0}));
@@ -667,7 +734,7 @@ class Fight{
   if(id===0){
    for(const e of group)if(e.hp>0){
     const duration=controlTime(e,.45*(e.boss?.25:1));
-    if(e.frozen<duration){
+    if(e.frozen<duration&&!this.resists(e,'Frozen')){
      e.frozen=duration;e.control='Frozen';stat.advancedAmount++;
      this.emit('ring',e,'#a8f4ff',e.size*.57);
     }
@@ -725,6 +792,11 @@ class Fight{
   }
   if(extra)this.sharedHeal(3,a,[third],.04);
  }
+ revealLastAllies(){
+  if(!this.heroes.some(h=>h.hp>0&&!h.stealth)){
+   for(const h of this.heroes)h.stealth=false
+  }
+ }
  spawn(f){
   let u={...f,max:f.hp,originY:f.y,shield:0,cool:.18,slow:0,frozen:0,poison:[],hits:0,flash:0,jump:0,move:0,knock:0,face:f.ally?1:-1,seed:Math.random()*7};
   (f.ally?this.allies:this.enemies).push(u);return u;
@@ -775,7 +847,7 @@ class Fight{
     b.hp=b.max*Math.min(1,.4*b.m[14]);b.revived=true;if(this.log)this.log.members[b.owner].revives++;this.emit('call',b,'Reborn','#ffd165');if(pulse)this.shieldBreak(b,pulse);return dealt;
    }
    if(b.ally&&!summoned(b)&&this.heroes){
-    for(const h of this.heroes)if(h.stealth&&!this.heroes.some(u=>u!==h&&u.hp>0))h.stealth=false;
+    this.revealLastAllies();
    }
    this.emit('down',b);
    if(a.ally){
@@ -787,17 +859,53 @@ class Fight{
   if(pulse)this.shieldBreak(b,pulse);
   return dealt;
  }
+ // Each victim alternates separately for each debuff, across all attackers.
+ // Count applications and refreshes, never damage ticks or cooldown skips.
+ resists(u,effect){
+  if(!u.m?.[18]||u.legacyPurity)return false;
+  const ready=u.shedReady??={};
+  ready[effect]=!ready[effect];
+  if(ready[effect])return false;
+  if(effect==='Slow'){u.slow=0;u.chills=[]}
+  else if(effect==='Poison')u.poison.length=0;
+  else if(effect==='Wound'){u.woundUntil=0;u.woundBy=null}
+  else if(u.control===effect){u.frozen=0;u.control=null}
+  const pack=u.side===this.side?this:this.other;
+  pack.stats[u.owner].resisted++;
+  pack.log?.use(u,'Shed Skin');
+  if(!(u.shedCueUntil>this.t)){
+   u.shedCueUntil=this.t+.7;
+   this.emit('ring',u,cards[18][3],u.size*.65);
+   this.emit('call',u,'Shed Skin',cards[18][3])
+  }
+  return true
+ }
  blast(a,p,r,d,c,stun=0,depth=0,source='Splash'){
   this.log?.use(a,source);
   this.emit('ring',p,c,r);
   for(let b of this.enemies)if(b.hp>0&&distance(p,b)<r){
    const duration=controlTime(b,stun*(b.boss?.25:1));
-   if(duration>b.frozen){b.frozen=duration;b.control='Stunned'}
+   if(duration>0&&duration>b.frozen&&!this.resists(b,'Stunned')){b.frozen=duration;b.control='Stunned'}
    this.hurt(a,b,d,c,false,true,depth,false,source)
   }
  }
- attack(a,b,roll=Math.random()){
-  let m=a.m,sp=a.id;
+ bounceWeb(a,primary,others,power,duration){
+  let from=primary;
+  this.emit('web',a,primary,'#fff1ae');
+  for(let hop=0;hop<webDamage.length;hop++){
+   const next=best(others,u=>u===from?Infinity:distance(from,u));
+   if(!next||distance(from,next)>webReach)break;
+   if(!hop)this.log?.use(a,'Web volley');
+   this.emit('web',from,next,'#f2e2ff',false,hop+1);
+   duration*=.5;
+   if(!this.resists(next,'Slow'))next.slow=Math.max(next.slow,controlTime(next,duration));
+   this.hurt(a,next,power*webDamage[hop],'#affaff',false,false,0,false,'Web volley');
+   from=next
+  }
+ }
+ attack(a,b,roll=Math.random(),freeStrike=false){
+  if(b.stealth&&!this.legacyVolley)return;
+  let m=a.m,sp=innateId(a);
   if(a.stealth){a.stealth=false;this.emit('ring',a,'#85edff',70)}
   a.hits++;a.jump=.29;
   const shadow=shadowPercent(a.stacks[6],this.t,this.legacyShadow)/100;
@@ -806,40 +914,85 @@ class Fight{
   let crit=!!(natural||precision),fifth=this.r.includes(3)&&a.hits%5===0;
   let power=a.atk*(1+.22*m[1])*(crit?3:1)*(fifth?1+.6*this.ranks[3]:1);
 
-  const direct=this.log?.direct(a,crit,fifth,sp===1&&b.hp<=b.max*.5,this.ranks,shadow,precision);
+  const direct=this.log?.direct(a,crit,fifth,sp===1&&b.hp<=b.max*.5,this.ranks,shadow,precision,freeStrike);
   if(sp===0&&a.hits%4===0){this.rally=this.t+2;this.emit('call',a,'Pack howl','#acebff')}
   if(sp===1&&b.hp<=b.max*.5)power*=2;
+  if(sp===9&&a.hits%3===1){
+   b.crackUntil=this.t+2.5;
+   this.emit('call',b,'Cracked','#ffb377');this.emit('ring',b,'#ff8048',66);
+   this.log?.use(a,'Bone Crush')
+  }
+  const crush=b.crackUntil>this.t?power*.2:0;
+  if(crush)direct?.push(['Bone Crush',crush/a.atk]);
+  let pounce=0;
+  if(sp===10&&!(a.pounced??=new WeakSet()).has(b)){
+   a.pounced.add(b);pounce=a.atk*.9;
+   direct?.push(['Pounce',.9]);this.log?.use(a,'Pounce');
+   this.emit('call',a,'Pounce','#9deaff');this.emit('ring',b,'#91e4ff',53)
+  }
+  if(sp===11&&a.hits%3===1){
+   const ward=best(this.heroes||this.allies,u=>summoned(u)?Infinity:u.hp/u.max);
+   if(ward){
+    ward.shield+=.08*a.max;this.log?.use(a,'Canopy');
+    this.emit('call',ward,'Canopy','#b0f8cf');this.emit('ring',ward,'#64ffd3',78)
+   }
+  }
   if(a.active.length&&a.hits===1&&!a.ghost)this.emit('call',a,a.form,a.color);
   if(sp===2&&a.hits%4===1){this.blast(a,b,137,.75*a.atk,'#ffcb53',0,0,'Charge');a.x=clamp(a.x+a.face*24,55,1360)}
   if(sp===4&&a.hits%3===0)this.blast(a,a,173,mammothStomp.power*a.atk,'#ffe7a5',mammothStomp.stun,0,'Stomp');
-  if(sp===5&&a.hits%3===0){b.frozen=controlTime(b,b.boss?.38:1);b.control='Bound';power*=2.4;this.emit('ring',b,'#52efa3',55)}
-  // Plague spiderlings have their own web duration. Spirit Twins copy the parent.
+  if(sp===5&&a.hits%3===0){
+   if(!this.resists(b,'Bound')){b.frozen=controlTime(b,b.boss?.38:1);b.control='Bound';this.emit('ring',b,'#52efa3',55)}
+   power*=2.4
+  }
+  // Plague spiderlings have their own web duration. Mini spirits never fire volleys.
   const slowSeconds=a.spawned ? .7 : (this.webSlow??webSlow);
-  if(m[1])b.slow=controlTime(b,1.4);else if(sp===3)b.slow=Math.max(b.slow,controlTime(b,slowSeconds));
-  let others=this.enemies.filter(e=>e!==b&&e.hp>0).sort((x,y)=>distance(b,x)-distance(b,y));
-  if(sp===3||sp===6){
+  const slowed=(m[1]||sp===3)&&!this.resists(b,'Slow');
+  if(slowed&&m[1])b.slow=controlTime(b,1.4);
+  else if(slowed)b.slow=Math.max(b.slow,controlTime(b,slowSeconds));
+  // Splash still reaches hidden units. Every directed follow-up needs a visible target.
+  const nearby=this.enemies.filter(e=>e!==b&&e.hp>0).sort((x,y)=>distance(b,x)-distance(b,y));
+  const others=this.legacyVolley?nearby:nearby.filter(e=>!e.stealth);
+  if(sp===3&&!this.legacyVolley){
+   this.bounceWeb(a,b,others,power,slowSeconds)
+  }else if(sp===3||sp===6){
    const volley=sp===3?'Web volley':'Feather volley';
    if(others.length)this.log?.use(a,volley);
    for(let e of others.slice(0,2)){
     this.emit(sp===3?'web':'shot',a,e,sp===3?'#f2e2ff':'#77efff');
-    if(sp===3)e.slow=Math.max(e.slow,controlTime(e,slowSeconds));
+    if(sp===3&&!this.resists(e,'Slow'))e.slow=Math.max(e.slow,controlTime(e,slowSeconds));
     this.hurt(a,e,power*(sp===3?.45:.5),'#affaff',false,false,0,false,volley);
    }
   }
   if(a.has(1)&&b.poison.length)this.blast(a,b,115,1.3*a.atk,'#ff9651',0,0,'Combustion');
-  if(m[3])this.log?.use(a,'Poison');
-  if(m[3])b.poison.push({a,t:2,tick:1,d:.50*power*m[3]*(a.has(8)?2:1)});
-  this.emit(sp===3?'web':a.range>160?'shot':'hit',a,b,a.color);
-  let dmg=this.hurt(a,b,power,crit?'#ffcf40':'#fff1ae',crit||fifth,false,0,false,direct);
+  if(m[3]&&!this.resists(b,'Poison')){
+   this.log?.use(a,'Poison');
+   b.poison.push({a,t:2,tick:1,d:.50*power*m[3]*(a.has(8)?2:1)})
+  }
+  if(sp!==3||this.legacyVolley)this.emit(sp===3?'web':a.range>160?'shot':'hit',a,b,a.color);
+  // Flat damage on landed basic attacks only. Misses, extra projectiles and crits don't amplify it.
+  const opening=m[ambushId]&&a.landed<=3?a.initialAtk*ambushRate:0;
+  if(opening&&direct)direct.push(['Ambush',opening/a.atk]);
+  let dmg=this.hurt(a,b,power+opening+crush+pounce,crit?'#ffcf40':'#fff1ae',crit||fifth,false,0,false,direct);
+  if(opening){
+   if(a.landed===1){
+    this.rareCue(a,ambushId);
+    if(b.hp>0&&!this.resists(b,'Stunned')&&b.frozen<1){
+     b.frozen=1;b.control='Stunned'
+    }
+   }else this.log?.use(a,'Ambush')
+  }
   if(crit&&m[26]){
    this.log?.use(a,'Overflow');
-   for(const u of others)if(u.hp>0&&distance(u,b)<=230)this.hurt(a,u,power*0.75,'#e1a1ff',false,true,0,false,'Overflow');
+   for(const u of nearby)if(u.hp>0&&distance(u,b)<=230)this.hurt(a,u,power*0.75,'#e1a1ff',false,true,0,false,'Overflow');
    this.emit('ring',b,'#d987ff',230)
   }
   if(crit&&m[27]){a.rushUntil=this.t+3;this.rareCue(a,27)}
+  if(crit&&m[redFangId]&&a.hp>0){
+   this.rareCue(a,redFangId);this.heal(a,a,.1*a.max,cards[redFangId][0])
+  }
   if(dmg>0&&this.links?.length&&!summoned(a)){
    if(this.shatter){
-    if(m[1])(b.chills??=[])[a.owner]=this.t+controlTime(b,1.4)*(1+.12*this.ranks[6]);
+    if(m[1]&&slowed)(b.chills??=[])[a.owner]=this.t+controlTime(b,1.4)*(1+.12*this.ranks[6]);
     if(m[2])this.surge(0,a,b);
    }
    if(m[10])this.surge(1,a,b);
@@ -862,7 +1015,7 @@ class Fight{
     this.emit('bolt',last,e,freeze?'#88eaff':'#ffe548');
     if(freeze){
      const duration=controlTime(e,e.boss?.15:.6);
-     if(this.legacyBlizzard||e.frozen<duration){e.frozen=duration;e.control='Frozen'}
+    if((this.legacyBlizzard||e.frozen<duration)&&!this.resists(e,'Frozen')){e.frozen=duration;e.control='Frozen'}
      e.blizzardReadyAt=this.t+blizzardCooldown
     }
     const arc=this.hurt(a,e,power*.35*m[2],'#fff28a',false,false,0,false,bolt);last=e;
@@ -902,14 +1055,15 @@ class Fight{
    if(a.has(5))for(let u of this.allies)this.heal(a,u,.05*u.max,'Aurora');
    if(a.has(7)&&!a.ghost&&this.allies.filter(u=>u.spawned&&u.hp>0).length<8){
     this.log?.use(a,'Plague');
-    let f=info({id:3,mods:[3]});this.spawn({...f,atk:a.atk*.32,hp:a.max*.22,owner:a.owner,spawned:true,size:47,ally:true,x:a.x+20,y:a.y+42});
+    let f=info({id:3,mods:[3]});this.spawn({...f,atk:a.atk*.32,hp:a.max*spiderlingHP,owner:a.owner,spawned:true,size:47,ally:true,x:a.x+20,y:a.y+42});
     this.emit('call',a,'Hatch','#a1ff62');
    }
   }
  }
  strike(a,b,evadeRoll){
+  if(b.stealth&&!this.legacyVolley)return;
   a.hits++;a.jump=.26;
-  if(b.id===6&&(evadeRoll??rnd(4))===0){this.log?.block(b,'Evade',strikePower(a,a.hits));this.emit('text',b,'Evade','#b1eeff');return}
+  if(innateId(b)===6&&(evadeRoll??rnd(4))===0){this.log?.block(b,'Evade',strikePower(a,a.hits));this.emit('text',b,'Evade','#b1eeff');return}
   let n=strikePower(a,a.hits);
   this.emit(firesShot(a)?'shot':'hit',a,b,'#ff9572');
   if(b.has(4))a.slow=1.5;
@@ -928,11 +1082,12 @@ class Fight{
     this.hurt(a,u,a.atk*special.power,'#ff9c64',false,false,0,true);
    }
   }
+  const shell=innateId(b)===8?turtleShell.reflection:0;
   const reflected=this.log&&dmg>0?[
-   ['Briar Shell',b.m[13]*briarRate],['Thorn Crown',.15*this.ranks[7]],['Shell reflection',b.id===8?.45:0]
+   ['Briar Shell',b.m[13]*briarRate],['Thorn Crown',.15*this.ranks[7]],['Shell reflection',shell]
   ]:null;
   if(reflected)for(const [name,w] of reflected)if(w>0&&a.hp>0)this.log.use(b,name);
-  this.hurt(b,a,dmg*(b.m[13]*briarRate+.15*this.ranks[7]+(b.id===8?.45:0)),'#b4ff8a',false,true,0,false,reflected);
+  this.hurt(b,a,dmg*(b.m[13]*briarRate+.15*this.ranks[7]+shell),'#b4ff8a',false,true,0,false,reflected);
  }
  move(a,foes,friends){
   a.flash-=dt;a.jump-=dt;let recovery=a.ally?dt:dt/(1+.12*this.ranks[6]);
@@ -947,8 +1102,8 @@ class Fight{
   }
   if(a.hp<=0||a.frozen>0)return;
   a.cool-=dt*pace;
-  let chase=a.ally?a.id===1:a.id===3||a.id===10;
-  let b=best(foes,u=>u.stealth?Infinity:distance(a,u)+(chase?350*u.hp/u.max:a.ally&&a.id===7?-Math.min(245,u.hp*.6):!a.ally&&u.id===4&&a.range<130?-168:0));
+  let chase=a.ally?innateId(a)===1:a.id===3||a.id===10;
+  let b=best(foes,u=>u.stealth?Infinity:distance(a,u)+(chase?350*u.hp/u.max:a.ally&&innateId(a)===7?-Math.min(245,u.hp*.6):!a.ally&&innateId(u)===4&&a.range<130?-168:0));
   if(!b)return;
   let d=distance(a,b),reach=attackReach(a,b),step=(a.stealth?Math.min(a.speed,115):a.speed)*dt*pace;
   a.face=b.x<a.x?-1:1;a.moving=d>reach;
@@ -982,13 +1137,18 @@ const FINAL=15, stake=d=>d===15?5:d>=10?3:d>=5?2:1;
 const copyTeam=t=>t.map(h=>({id:h.id,mods:[...h.mods]}));
 const duelRoll=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
 function stateFor(team,day){return {wave:day,team,relics:[],charms:[],losses:0,risk:0,duel:true}}
+const rivalReach=(a,b)=>a.range+b.size*.24/1.23;
 class RivalPack extends Fight{
- constructor(team,day,side,roll,emit,detailed,legacyDraft=false){
-  super({...stateFor(team,day),legacyDraft},emit,detailed);
+ constructor(team,day,side,roll,emit,detailed,legacyDraft=false,legacyTwin=legacyDraft){
+  super({...stateFor(team,day),legacyDraft,legacyTwin},emit,detailed);
+  this.legacyTwin=legacyTwin;
   this.legacyDraft=legacyDraft;
   this.side=side;this.roll=roll;
+  this.focus=new WeakMap();
+  this.nudges=new WeakMap();
+  this.hunter=this.heroes.find(h=>h.m[bloodWaterId]);
   for(const u of this.stats)Object.assign(u,{directHits:0,controlled:0,poisonTaken:0,shielded:0,
-   stripped:0,denied:0,summons:0});
+   stripped:0,denied:0,summons:0,resisted:0});
   for(const u of this.allies)if(summoned(u))this.stats[u.owner].summons++;
   for(const u of this.allies){
    u.side=side;u.x=side?1440-u.x:u.x;u.face=side?-1:1;
@@ -999,7 +1159,7 @@ class RivalPack extends Fight{
  spawn(f){
   const a=super.spawn(f);
   a.initialAtk=a.atk;a.bonusAtk=0;a.landed=0;
-  if(summoned(a))a.m=a.m.map((n,k)=>k>=22?0:n);
+  if(summoned(a))a.m=a.m.map((n,k)=>isRare(k)?0:n);
   if(f.spawned){
    this.stats[a.owner].summons++;
    a.side=this.side;
@@ -1012,12 +1172,23 @@ class RivalPack extends Fight{
   this.emit('call',h,cards[k][0],cards[k][3])
  }
  refreshPower(h){
-  h.atk=h.initialAtk+h.bonusAtk+(h.adrenalineUntil>this.t?0.7*h.initialAtk:0)
+  const boost=this.legacyVolley?.7:adrenalineRate;
+  h.atk=h.initialAtk+h.bonusAtk+(h.adrenalineUntil>this.t?boost*h.initialAtk:0)
+ }
+ inherit(h,owner,fraction){
+  h.bonusAtk+=owner.initialAtk*fraction;
+  this.rareCue(h,24)
  }
  mourn(b){
+  if(b.m[lastRoarId])this.rareCue(b,lastRoarId);
   for(const h of this.heroes)if(h!==b&&h.hp>0){
-   if(h.m[22]){h.bonusAtk+=h.initialAtk*0.6;this.rareCue(h,22)}
-   if(b.m[24]){h.bonusAtk+=b.initialAtk*0.7;this.rareCue(h,24)}
+   if(b.m[lastRoarId]){h.shield+=b.max*.25;this.emit('ring',h,cards[lastRoarId][3],78)}
+   if(h.m[22]){
+    const last=!this.legacyRares&&this.heroes.length===3&&!this.heroes.some(u=>u!==h&&u.hp>0);
+    h.bonusAtk+=h.initialAtk*(last?1.2:.6);
+    this.rareCue(h,22)
+   }
+   if(b.m[24])this.inherit(h,b,b.inheritanceAdvanced?.4:.7);
    this.refreshPower(h)
   }
   if(b.m[23]){
@@ -1034,6 +1205,8 @@ class RivalPack extends Fight{
    if(Array.isArray(source))source=source.map(([key,value])=>[key,value*.45]);
    n*=.45
   }
+  // Only unused healing after Wound can return. Overheal already turns it into shields.
+  const unused=shared&&!b.m[28]?Math.max(0,n-(b.max-before)):0;
   super.heal(a,b,n,source)
   const got=b.hp-before;
   if(b.m[28]){
@@ -1046,16 +1219,34 @@ class RivalPack extends Fight{
    if(!(b.adrenalineUntil>this.t))this.rareCue(b,30);
    b.adrenalineUntil=this.t+3;this.refreshPower(b)
   }
-  if(!shared&&n>0&&b.m[29]){
-   for(const h of this.heroes)if(h!==b&&h.hp>0)this.heal(b,h,1.5*n,'Contagious Recovery',true)
+  if(shared)return unused;
+  if(n>0&&b.m[29]){
+   let excess=0;
+   for(const h of this.heroes)if(h!==b&&h.hp>0)excess+=this.heal(b,h,1.5*n,'Contagious Recovery',true);
+   if(!this.legacyPackRares&&excess>0&&b.hp<b.max){
+    this.heal(b,b,Math.min(b.max-b.hp,excess*.5),'Contagious Recovery',true)
+   }
   }
+ }
+ smokeBomb(h){
+  h.smokeUsed=true;
+  h.poison.length=0;h.chills=[];h.woundUntil=0;h.woundBy=null;
+  h.slow=0;h.frozen=0;h.control=null;
+  this.rareCue(h,smokeBombId);
+  this.emit('ring',h,cards[smokeBombId][3],h.size*.7);
+  this.heal(h,h,h.max*(this.legacyPredator?.15:smokeHeal),'Smoke Bomb')
  }
  // Armor, shields, revives and prevention belong to the defender. Credit kills and damage to the source.
  hurt(a,b,n,c='#ffed97',crit=false,quiet=false,depth=0,special=false,source='Basic attack'){
   if(!b||b.hp<=0||!(n>0))return 0;
   const defender=this.other,log=defender.log;
-  if(a.m[32]&&a.hp<a.max*0.5)n*=1.8;
-  const direct=source==='Basic attack'||Array.isArray(source)&&source[0][0]==='Basic attack';
+  const target=a.m[distractedId]&&defender.focus.get(b);
+  const distracted=target&&target!==a&&target.hp>0&&!target.stealth&&this.heroes.includes(target);
+  const distractionBonus=this.legacyPredator?.4:distractedRate;
+  if(distracted)n*=1+distractionBonus;
+  if(a.m[32]&&a.hp<a.max*(this.legacyRares?.5:.6))n*=1.8;
+  const primary=Array.isArray(source)?source[0][0]:source;
+  const direct=primary==='Basic attack'||primary===cards[bloodWaterId][0];
   if(direct){
    defender.stats[b.owner].directHits++;
    if(a.m[21]&&summoned(b)||a.m[20]&&firesShot(b)){
@@ -1071,8 +1262,14 @@ class RivalPack extends Fight{
   const guarded=n*defender.guard,armored=guarded*Math.pow(.92,b.m[5]);
   log?.block(b,'Pack guard',n-guarded);log?.block(b,'Earth',guarded-armored);
   n=armored*(b.has(4)?.82:1);log?.block(b,'Glacier',armored-n);
+  // Classify the attack, not the distance or every damage effect on a ranged animal.
+  if(b.m[thickHideId]&&firesShot(a)&&(direct||source==='Web volley'||source==='Feather volley')){
+   const saved=n*thickHideRate;
+   log?.block(b,'Thick Hide',saved);
+   n-=saved
+  }
   if(source==='Poison'||Array.isArray(source)&&source[0][0]==='Poison'){
-   if(b.m[18]){log?.block(b,'Purity',n*.55);n*=.45}
+   if(b.legacyPurity&&b.m[18]){log?.block(b,'Purity',n*.55);n*=.45}
    defender.stats[b.owner].poisonTaken+=Math.min(b.hp,Math.max(0,n-b.shield-(b.sanctuaryUntil>this.t?b.sanctuary:0)))
   }
   const shield=Math.min(b.shield,n);log?.block(b,'Shields',shield);b.shield-=shield;n-=shield;defender.stats[b.owner].shielded+=shield;
@@ -1092,8 +1289,31 @@ class RivalPack extends Fight{
    if(saved)log?.block(b,'Undying',saved);
    n=Math.min(n,Math.max(0,b.hp-1))
   }
-  const dealt=Math.min(n,b.hp);b.hp-=dealt;
-  this.stats[a.owner].damage+=dealt;this.log?.damage(a,dealt,source);
+  const before=b.hp,dealt=Math.min(n,before);b.hp-=dealt;
+  // The first nonlethal crossing consumes this animal's chance for the whole fight.
+  if(this.hunter&&!b.hunted&&before>=b.max*.5&&b.hp>0&&b.hp<b.max*.5&&!summoned(b)){
+   b.hunted=true;
+   this.reactions.push([this,b])
+  }
+  // A lethal hit can cross half HP too. Phoenix never resets this first payment.
+  if(b.m[24]&&!defender.legacyPackRares&&b.stage>=2&&!b.inheritanceAdvanced&&b.hp<=b.max*.5){
+   b.inheritanceAdvanced=true;
+   for(const h of defender.heroes)if(h!==b&&h.hp>0){
+    defender.inherit(h,b,.3);
+    defender.refreshPower(h)
+   }
+  }
+  this.stats[a.owner].damage+=dealt;
+  if(distracted&&dealt>0){
+   const original=dealt/(1+distractionBonus);
+   this.log?.damage(a,original,source);
+   this.log?.damage(a,dealt-original,'Distracted');
+   if(direct&&!(a.distractedCueUntil>this.t)){
+    a.distractedCueUntil=this.t+1.5;
+    this.emit('call',a,'Distracted',cards[distractedId][3])
+   }
+   this.log?.use(a,'Distracted')
+  }else this.log?.damage(a,dealt,source);
   if(log)log.members[b.owner].taken+=dealt;
   b.flash=.115;
   if(!quiet||crit)this.emit('text',b,Math.round(dealt),c,crit);
@@ -1106,21 +1326,46 @@ class RivalPack extends Fight{
    }else{
     if(!summoned(b)){defender.stats[b.owner].fellAt=this.t;defender.mourn(b)}
     this.emit('down',b);this.kills++;this.stats[a.owner].kills++;
-    for(const h of defender.heroes)if(h.stealth&&!defender.heroes.some(u=>u!==h&&u.hp>0))h.stealth=false;
+    defender.revealLastAllies();
    }
   }
+  if(b.m[smokeBombId]&&!b.smokeUsed&&b.hp>0&&b.hp<=b.max*.5)defender.smokeBomb(b);
   if(pulse)defender.shieldBreak(b,pulse);
+  // Use the fallen summon as the source so owner ATK, crits and Enrage never scale the blast.
+  if(b.hp===0&&(b.mini||b.spawned)&&defender.heroes[b.owner].m[lastGiftId]){
+   const [name,,,color]=cards[lastGiftId];
+   defender.emit('call',b,name,color);
+   defender.blast(b,b,lastGiftRange,lastGiftRate*b.max,color,0,0,name)
+  }
   // Only the direct basic strike returns damage. A reflection can never reflect again.
   if(direct)this.directLoss=dealt;
   return dealt
  }
- attack(a,b){
-  if(b.id===6&&this.roll()<.25){
+ strikeWounded(b){
+  const a=this.hunter;
+  if(b.hp<=0||b.stealth||a.hp<=0||a.frozen>0)return;
+  const d=distance(a,b),reach=rivalReach(a,b),color=cards[bloodWaterId][3];
+  if(d>reach){
+   this.emit('ring',a,color,48);
+   a.x=clamp(b.x+(a.x-b.x)*(reach-.01)/d,80,1360);
+   a.y=clamp(b.y+(a.y-b.y)*(reach-.01)/d,244,640)
+  }
+  this.nudges.delete(a);
+  a.moving=false;a.face=b.x<a.x?-1:1;
+  this.onAim?.(a,b,true);
+  this.rareCue(a,bloodWaterId);
+  this.emit('ring',a,color,74);
+  this.attack(a,b,true)
+ }
+ attack(a,b,freeStrike=false){
+  if(b.stealth&&!this.legacyVolley)return;
+  this.focus.set(a,b);
+  if(innateId(b)===6&&this.roll()<.25){
    b.flash=.04;a.hits++;a.jump=.24;a.stealth=false;
    this.other.log?.block(b,'Evade',a.atk);this.emit('text',b,'Evade','#9feaff');return
   }
-  if(b.has(4))a.slow=Math.max(a.slow,controlTime(a,1.5));
-  if(a.m[17]){
+  if(b.has(4)&&!this.resists(a,'Slow'))a.slow=Math.max(a.slow,controlTime(a,1.5));
+  if(a.m[17]&&!this.resists(b,'Wound')){
    if(!(b.woundUntil>this.t))this.emit('call',b,'Wound',cards[17][3]);
    b.woundUntil=this.t+3;b.woundBy=a.owner
   }
@@ -1140,7 +1385,21 @@ class RivalPack extends Fight{
   }
   this.directLoss=0;
   a.landed++;
-  super.attack(a,b,this.roll());
+  super.attack(a,b,this.roll(),freeStrike);
+  if((a.mini||a.spawned)&&a.landed===1&&this.heroes[a.owner].m[firstFangId]){
+   const owner=this.heroes[a.owner],card=cards[firstFangId];
+   this.rareCue(owner,firstFangId);
+   this.hurt(a,b,.60*owner.initialAtk,card[3],false,false,0,false,card[0])
+  }
+  // One heal per landed basic, even through shields. Web volleys and poison never retrigger it.
+  if((a.mini||a.spawned)&&this.heroes[a.owner].m[mendingPawsId]){
+   const weak=best(this.heroes,u=>u.hp/u.max);
+   if(weak){
+    const source=cards[mendingPawsId][0];
+    this.log?.use(this.heroes[a.owner],source);
+    this.heal(a,weak,weak.max*mendingPawsRate,source)
+   }
+  }
   if(a.m[20]&&!firesShot(b)){
    const mark=best(this.enemies,u=>u.stealth||!firesShot(u)?Infinity:distance(a,u));
    if(mark){
@@ -1153,7 +1412,7 @@ class RivalPack extends Fight{
    this.log?.use(a,'Executioner');
    this.hurt(a,b,Math.min(.04*b.max,.75*a.atk),cards[19][3],false,false,0,false,'Executioner')
   }
-  const briar=b.m[13]*briarRate,innate=b.id===8?.45:0,reflect=briar+innate;
+  const briar=b.m[13]*briarRate,innate=innateId(b)===8?this.other.shell.reflection:0,reflect=briar+innate;
   if(b.m[16]&&a.hp>0){
    this.other.log?.use(b,'Thorns');
    this.other.hurt(b,a,thornsRate*b.atk,cards[16][3],false,false,0,false,'Thorns')
@@ -1166,6 +1425,13 @@ class RivalPack extends Fight{
  }
  step(a){
   if(a.adrenalineUntil&&a.adrenalineUntil<=this.t){a.adrenalineUntil=0;this.refreshPower(a)}
+  if(a.m[regrowthId]&&a.hp>0&&a.hp<a.max*.60&&(a.regrowthCount||0)<8){
+   a.regrowthTicks=(a.regrowthTicks||0)+1;
+   if(a.regrowthTicks===30){
+    a.regrowthTicks=0;a.regrowthCount=(a.regrowthCount||0)+1;
+    this.rareCue(a,regrowthId);this.heal(a,a,a.max*.05,cards[regrowthId][0])
+   }
+  }else a.regrowthTicks=0;
   if(a.slow>0||a.frozen>0)this.stats[a.owner].controlled+=dt;
   a.flash-=dt;a.jump-=dt;a.frozen-=dt;a.slow-=dt;
   if(a.has(9))this.heal(a,a,.02*a.max*dt,'Ancient');
@@ -1180,16 +1446,30 @@ class RivalPack extends Fight{
   a.poison=a.poison.filter(p=>p.t>0);
   if((a.hp<=0&&!(a.spiritUntil>this.t))||a.frozen>0)return;
   const pace=(a.slow>0?.62:1)*(this.rally>this.t?1.35:1);
-  a.cool-=dt*pace*(a.rushUntil>this.t?1.85:1)*(a.m[31]?1+Math.floor((1-a.hp/a.max)*50)/100:1);
-  const b=best(this.enemies,u=>u.stealth?Infinity:distance(a,u)+(a.id===1?350*u.hp/u.max:a.id===7?-Math.min(245,u.hp*.6):0)-(u.id===4&&a.range<130?168:0));
+  const missing=1-a.hp/a.max;
+  const desperation=a.m[31]?(this.legacyRares?Math.floor(missing*50)/100:missing*.75):0;
+  const hive=a.m[hiveMindId]?hiveMindBonus(this.allies):0;
+  const rush=a.rushUntil>this.t?(this.legacyPredator?.85:rushRate):0;
+  a.cool-=dt*pace*(1+rush)*(1+desperation)*(1+hive);
+  const sp=innateId(a);
+  const b=best(this.enemies,u=>u.stealth?Infinity:distance(a,u)+(sp===1?350*u.hp/u.max:sp===7?-Math.min(245,u.hp*.6):sp===10&&firesShot(u)?-440:0)-(innateId(u)===4&&a.range<130?168:0));
+  this.focus.set(a,b);
   if(!b)return;
   const d=distance(a,b),speed=(a.stealth?Math.min(a.speed,115):a.speed)*dt*pace;
+  const reach=rivalReach(a,b);
+  a.moving=d>reach;
+  // Undo only last tick's ally displacement on a ready attack. A moving
+  // opponent must still be reachable from the original position.
+  const nudge=this.nudges.get(a);
+  if(a.moving&&a.cool<=0&&nudge?.target===b&&Math.abs(this.t-nudge.t-dt)<1e-7&&distance(nudge,b)<=reach){
+   a.x=nudge.x;a.y=nudge.y;a.moving=false
+  }
   a.face=b.x<a.x?-1:1;
-  a.moving=d>a.range+b.size*.24/1.23;
   this.onAim?.(a,b,!a.moving&&a.cool<=0);
   if(a.moving){
    a.x+=speed*(b.x-a.x)/d;a.y+=speed*(b.y-a.y)/d;a.move+=dt*pace
   }else if(a.cool<=0){a.cool=a.delay;this.attack(a,b)}
+  const standX=a.x,standY=a.y;
   for(const u of this.allies)if(u!==a&&u.hp>0){
    const dx=a.x-u.x,dy=a.y-u.y,space=.39*(a.size+u.size),length=Math.hypot(dx,dy*1.5);
    if(length<space&&length>.01){
@@ -1209,22 +1489,47 @@ class RivalPack extends Fight{
    }
   }
   a.x=clamp(a.x,80,1360);a.y=clamp(a.y,244,640)
+  if(!this.legacySpacing&&(a.x!==standX||a.y!==standY)&&distance(a,b)>reach){
+   const x=clamp(standX,80,1360),y=clamp(standY,244,640);
+   if(Math.hypot(x-b.x,y-b.y)<=reach)this.nudges.set(a,{x,y,target:b,t:this.t})
+  }
  }
 }
 class Duel {
  constructor(teams,day,seed,emit=()=>{},detailed=true,legacyShadow=false,legacyDraft=false,
-             legacyBlizzard=legacyDraft,webDuration=legacyBlizzard ? .7 : webSlow){
+             legacyBlizzard=legacyDraft,webDuration=legacyBlizzard ? .7 : webSlow,legacyTwin=legacyDraft,
+             legacyPurity=legacyTwin,legacyTurtle=legacyPurity,legacyRares=legacyTurtle,legacyPackRares=legacyRares,
+             legacyVolley=legacyPackRares,legacyPredator=legacyVolley,legacySpacing=legacyPredator){
   this.roll=duelRoll(seed);
-  this.sides=teams.map((t,i)=>new RivalPack(t,day,i,this.roll,emit,detailed,legacyDraft));
+  this.sides=teams.map((t,i)=>new RivalPack(t,day,i,this.roll,emit,detailed,legacyDraft,legacyTwin));
+  this.reactions=[];
   this.sides.forEach((p,i)=>{
+   p.reactions=this.reactions;
    p.other=this.sides[1-i];p.enemies=p.other.allies;
-   p.legacyShadow=legacyShadow;p.legacyBlizzard=legacyBlizzard;p.webSlow=webDuration
+   p.legacyShadow=legacyShadow;p.legacyBlizzard=legacyBlizzard;p.webSlow=webDuration;
+   p.legacyPurity=legacyPurity;
+   p.legacyRares=legacyRares;
+   p.legacyPackRares=legacyPackRares;
+   p.legacyVolley=legacyVolley;
+   p.legacyPredator=legacyPredator;
+   p.legacySpacing=legacySpacing;
+   p.shell=legacyTurtle?previousShell:turtleShell;
+   if(legacyTurtle&&p.heroes.some(h=>h.id===8))p.guard=1-p.shell.guard;
+   if(legacyPurity)for(const u of p.allies)u.legacyPurity=true
   });
   this.t=0;this.done=false;this.winner=-1;this.frames=0
  }
  get allies(){return this.sides[0].allies}
  get enemies(){return this.sides[1].allies}
  get burns(){return this.sides.flatMap(p=>p.burns)}
+ // Finish the original hit, its follow-ups and reflection before either pack
+ // responds. A free strike can queue another crossing, including for the rival.
+ resolveReactions(){
+  while(this.reactions.length){
+   const [side,target]=this.reactions.shift();
+   side.strikeWounded(target)
+  }
+ }
  tick(){
   if(this.done)return;
   this.t=++this.frames*dt;
@@ -1232,11 +1537,12 @@ class Duel {
   const first=this.roll()<.5?0:1,a=this.sides[first],b=this.sides[1-first];
   a.t=b.t=this.t;
   a.burnTick();b.burnTick();
+  this.resolveReactions();
   const n=Math.max(a.allies.length,b.allies.length);
   for(let j=0;j<n;j++){
    const x=a.allies[j],y=b.allies[j];
-   if(x&&(x.hp>0||x.spiritUntil>this.t))a.step(x);
-   if(y&&(y.hp>0||y.spiritUntil>this.t))b.step(y)
+   if(x&&(x.hp>0||x.spiritUntil>this.t)){a.step(x);this.resolveReactions()}
+   if(y&&(y.hp>0||y.spiritUntil>this.t)){b.step(y);this.resolveReactions()}
   }
   for(const p of this.sides)p.allies=p.allies.filter(u=>u.hp>0||u.spiritUntil>this.t);
   a.enemies=b.allies;b.enemies=a.allies;
@@ -1251,22 +1557,25 @@ class Duel {
 }
 
 const rivals=[
- ['Juggernaut','Builds armor and healing around heavy frontliners.',4,[4,8,2,7],[5,4,7,13,14,9]],
- ['Assassin','Pairs quick bites with critical hits and extra strikes.',1,[1,0,5,7],[6,10,8,15,9,3]],
- ['Swarm','Raises spirit twins and hunts for the Plague fusion.',3,[3,6,0,8],[11,3,4,7,2,0]],
- ['Elementalist','Combines elemental fusions and pack synergies.',2,[2,3,5,4],[0,2,1,5,7,10]],
+ ['Juggernaut','Builds armor and healing around heavy frontliners.',4,[4,11,8,9,2,7],[5,4,7,13,14,9]],
+ ['Assassin','Pairs quick bites with critical hits and extra strikes.',1,[1,10,0,5,7],[6,10,8,15,9,3]],
+ ['Swarm','Summons mini spirits and hunts for the Plague fusion.',3,[3,6,0,8],[11,3,4,7,2,0]],
+ ['Elementalist','Combines elemental fusions and pack synergies.',2,[2,9,3,5,4],[0,2,1,5,7,10]],
  ['Strategist','Studies the last battle report to counter your pack.',0,[0,7,6,8],[]],
  ['Gambler','Takes chances with unpredictable picks.',6,[],[]]
 ];
 function pack(day=1){return {...stateFor([],day),tokens:2,phase:'recruit',options:[]}}
 const formats=['four','open','lottery','fixed'];
 function rarePlan(format){
- const decks=rareThemes.map((_,i)=>draw(inTheme(i),2));
- return {format,theme:rnd(4),first:decks.map(d=>d[0]),second:decks.map(d=>d[1])}
+ const decks=sharedThemes.map((_,i)=>draw(inTheme(i),2));
+ // Four-card challenges keep their four encoded slots. Shared theme can also roll Predator.
+ const theme=format==='fixed'?pick([0,1,2,3,themeOf(ambushId)]):rnd(sharedThemes.length);
+ return {format,theme,first:decks.map(d=>d[0]),second:decks.map(d=>d[1])}
 }
 function rareHand(plan,team,d){
  const pool=plan.format==='four'?(d===6?plan.first:plan.second):plan.format==='fixed'?inTheme(plan.theme):rareIds;
- return pool.filter(k=>team.every(h=>!h.mods.includes(k)))
+ return pool.filter(k=>team.every(h=>!h.mods.includes(k))&&
+  (!summoningIds.includes(k)||plan.format==='open'&&team.some(canSummon)))
 }
 function revealRare(p,group){
  if(p.rareFormat!=='lottery'||p.options.length<=1)return;
@@ -1274,7 +1583,8 @@ function revealRare(p,group){
  if(choices.length)p.options=[pick(choices)]
 }
 function makeMatch(mode,ai=4,ghost=null,format='open'){
- const m={mode,ai,ghost,plan:ghost?.plan||rarePlan(format),day:1,score:[0,0],players:[pack(),pack()],days:[]};
+ const m={mode,ai,ghost,classic:!!ghost?.classic,plan:ghost?.plan||rarePlan(format),day:1,score:[0,0],players:[pack(),pack()],days:[]};
+ for(const p of m.players)p.classic=m.classic;
  prepareDay(m);return m
 }
 // An animal enters the pack only when its first ability is locked in.
@@ -1293,37 +1603,49 @@ function actions(p){
 }
 function addAction(team,d,[i,k],legacy=false){
  if(!Number.isInteger(k)||k<0||k>=cards.length||!Number.isInteger(i)||i<0)throw Error('Invalid pick');
- if(k>=22?(!rareDay(d)||team.some(h=>h.mods.includes(k))):rareDay(d)&&!legacy)throw Error('Invalid rare pick');
+ if(isRare(k)?(!rareDay(d)||team.some(h=>h.mods.includes(k))):rareDay(d)&&!legacy)throw Error('Invalid rare pick');
  if(isRecruitDay(d)){
   if(!beasts[i]||k>=16||team.some(h=>h.id===i))throw Error('Invalid companion');
   team.push({id:i,mods:[k]})
  }else{
-  if(!team[i]||!fits(team[i],k))throw Error('Invalid skill');
+  if(!team[i]||!fits(team[i],k,{team}))throw Error('Invalid skill');
   team[i].mods.push(k)
  }
 }
 // Check sources already in the pack, without assuming any future draft rolls.
 function rareSources(team){
  const crit=team.map(h=>h.mods.includes(6)||h.mods.includes(25));
- const heal=team.map(h=>h.id===7||h.mods.includes(9));
+ const heal=team.map(h=>h.id===7||h.mods.some(k=>[9,smokeBombId,redFangId,regrowthId].includes(k)));
  for(const h of team){
   const m=h.mods;
-  if(m.includes(4)||(m.includes(7)&&(m.includes(1)||m.includes(6))))heal.fill(true);
+  if(m.includes(4)||m.includes(mendingPawsId)||(m.includes(7)&&(m.includes(1)||m.includes(6))))heal.fill(true);
  }
  for(const l of packLinks(team))if(l.id===3){
   heal[l.from]=heal[l.to]=true;
   if(l.advanced)heal.fill(true)
  }
  if(team.some((h,i)=>heal[i]&&h.mods.includes(29)))heal.fill(true);
- return [team.map(()=>true),crit,heal,team.map(()=>true)]
+ return [team.map(()=>true),crit,heal,team.map(()=>true),team.map(canSummon),team.map(()=>true)]
 }
 // Rate only the visible pack. The lottery is scored by the mean value of its available cards.
 function rareScore(team,i,k,id){
  const h=team[i],a=info(h),has=n=>h.mods.includes(n),crit=has(6)||has(25);
- const heals=has(9)||h.id===7||a.has(9)||team.some(u=>u.mods.includes(4));
+ const heals=has(9)||has(smokeBombId)||has(regrowthId)||has(redFangId)&&crit||h.id===7||a.has(9)||team.some(u=>u.mods.includes(4)||u.mods.includes(mendingPawsId));
  const dps=Math.min(2,a.atk/a.delay/25),speed=Math.min(1.6,1/a.delay);
  const attack=dps+.35*(has(3)||has(2)||has(8)||has(12)||has(15)?1:0);
  const repeat=has(23)||has(33),front=a.range<160;
+ if(k===lastRoarId)return 1.8+Math.min(2,a.hp/160)+(front?.4:0);
+ if(k===redFangId)return crit?2.2+speed+(has(28)||has(30)?.7:0):0;
+ if(k===regrowthId)return 1.8+Math.min(1.7,a.hp/210)+(has(28)||has(30)?.9:0);
+ if(k===firstFangId)return canSummon(h)?2+Math.min(2,a.atk/16)+(has(11)?.6:0):0;
+ if(k===lastGiftId)return canSummon(h)?(has(11)?3.1:1.6)+(front?1.1:0)+Math.min(1.5,a.hp/250)+(id===2?1.25:0):0;
+ if(k===mendingPawsId)return canSummon(h)?(has(11)?3.1:1.6)+speed+(front?0:.8)+(id===2?1.25:0):0;
+ if(k===hiveMindId)return 1.6+attack+(team.some(u=>u.mods.includes(11))?1:0)+(id===2?.8:0);
+ if(k===ambushId)return 1.7+attack+(front?.4:0)+(id===1?.75:0);
+ if(k===smokeBombId)return 1.6+Math.min(1.6,a.hp/240)+(has(28)||has(29)||has(30)?1:0)+(id===0?.6:0);
+ if(k===distractedId)return 1.5+attack+(front?0:.6)+(has(ambushId)||h.id===1?.5:0)+(team.some(u=>u!==h&&u.id===4)?.5:0);
+ if(k===gigantismId)return 1.6+Math.min(1.6,a.hp/240)+(front?.8:0)+(has(11)||has(39)?.45:0)+(id===0?.8:0);
+ if(k===bloodWaterId)return 1.6+Math.min(1.8,a.atk/20)+(h.id===1?1:0)+(has(8)||has(25)||crit?.5:0)+(id===1?.6:0);
  let v=[1.4+attack+(front?0:.8),2.7+attack+(front?.65:0),1.7+a.atk/24+(front?.6:0),
   1.8+attack+speed*.7+(has(6)?-.6:0),crit?2.4+attack:0,crit?2.5+attack:0,
   heals?2+(has(9)?.8:0):0,heals?2.1+(has(9)||h.id===7?1:0):0,heals?1.8+attack:0,
@@ -1338,11 +1660,14 @@ function pickRare(p,id){
   const means=rareThemes.map((_,g)=>{
    if(!supported[g].some(Boolean))return -Infinity;
    const options=p.options.filter(k=>themeOf(k)===g);
+   if(!options.length)return -Infinity;
    return id===5?Math.random():options.reduce((n,k)=>n+Math.max(...p.team.map((_,j)=>supported[g][j]?rareScore(p.team,j,k,id):-Infinity)),0)/options.length+Math.random()*1.5
   });
   revealRare(p,means.indexOf(Math.max(...means)))
  }
- const pool=actions(p).filter(([j,k])=>!directed||supported[themeOf(k)][j]);
+ const legal=actions(p);
+ const useful=legal.filter(([j,k])=>!directed||k===hiveMindId||k===25||k===regrowthId||supported[themeOf(k)][j]);
+ const pool=useful.length?useful:legal;
  return id===5?pick(pool):pool.map(a=>[a,rareScore(p.team,...a,id)+Math.random()*1.5]).sort((a,b)=>b[1]-a[1])[0][0]
 }
 function pickAI(p,opponent,id,previous=null,side=1){
@@ -1372,9 +1697,9 @@ function pickAI(p,opponent,id,previous=null,side=1){
   if(id===4){
    const pool=opponent.flatMap(a=>a.mods);
    if((opponent.some(a=>[0,1,6].includes(a.id))||pool.includes(10))&&[1,13,5].includes(k))v+=3;
-   if((opponent.some(a=>[2,4,8].includes(a.id))||pool.includes(5))&&[3,8,6].includes(k))v+=3;
+   if((opponent.some(a=>[2,4,8,9,11].includes(a.id))||pool.includes(5))&&[3,8,6].includes(k))v+=3;
    if((pool.includes(11)||pool.includes(4))&&[0,2,10,15].includes(k))v+=3;
-   if(opponent.some(a=>[3,6].includes(a.id))&&[7,9,14].includes(k))v+=2.5;
+   if(opponent.some(a=>[3,6].includes(a.id))&&[7,9,14,thickHideId].includes(k))v+=2.5;
    if(h.mods.length<=2)v+=.5;
    const item=evidence[k];
    if(item){
@@ -1397,6 +1722,10 @@ function pickAI(p,opponent,id,previous=null,side=1){
 // Old saves and private rooms may be midway through a day. Preserve the
 // packs, scores and any picks already locked, and only deal missing hands.
 function upgradeMatch(m){
+ if(m.classic===undefined){
+  m.classic=true;
+  for(const p of m.players)p.classic=true
+ }
  if(m.plan)return m;
  m.plan=rarePlan('open');
  if(m.days.length)m.days[0].rarePlan=m.plan;
@@ -1437,9 +1766,15 @@ function settle(m,f){
  if(m.screen!=='versus'||!f.done)return;
  const winner=f.winner;
  if(winner>=0)m.score[winner]+=stake(m.day);
- const row={wave:m.day,picks:m.locked,seed:m.seed,shadowRamp:true,splitDraft:true,blizzardCooldown,webSlow:f.sides[0].webSlow,time:f.t,timeout:f.timeout,winner,score:m.score.slice(),
+ const row={wave:m.day,picks:m.locked,seed:m.seed,shadowRamp:true,splitDraft:true,blizzardCooldown,webSlow:f.sides[0].webSlow,
+  spiritPack:!f.sides[0].legacyTwin,shedSkin:!f.sides[0].legacyPurity,turtleRebalanced:f.sides[0].shell===turtleShell,
+  rareRebalanced:!f.sides[0].legacyRares,packRareBuffs:!f.sides[0].legacyPackRares,
+  bouncingWebs:!f.sides[0].legacyVolley,
+  predatorRebalanced:!f.sides[0].legacyPredator,
+  readyAttacks:!f.sides[0].legacySpacing,
+  time:f.t,timeout:f.timeout,winner,score:m.score.slice(),
   teams:m.players.map(p=>copyTeam(p.team)),reports:f.sides.map(p=>({report:p.log?.members,stats:p.stats,synergies:p.linkStats,hp:p.heroes.map(a=>Math.ceil(a.hp))}))};
- if(m.day===1)row.rarePlan=m.plan;
+ if(m.day===1){row.rarePlan=m.plan;row.classic=m.classic}
  m.days.push(row);m.screen='recap'
 }
 function advanceMatch(m){
@@ -1449,32 +1784,37 @@ function advanceMatch(m){
  if(m.mode==='local')m.screen='pass'
 }
 // A ghost is a sequence of legal recruitment/upgrade decisions. No imported HTML or script.
-const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ01234567';
+const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_~abcdefghi';
 function ghostCode(days,side=0){
- const sequence=days.map(r=>{const [i,k]=r.picks[side];return i.toString(10)+alphabet[k]}).join('');
+ const sequence=days.map(r=>{const [i,k]=r.picks[side];return i.toString(12)+alphabet[k]}).join('');
  // Pre-update matches can contain a regular upgrade on one or both rare days.
- if(days.some(r=>rareDay(r.wave)&&r.picks[side][1]<22))return 'WILD2-'+sequence;
+ if(days.some(r=>rareDay(r.wave)&&!isRare(r.picks[side][1])))return 'WILD2-'+sequence;
  const p=days[0].rarePlan;
- return 'RARE2-'+formats.indexOf(p.format)+p.theme+[...p.first,...p.second].map((k,i)=>k-22-i%4*3).join('')+'-'+sequence
+ return (days[0].classic?'RARE2-':'RARE3-')+formats.indexOf(p.format)+p.theme+[...p.first,...p.second].map((k,i)=>rareGroups[i%4].indexOf(k)).join('')+'-'+sequence
 }
 function parseGhost(raw){
  const input=raw.replace(/\s/g,'');
- if(/^WILD1-(?:[0-8][A-V]){15}$/.test(input)||/^WILD2-(?:[0-8][A-Z0-7]){15}$/.test(input)){
+ if(/^WILD1-(?:[0-8][A-V]){15}$/.test(input)||/^WILD2-(?:[0-8][A-Z0-9_~a-i]){15}$/.test(input)){
   const picks=[],team=[];
+  picks.classic=true;
   for(let d=1;d<=FINAL;d++){
    const pair=[+input[4+d*2],alphabet.indexOf(input[5+d*2])];
    addAction(team,d,pair,true);picks.push(pair)
   }
   return picks
  }
- if(!/^RARE2-[0-3]{2}[0-2]{8}-(?:[0-8][A-Z0-7]){15}$/.test(input))throw Error('Paste a complete RARE2 challenge code.');
+ if(!/^RARE[23]-[0-3][0-35][0-3]{8}-(?:[0-9ab][A-Z0-9_~a-i]){15}$/.test(input))throw Error('Paste a complete challenge code.');
  const [,meta,code]=input.split('-'),picks=[],team=[];
- const deck=i=>rareThemes.map((_,g)=>22+g*3+Number(meta[i+g]));
+ if(input.startsWith('RARE2-')){
+  if(!/^(?:[0-8].){15}$/.test(code))throw Error('Invalid classic species');
+  picks.classic=true
+ }
+ const deck=i=>sharedThemes.map((_,g)=>rareGroups[g][Number(meta[i+g])]);
  const plan={format:formats[meta[0]],theme:Number(meta[1]),first:deck(2),second:deck(6)};
  if(plan.first.some((k,i)=>k===plan.second[i]))throw Error('Repeated offer');
  picks.plan=plan;
  for(let i=0;i<FINAL;i++){
-  const pair=[+code[i*2],alphabet.indexOf(code[1+i*2])];
+  const pair=[parseInt(code[i*2],12),alphabet.indexOf(code[1+i*2])];
   if(rareDay(i+1)&&!rareHand(plan,team,i+1).includes(pair[1]))throw Error('Invalid rare');
   if(isRecruitDay(i+1)&&pair[1]>=16)throw Error("Counter on a recruit");
   addAction(team,i+1,pair);picks.push(pair)
@@ -1483,4 +1823,6 @@ function parseGhost(raw){
 }
 
 export { milestones, stageOf, evolves, stackScale, shadowStarts, shadowCaps, shadowStep, shadowPercent, shadowText, thornsRate, briarRate, burstRate, hunterShot, hunterBonus, starburst, counterCards, counterLabels, controlTime, counterPool, addCounterOption, readBattle, mammothStomp, beasts, stages, cards, fusions, relics, rank, risks, DAYS, isBossDay, bossCharms, charmsThrough, charmSet, statusDuration, ramPush, stolenHealth, charmReduction, afterCharms, isRecruitDay, encounterRisk, trailPoints, trailLength, trailMarks, victoryPoints, trailRewards, updateTrailSave, monsters, rnd, pick, clamp, baby, packBonus, packInfo, info, cap, elementsOf, blocked, fits, eligible, patrols, budgets, costs, openings, route, counts, trialName, synergies, advancedLinks, linkNames, advancedRecipe, packLinks, draw, allCards, dealTrail, fresh, reroll, nextStep, recruit, upgrade, takeRelic, resolve, ended, advance, distance, attackReach, firesShot, enemyPace, bossMoves, bossMove, strikePower, drainsLife, best, dt, animalSize, encounterStats, enemyInfo, reportMember, addCredit, summoned, BattleLog, Fight, FINAL, stake, copyTeam, duelRoll, stateFor, RivalPack, Duel, rivals, pack, makeMatch, actions, addAction, pickAI, prepareDay, commit, settle, advanceMatch, alphabet, ghostCode, parseGhost };
-export {inTheme,rareColors,upgradeMatch,rareDay,rareScore,rareIds,formats,rareThemes,rareHand,themeOf,revealRare,rareSources,chooseSpecies,twinStats,spiritTwinStats};
+export {inTheme,rareColors,upgradeMatch,rareDay,rareScore,rareIds,isRare,formats,rareThemes,rareHand,themeOf,revealRare,rareSources,chooseSpecies,spiritPack,spiritStats,spiritCopy,spiderlingHP,counterIds,thickHideId,thickHideRate,lastGiftId,lastGiftRate,mendingPawsId,mendingPawsRate,hiveMindId,hiveMindRate,hiveMindCap,hiveMindBonus,summoningIds,turtleShell};
+export {ambushId,smokeBombId,distractedId,ambushRate,smokeHeal,distractedRate,gigantismId,giantSize,bloodWaterId};
+export {lastRoarId,redFangId,regrowthId,firstFangId};

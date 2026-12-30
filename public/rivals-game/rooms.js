@@ -69,7 +69,7 @@ function createRoomClient(){
  async function send(session,body){
   const r=await fetch(clientUrl,{method:'POST',cache:'no-store',signal:AbortSignal.timeout(14000),
    headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.token},
-   body:JSON.stringify({code:session.code,draft:2,...body})});
+   body:JSON.stringify({code:session.code,draft:15,...body})});
   const data=await r.json();
   if(!r.ok)throw Object.assign(new Error(data.error||'Could not enter room.'),{status:r.status});
   return data
