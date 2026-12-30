@@ -160,11 +160,12 @@ const cards=[
  ['Phoenix','Revive once per battle with 40% health.',6,'#ff9543'],
  ['Echo','Every third attack hits two more foes for 75% ATK, or the lone target.',5,'#73ffe9']
 ,...counterCards,...rareCards];
+const blizzardCooldown=1.5;
 const fusions=[
  [0,2,'Plasma','Lightning arcs burst for 20% splash damage.'],
  [0,3,'Combustion','Striking poisoned foes causes a blast for 130% ATK.'],
  [0,5,'Magma','Every third hit erupts around you for 130% ATK.'],
- [1,2,'Blizzard','Chained lightning freezes targets for 0.6s.'],
+ [1,2,'Blizzard',`Chained lightning freezes up to two enemies for 0.6s. Each target can freeze once every ${blizzardCooldown}s.`],
  [1,5,'Glacier','Chill nearby attackers and absorb 18% more damage.'],
  [1,7,'Aurora','Every third hit restores 5% of the whole pack’s health.'],
  [2,6,'Phantom','Critical strikes call three extra bolts.'],
@@ -666,7 +667,7 @@ class Fight{
    for(const e of group)if(e.hp>0){
     const duration=controlTime(e,.45*(e.boss?.25:1));
     if(e.frozen<duration){
-     e.frozen=duration;stat.advancedAmount++;
+     e.frozen=duration;e.control='Frozen';stat.advancedAmount++;
      this.emit('ring',e,'#a8f4ff',e.size*.57);
     }
    }
@@ -789,7 +790,9 @@ class Fight{
   this.log?.use(a,source);
   this.emit('ring',p,c,r);
   for(let b of this.enemies)if(b.hp>0&&distance(p,b)<r){
-   b.frozen=Math.max(b.frozen,controlTime(b,stun*(b.boss?.25:1)));this.hurt(a,b,d,c,false,true,depth,false,source)
+   const duration=controlTime(b,stun*(b.boss?.25:1));
+   if(duration>b.frozen){b.frozen=duration;b.control='Stunned'}
+   this.hurt(a,b,d,c,false,true,depth,false,source)
   }
  }
  attack(a,b,roll=Math.random()){
@@ -808,7 +811,7 @@ class Fight{
   if(a.active.length&&a.hits===1&&!a.ghost)this.emit('call',a,a.form,a.color);
   if(sp===2&&a.hits%4===1){this.blast(a,b,137,.75*a.atk,'#ffcb53',0,0,'Charge');a.x=clamp(a.x+a.face*24,55,1360)}
   if(sp===4&&a.hits%3===0)this.blast(a,a,173,mammothStomp.power*a.atk,'#ffe7a5',mammothStomp.stun,0,'Stomp');
-  if(sp===5&&a.hits%3===0){b.frozen=controlTime(b,b.boss?.38:1);power*=2.4;this.emit('ring',b,'#52efa3',55)}
+  if(sp===5&&a.hits%3===0){b.frozen=controlTime(b,b.boss?.38:1);b.control='Bound';power*=2.4;this.emit('ring',b,'#52efa3',55)}
   if(m[1])b.slow=controlTime(b,1.4);else if(sp===3)b.slow=Math.max(b.slow,controlTime(b,.7));
   let others=this.enemies.filter(e=>e!==b&&e.hp>0).sort((x,y)=>distance(b,x)-distance(b,y));
   if(sp===3||sp===6){
@@ -850,8 +853,15 @@ class Fight{
    for(let e of others.filter(e=>e.hp>0).slice(0,2+(a.has(6)&&crit?3:0))){
     const bolt=link++<2?'Lightning':'Phantom';
     if(link===1||link===3)this.log?.use(a,bolt);
-    this.emit('bolt',last,e,a.has(3)?'#88eaff':'#ffe548');
-    if(a.has(3))e.frozen=controlTime(e,e.boss?.15:.6);
+    // All Blizzard casters share a timer on each victim. A blocked freeze
+    // neither restarts that timer nor prevents the chain from doing damage.
+    const freeze=a.has(3)&&(this.legacyBlizzard||this.t+1e-8>=(e.blizzardReadyAt??0));
+    this.emit('bolt',last,e,freeze?'#88eaff':'#ffe548');
+    if(freeze){
+     const duration=controlTime(e,e.boss?.15:.6);
+     if(this.legacyBlizzard||e.frozen<duration){e.frozen=duration;e.control='Frozen'}
+     e.blizzardReadyAt=this.t+blizzardCooldown
+    }
     const arc=this.hurt(a,e,power*.35*m[2],'#fff28a',false,false,0,false,bolt);last=e;
     if(arc>0&&this.shatter)this.surge(0,a,e);
     if(a.has(0))this.blast(a,e,104,power*.20,'#ff8b39',0,0,'Plasma');
@@ -1173,6 +1183,7 @@ class RivalPack extends Fight{
   const d=distance(a,b),speed=(a.stealth?Math.min(a.speed,115):a.speed)*dt*pace;
   a.face=b.x<a.x?-1:1;
   a.moving=d>a.range+b.size*.24/1.23;
+  this.onAim?.(a,b,!a.moving&&a.cool<=0);
   if(a.moving){
    a.x+=speed*(b.x-a.x)/d;a.y+=speed*(b.y-a.y)/d;a.move+=dt*pace
   }else if(a.cool<=0){a.cool=a.delay;this.attack(a,b)}
@@ -1198,10 +1209,13 @@ class RivalPack extends Fight{
  }
 }
 class Duel {
- constructor(teams,day,seed,emit=()=>{},detailed=true,legacyShadow=false,legacyDraft=false){
+ constructor(teams,day,seed,emit=()=>{},detailed=true,legacyShadow=false,legacyDraft=false,legacyBlizzard=legacyDraft){
   this.roll=duelRoll(seed);
   this.sides=teams.map((t,i)=>new RivalPack(t,day,i,this.roll,emit,detailed,legacyDraft));
-  this.sides.forEach((p,i)=>{p.other=this.sides[1-i];p.enemies=p.other.allies;p.legacyShadow=legacyShadow});
+  this.sides.forEach((p,i)=>{
+   p.other=this.sides[1-i];p.enemies=p.other.allies;
+   p.legacyShadow=legacyShadow;p.legacyBlizzard=legacyBlizzard
+  });
   this.t=0;this.done=false;this.winner=-1;this.frames=0
  }
  get allies(){return this.sides[0].allies}
@@ -1419,7 +1433,7 @@ function settle(m,f){
  if(m.screen!=='versus'||!f.done)return;
  const winner=f.winner;
  if(winner>=0)m.score[winner]+=stake(m.day);
- const row={wave:m.day,picks:m.locked,seed:m.seed,shadowRamp:true,splitDraft:true,time:f.t,timeout:f.timeout,winner,score:m.score.slice(),
+ const row={wave:m.day,picks:m.locked,seed:m.seed,shadowRamp:true,splitDraft:true,blizzardCooldown,time:f.t,timeout:f.timeout,winner,score:m.score.slice(),
   teams:m.players.map(p=>copyTeam(p.team)),reports:f.sides.map(p=>({report:p.log?.members,stats:p.stats,synergies:p.linkStats,hp:p.heroes.map(a=>Math.ceil(a.hp))}))};
  if(m.day===1)row.rarePlan=m.plan;
  m.days.push(row);m.screen='recap'

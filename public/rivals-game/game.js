@@ -2015,6 +2015,15 @@ let replaying=false;
 // Keep neighboring silhouettes and health bars readable in a scrum. Offsets live
 // outside the simulation so presentation speed cannot change attacks or replays.
 const offsets=new WeakMap();
+// Follow the chosen opponent, including evades. Never use a secondary bolt
+// or an incidental splash victim as the direction of a basic attack.
+const aim=new WeakMap();
+function trackAim(a,b,attacking){
+ let state=aim.get(a);
+ if(!state){state={};aim.set(a,state)}
+ state.target=b;
+ if(attacking)state.strike=b
+}
 // Bigger forms are purely presentation. Collision, aiming and melee distance
 // continue to use the simulation's size even under extreme camera zoom.
 function displaySize(a){
@@ -2090,7 +2099,7 @@ function drawRank(a,x,y,w,h){
 }
 function screenAnimal(a){
  const delta=offsets.get(a);
- return a?.ally?{...a,x:a.x+(delta?.x||0),y:a.y+(delta?.y||0),size:displaySize(a)}:a
+ return a?.ally?{...a,x:a.x+(delta?.x||0),y:a.y+(delta?.y||0),size:displaySize(a),face:delta?.face??a.face,moving:a.moving&&a.frozen<=0}:a
 }
 function spaceSprites(units,elapsed){
  const bodies=units.map(a=>({a,x:a.x,y:a.y-displaySize(a)*.41,r:displaySize(a)*.50}));
@@ -2105,14 +2114,46 @@ function spaceSprites(units,elapsed){
   u.x+=ax*push;v.x-=ax*push;u.y+=ay*push;v.y-=ay*push;
  }
  const f=1-Math.exp(-elapsed*speed*15);
- return bodies.map(({a,x,y})=>{
+ for(const {a,x,y} of bodies){
   const o=offsets.get(a)||{x:0,y:0};
   const extent=displaySize(a),maxDx=Math.max(80,extent*.8);
   o.x+=(clamp(x-a.x,-maxDx,maxDx)-o.x)*f;
   o.y+=(clamp(y+extent*.41-a.y,-105,105)-o.y)*f;
   offsets.set(a,o);
+ }
+ // The visual spacing pass can swap the apparent order of two combatants.
+ // Resolve facing only after every visible position is final for this frame.
+ return units.map(a=>{
+  const state=aim.get(a),o=offsets.get(a);
+  const target=a.jump>0?state?.strike:state?.target;
+  if(target){
+   const dx=target.x+(offsets.get(target)?.x||0)-(a.x+o.x);
+   if(dx&&(a.jump>0||Math.abs(dx)>7||!o.face))o.face=Math.sign(dx)
+  }
   return screenAnimal(a)
  })
+}
+function drawControl(a){
+ const ice=a.control==='Frozen',tone=ice?'#93efff':a.control==='Bound'?'#9dffcb':'#ffdd83';
+ const label=a.control||'Stunned';
+ const w=label==='Stunned'?105:92;
+ ctx.save();
+ ctx.translate(a.x,a.y-Math.min(a.size*.18,34));
+ ctx.fillStyle='#031b29ed';ctx.strokeStyle=tone;ctx.lineWidth=1.6;
+ ctx.beginPath();ctx.roundRect(-w/2,-14,w,28,12);ctx.fill();ctx.stroke();
+ ctx.font='bold 16px "Trebuchet MS", sans-serif';ctx.textAlign='center';
+ ctx.fillStyle=tone;ctx.fillText(label,ice?9:0,5);
+ if(ice){
+  ctx.translate(-29,0);
+  ctx.beginPath();
+  for(let i=0;i<6;i++){
+   ctx.moveTo(0,0);ctx.lineTo(0,-9);
+   ctx.moveTo(-3,-6);ctx.lineTo(0,-4);ctx.lineTo(3,-6);
+   ctx.rotate(Math.PI/3)
+  }
+  ctx.stroke()
+ }
+ ctx.restore()
 }
 // Small simultaneous flashes keep the main hit and health bars visible.
 function drawStarPulse(g,x,y,t){
@@ -2150,7 +2191,9 @@ function startBattle(replay=false){
  effects=[];paused=false;acc=0;resultAge=null;last=performance.now();
  // Replays and reconnects must use the same rules that scored the saved round.
  const record=match.mode==='online'?net.outcome():replay?match.days.at(-1):null;
- fight=new Duel(match.players.map(p=>p.team),day,match.seed,battleEvent,true,!!record&&!record.shadowRamp,!!record&&!record.splitDraft);
+ fight=new Duel(match.players.map(p=>p.team),day,match.seed,battleEvent,true,
+   !!record&&!record.shadowRamp,!!record&&!record.splitDraft,!!record&&!record.blizzardCooldown);
+ for(const side of fight.sides)side.onAim=trackAim;
  arena.style.cssText=arenaStyle(day);
  landscape={still:minimized(),age:0,index:regionIndex(day),theme:region(day),cx:720,cy:407,zoom:1};
  header();
@@ -2234,6 +2277,7 @@ function frame(now){
  for(const e of effects)if(e.k==='text'||e.k==='call')renderFX(e);
  const labels=[];
  for(const e of effects)if(e.k==='link')drawSynergy(e,e.age/e.len,labels);
+ if(!fight.done)for(const a of units)if(a.frozen>0&&a.hp>0)drawControl(a);
  ctx.restore();
  for(const [i,p] of fight.sides.entries())for(const [j,u] of p.heroes.entries()){
   const id=''+i+j,label=Math.ceil(u.hp)+' / '+u.max;

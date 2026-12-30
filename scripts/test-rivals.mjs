@@ -67,6 +67,53 @@ assert.equal(strike(1,30,.23,true), 0);
 assert.equal(strike(1,0,.17), 0);
 assert.equal(strike(1,30,.23), 1);
 
+// Two casters, three possible victims. Rotate the primary target so that
+// the chains hit one new target and one still on cooldown.
+{
+  const teams=[
+    [{id:6,mods:[1,2]},{id:3,mods:[1,2]}],
+    [{id:4,mods:[]},{id:2,mods:[18]},{id:7,mods:[]}]
+  ];
+  const [p,q]=new Duel(teams,7,25).sides;
+  const [bird,spider]=p.heroes, [front,pure,third]=q.heroes;
+  p.t=1;
+  p.attack(bird,front);
+  assert.equal(front.frozen,0);
+  assert.equal(pure.frozen,.27);
+  assert.equal(third.frozen,.6);
+  assert.equal(third.control,'Frozen');
+  const damage=third.max-third.hp;
+  assert(damage>0);
+  // An early second strike still damages the target without extending the freeze.
+  third.frozen=.1;
+  p.t=1.5;
+  p.attack(bird,front);
+  assert.equal(third.frozen,.1);
+  assert(Math.abs(third.max-third.hp-2*damage)<1e-8);
+  pure.frozen=third.frozen=0;
+  p.t=2;
+  p.attack(spider,pure);
+  assert.equal(front.frozen,.6);
+  assert.equal(third.frozen,0);
+  assert.equal(third.blizzardReadyAt,2.5);
+  front.frozen=0;
+  p.t=2.5-1/30;
+  p.attack(bird,front);
+  assert.equal(third.frozen,0);
+  assert.equal(pure.frozen,0);
+  p.t=2.5;
+  p.attack(spider,pure);
+  assert.equal(third.frozen,.6);
+  assert.equal(front.frozen,0);
+  // Pre-update replays still use the original repeat-freeze rule.
+  const [old,foes]=new Duel(teams,7,25,undefined,true,false,false,true).sides;
+  old.attack(old.heroes[0],foes.heroes[0]);
+  foes.heroes[2].frozen=0;
+  old.t=.7;
+  old.attack(old.heroes[1],foes.heroes[0]);
+  assert.equal(foes.heroes[2].frozen,.6);
+}
+
 for (let game = 0; game < 20; game++) {
   assert(validCode(newCode()));
   const a = "first", b = "second";
@@ -148,6 +195,7 @@ for (let game = 0; game < 20; game++) {
       if(day===15)assert.deepEqual([...parseGhost(ghostCode(state.days,side))],state.days.map(row=>row.picks[side]));
     }
     assert.equal(state.days.at(-1).shadowRamp,true);
+    assert.equal(state.days.at(-1).blizzardCooldown,1.5);
     assert.deepEqual(view(room,b).match.days,state.days);
     const replay=new Duel(state.players.map(p=>p.team),day,state.seed);
     while(!replay.done)replay.tick();
