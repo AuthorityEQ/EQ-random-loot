@@ -810,6 +810,7 @@ class Fight{
   if(b.hp>=b.max)return;
   let v=Math.min(n,b.max-b.hp);b.hp+=v;
   if(a.ally)this.stats[a.owner].heal+=v;
+  if(source==='Nature'||Array.isArray(source)&&source[0]?.[0]==='Nature')this.onVisual?.('Nature',a,b);
   if(v>=3)this.emit('text',b,'+'+Math.round(v),'#91ff90');
  }
  hurt(a,b,n,c='#ffed97',crit=false,quiet=false,depth=0,special=false,source='Basic attack'){
@@ -844,7 +845,7 @@ class Fight{
   if(b.hp<=.00001){
    b.hp=0;
    if(b.ally&&b.m[14]&&!b.ghost&&!b.spawned&&!b.revived){
-    b.hp=b.max*Math.min(1,.4*b.m[14]);b.revived=true;if(this.log)this.log.members[b.owner].revives++;this.emit('call',b,'Reborn','#ffd165');if(pulse)this.shieldBreak(b,pulse);return dealt;
+    b.hp=b.max*Math.min(1,.4*b.m[14]);b.revived=true;if(this.log)this.log.members[b.owner].revives++;this.onVisual?.('Phoenix',b,b);this.emit('call',b,'Reborn','#ffd165');if(pulse)this.shieldBreak(b,pulse);return dealt;
    }
    if(b.ally&&!summoned(b)&&this.heroes){
     this.revealLastAllies();
@@ -882,7 +883,7 @@ class Fight{
  }
  blast(a,p,r,d,c,stun=0,depth=0,source='Splash'){
   this.log?.use(a,source);
-  this.emit('ring',p,c,r);
+  if(!this.onVisual?.(source,a,p,r))this.emit('ring',p,c,r);
   for(let b of this.enemies)if(b.hp>0&&distance(p,b)<r){
    const duration=controlTime(b,stun*(b.boss?.25:1));
    if(duration>0&&duration>b.frozen&&!this.resists(b,'Stunned')){b.frozen=duration;b.control='Stunned'}
@@ -908,6 +909,7 @@ class Fight{
   let m=a.m,sp=innateId(a);
   if(a.stealth){a.stealth=false;this.emit('ring',a,'#85edff',70)}
   a.hits++;a.jump=.29;
+  if(m[10])this.onVisual?.('Gale',a,b);
   const shadow=shadowPercent(a.stacks[6],this.t,this.legacyShadow)/100;
   const natural=roll<Math.min(.8,shadow+.07*this.ranks[9]);
   const precision=!natural&&m[25]&&a.landed%3===0;
@@ -941,13 +943,13 @@ class Fight{
   if(sp===2&&a.hits%4===1){this.blast(a,b,137,.75*a.atk,'#ffcb53',0,0,'Charge');a.x=clamp(a.x+a.face*24,55,1360)}
   if(sp===4&&a.hits%3===0)this.blast(a,a,173,mammothStomp.power*a.atk,'#ffe7a5',mammothStomp.stun,0,'Stomp');
   if(sp===5&&a.hits%3===0){
-   if(!this.resists(b,'Bound')){b.frozen=controlTime(b,b.boss?.38:1);b.control='Bound';this.emit('ring',b,'#52efa3',55)}
+   if(!this.resists(b,'Bound')){b.frozen=controlTime(b,b.boss?.38:1);b.control='Bound';if(!this.onVisual?.('Constrict',a,b))this.emit('ring',b,'#52efa3',55)}
    power*=2.4
   }
   // Plague spiderlings have their own web duration. Mini spirits never fire volleys.
   const slowSeconds=a.spawned ? .7 : (this.webSlow??webSlow);
   const slowed=(m[1]||sp===3)&&!this.resists(b,'Slow');
-  if(slowed&&m[1])b.slow=controlTime(b,1.4);
+  if(slowed&&m[1]){b.slow=controlTime(b,1.4);this.onVisual?.('Ice',a,b)}
   else if(slowed)b.slow=Math.max(b.slow,controlTime(b,slowSeconds));
   // Splash still reaches hidden units. Every directed follow-up needs a visible target.
   const nearby=this.enemies.filter(e=>e!==b&&e.hp>0).sort((x,y)=>distance(b,x)-distance(b,y));
@@ -966,7 +968,8 @@ class Fight{
   if(a.has(1)&&b.poison.length)this.blast(a,b,115,1.3*a.atk,'#ff9651',0,0,'Combustion');
   if(m[3]&&!this.resists(b,'Poison')){
    this.log?.use(a,'Poison');
-   b.poison.push({a,t:2,tick:1,d:.50*power*m[3]*(a.has(8)?2:1)})
+   b.poison.push({a,t:2,tick:1,d:.50*power*m[3]*(a.has(8)?2:1)});
+   this.onVisual?.('Poison',a,b)
   }
   if(sp!==3||this.legacyVolley)this.emit(sp===3?'web':a.range>160?'shot':'hit',a,b,a.color);
   // Flat damage on landed basic attacks only. Misses, extra projectiles and crits don't amplify it.
@@ -1015,7 +1018,7 @@ class Fight{
     this.emit('bolt',last,e,freeze?'#88eaff':'#ffe548');
     if(freeze){
      const duration=controlTime(e,e.boss?.15:.6);
-    if((this.legacyBlizzard||e.frozen<duration)&&!this.resists(e,'Frozen')){e.frozen=duration;e.control='Frozen'}
+    if((this.legacyBlizzard||e.frozen<duration)&&!this.resists(e,'Frozen')){e.frozen=duration;e.control='Frozen';this.onVisual?.('Blizzard',last,e)}
      e.blizzardReadyAt=this.t+blizzardCooldown
     }
     const arc=this.hurt(a,e,power*.35*m[2],'#fff28a',false,false,0,false,bolt);last=e;
@@ -1029,7 +1032,7 @@ class Fight{
     // Only the base hit scales with stacks. The max-HP portion has a fixed ceiling.
     const bonus=Math.min(.03*second.max,.60*a.atk);
     this.log?.use(a,'Double Claw');
-    this.emit('hit',a,second,'#b8c8ff');
+    if(!this.onVisual?.('Double Claw',a,second))this.emit('hit',a,second,'#b8c8ff');
     this.hurt(a,second,.90*a.atk*m[8]+bonus,'#b8c8ff',false,false,0,false,'Double Claw');
    }
   }
@@ -1046,16 +1049,22 @@ class Fight{
    if(this.links?.length)this.protect(a,weak);
   }
   const drain=dmg>0?a.atk*.30*m[9]*(a.hp<a.max*.5?2:1):0;
+  const beforeDrain=a.hp+a.shield;
   this.heal(a,a,dmg*((sp===7?.2:0)+.05*this.ranks[8])+drain,
    this.log&&[['Life steal',sp===7?dmg*.2:0],['Night Fang',dmg*.05*this.ranks[8]],['Bloodlust',drain]]);
-  if(a.has(11)&&crit)for(let u of this.allies)this.heal(a,u,.12*a.atk,'Eclipse');
+  if(drain>0&&a.hp+a.shield>beforeDrain)this.onVisual?.('Bloodlust',b,a);
+  if(a.has(11)&&crit){
+   this.onVisual?.('Eclipse',a,a);
+   for(let u of this.allies)this.heal(a,u,.12*a.atk,'Eclipse')
+  }
   if(a.hits%3===0){
    if(a.has(12))this.blast(a,b,145,a.atk*.9,'#c0f6ff',0,0,'Steam');
    if(a.has(2))this.blast(a,a,205,a.atk*1.3,'#ff8830',0,0,'Magma');
    if(a.has(5))for(let u of this.allies)this.heal(a,u,.05*u.max,'Aurora');
    if(a.has(7)&&!a.ghost&&this.allies.filter(u=>u.spawned&&u.hp>0).length<8){
     this.log?.use(a,'Plague');
-    let f=info({id:3,mods:[3]});this.spawn({...f,atk:a.atk*.32,hp:a.max*spiderlingHP,owner:a.owner,spawned:true,size:47,ally:true,x:a.x+20,y:a.y+42});
+    let f=info({id:3,mods:[3]});const hatchling=this.spawn({...f,atk:a.atk*.32,hp:a.max*spiderlingHP,owner:a.owner,spawned:true,size:47,ally:true,x:a.x+20,y:a.y+42});
+    this.onVisual?.('Plague',a,hatchling);
     this.emit('call',a,'Hatch','#a1ff62');
    }
   }
@@ -1088,6 +1097,8 @@ class Fight{
   ]:null;
   if(reflected)for(const [name,w] of reflected)if(w>0&&a.hp>0)this.log.use(b,name);
   this.hurt(b,a,dmg*(b.m[13]*briarRate+.15*this.ranks[7]+shell),'#b4ff8a',false,true,0,false,reflected);
+  if(b.m[5])this.onVisual?.('Earth',b,a);
+  if(dmg>0&&b.m[13])this.onVisual?.('Briar Shell',b,a);
  }
  move(a,foes,friends){
   a.flash-=dt;a.jump-=dt;let recovery=a.ally?dt:dt/(1+.12*this.ranks[6]);
@@ -1147,7 +1158,7 @@ class RivalPack extends Fight{
   this.focus=new WeakMap();
   this.nudges=new WeakMap();
   this.hunter=this.heroes.find(h=>h.m[bloodWaterId]);
-  for(const u of this.stats)Object.assign(u,{directHits:0,controlled:0,poisonTaken:0,shielded:0,
+  for(const u of this.stats)Object.assign(u,{directHits:0,controlled:0,poisonTaken:0,shielded:0,biggestHit:0,flankDamage:0,
    stripped:0,denied:0,summons:0,resisted:0});
   for(const u of this.allies)if(summoned(u))this.stats[u.owner].summons++;
   for(const u of this.allies){
@@ -1240,8 +1251,9 @@ class RivalPack extends Fight{
  hurt(a,b,n,c='#ffed97',crit=false,quiet=false,depth=0,special=false,source='Basic attack'){
   if(!b||b.hp<=0||!(n>0))return 0;
   const defender=this.other,log=defender.log;
-  const target=a.m[distractedId]&&defender.focus.get(b);
-  const distracted=target&&target!==a&&target.hp>0&&!target.stealth&&this.heroes.includes(target);
+  const target=defender.focus.get(b);
+  const flanking=target&&target!==a&&target.hp>0&&!target.stealth&&this.heroes.includes(target);
+  const distracted=a.m[distractedId]&&flanking;
   const distractionBonus=this.legacyPredator?.4:distractedRate;
   if(distracted)n*=1+distractionBonus;
   if(a.m[32]&&a.hp<a.max*(this.legacyRares?.5:.6))n*=1.8;
@@ -1261,6 +1273,7 @@ class RivalPack extends Fight{
   }
   const guarded=n*defender.guard,armored=guarded*Math.pow(.92,b.m[5]);
   log?.block(b,'Pack guard',n-guarded);log?.block(b,'Earth',guarded-armored);
+  if(direct&&b.m[5])this.onVisual?.('Earth',b,a);
   n=armored*(b.has(4)?.82:1);log?.block(b,'Glacier',armored-n);
   // Classify the attack, not the distance or every damage effect on a ranged animal.
   if(b.m[thickHideId]&&firesShot(a)&&(direct||source==='Web volley'||source==='Feather volley')){
@@ -1304,6 +1317,12 @@ class RivalPack extends Fight{
    }
   }
   this.stats[a.owner].damage+=dealt;
+  // Record actual HP removed once, before splitting credit between effects.
+  if(this.log){
+   const stats=this.stats[a.owner];
+   stats.biggestHit=Math.max(stats.biggestHit,dealt);
+   if(flanking&&!summoned(a))stats.flankDamage+=dealt
+  }
   if(distracted&&dealt>0){
    const original=dealt/(1+distractionBonus);
    this.log?.damage(a,original,source);
@@ -1322,6 +1341,7 @@ class RivalPack extends Fight{
    if(b.m[14]&&!summoned(b)&&!b.revived){
     b.hp=b.max*.4;b.revived=true;
     if(log)log.members[b.owner].revives++;
+    this.onVisual?.('Phoenix',b,b);
     this.emit('call',b,'Reborn','#ffd165');
    }else{
     if(!summoned(b)){defender.stats[b.owner].fellAt=this.t;defender.mourn(b)}
@@ -1418,6 +1438,7 @@ class RivalPack extends Fight{
    this.other.hurt(b,a,thornsRate*b.atk,cards[16][3],false,false,0,false,'Thorns')
   }
   if(this.directLoss>0&&reflect&&a.hp>0){
+   if(briar)this.onVisual?.('Briar Shell',b,a);
    const parts=[['Briar Shell',briar],['Shell reflection',innate]];
    for(const [name,w] of parts)if(w)this.other.log?.use(b,name);
    this.other.hurt(b,a,reflect*this.directLoss,'#d9ff87',false,false,0,false,parts)
@@ -1773,7 +1794,8 @@ function settle(m,f){
   predatorRebalanced:!f.sides[0].legacyPredator,
   readyAttacks:!f.sides[0].legacySpacing,
   time:f.t,timeout:f.timeout,winner,score:m.score.slice(),
-  teams:m.players.map(p=>copyTeam(p.team)),reports:f.sides.map(p=>({report:p.log?.members,stats:p.stats,synergies:p.linkStats,hp:p.heroes.map(a=>Math.ceil(a.hp))}))};
+  teams:m.players.map(p=>copyTeam(p.team)),reports:f.sides.map(p=>({report:p.log?.members,stats:p.stats,synergies:p.linkStats,
+   narrowEscapes:p.heroes.map(a=>a.hp>0&&a.hp<a.max*.05),hp:p.heroes.map(a=>Math.ceil(a.hp))}))};
  if(m.day===1){row.rarePlan=m.plan;row.classic=m.classic}
  m.days.push(row);m.screen='recap'
 }

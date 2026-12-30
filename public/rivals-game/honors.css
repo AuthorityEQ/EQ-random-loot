@@ -1,0 +1,128 @@
+/* Museum and results share the same lit display stage. */
+.medal{display:inline-block;flex:none;aspect-ratio:1;background:var(--medals) no-repeat;background-size:300% 300%;filter:drop-shadow(0 3px 5px #140800b8)}
+#panel:has(.honorHall),#panel:has(.ceremony){width:1360px;height:758px;padding:5px;overflow:hidden;background:#041e26}
+.honorHall{height:100%;display:grid;grid-template-rows:87px minmax(0,1fr) 53px;border-radius:16px;overflow:hidden;text-align:left}
+.honorHall .fieldHead nav button{min-width:145px}
+.hallScore{margin-left:auto;display:flex;align-items:center;gap:20px;font:900 23px Georgia;text-shadow:0 2px 2px #000}
+.hallScore strong{color:var(--gold);font-size:30px}
+.hallMain{display:grid;grid-template-columns:57% 43%;min-height:0}
+.hallScene{position:relative;isolation:isolate;background:linear-gradient(#040f16a3,transparent 30%,transparent 65%,#03171ae0 84%,#05191f 97%),var(--hall) center top/100% 91% no-repeat,#05191f;overflow:hidden;text-align:center}
+.hallScene>.fieldLabel{position:absolute;top:27px;left:0;right:0;font-size:17px;color:#ffedb3;letter-spacing:2.4px;text-shadow:0 2px 6px #100a01,0 0 15px #110a03}
+.hallScene>.fieldLabel:before,.hallScene>.fieldLabel:after{content:'✦';color:#fac757;margin-inline:13px}
+.exhibit{position:absolute;bottom:39%;left:1%;right:1%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+.exhibit>.medal,.exhibit>.emblem{margin-bottom:13px;filter:drop-shadow(0 8px 12px #160b08bc) drop-shadow(0 0 14px #ffda664d)}
+.exhibitAnimal{position:relative;display:grid;place-items:end center;filter:drop-shadow(0 5px 4px #31160699)}
+.exhibitAnimal:before{content:"";position:absolute;bottom:-6px;width:91%;height:24px;background:radial-gradient(ellipse,#311909a8 8%,transparent 70%);z-index:-1}
+.exhibitAnimal.goldFigure{filter:grayscale(1) contrast(1.22) sepia(1) saturate(3.9) brightness(1.18) drop-shadow(0 4px 3px #311205b8) drop-shadow(0 0 10px #fbd4716b)}
+.exhibitAnimal.stoneFigure{filter:grayscale(1) contrast(.91) sepia(.18) brightness(1.1) drop-shadow(0 4px 4px #0008)}
+.hallScene>.medal{position:absolute;top:35%;left:11%;rotate:-9deg}
+.unearnedCup{filter:grayscale(.83) brightness(.85);margin-bottom:12px}
+.laureates.many{font-size:15px}
+.plaque:has(.many){top:68%;gap:4px}
+.mvpLink{display:inline-flex;align-items:center;gap:9px;color:#ffe4a1;font-weight:800}
+.outcome:has(.unlockBanner) .hint{margin-top:7px;line-height:1.1}
+.recap .paper{animation-duration:5s;opacity:.55;z-index:0}
+.recap .outcome{z-index:1}
+.plaque{position:absolute;top:71.5%;left:12px;right:12px;display:flex;flex-direction:column;align-items:center;gap:8px;color:#e0efed;text-shadow:0 2px 4px #000;font-size:18px}
+#panel .plaque h2{font-size:37px;line-height:1.12;color:#fff0bd;margin:0}
+.plaque>div{max-width:94%;text-wrap:balance}
+.plaque small{display:block;margin:5px auto;font-size:16px;color:#c1d8d7;text-wrap:balance}
+.plaque .pill{font-size:18px;min-height:45px;padding:8px 22px;margin-top:5px}
+.plaque strong{display:block;color:#ffd879;font-size:21px}
+.laureates{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 19px;margin-bottom:3px}
+.laureates b{color:var(--team)}
+.hallShelf{background:radial-gradient(ellipse at 25% 0,#174943,#06272f 65%,#041d26);border-left:1px solid #b89a52;display:grid;grid-template-rows:54px 1fr;min-height:0;padding:5px 18px 15px}
+.hallShelf h3{display:flex;justify-content:space-between;align-items:center;color:#ffebad;font-size:23px}
+.hallShelf h3 small{font:800 18px 'Trebuchet MS',sans-serif;color:var(--gold);text-shadow:none}
+.hallGrid{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:minmax(0,1fr);gap:10px}
+.hallTile{display:flex;align-items:center;gap:11px;padding:6px 10px;text-align:left;line-height:1.18;background:linear-gradient(115deg,#194843,#08232a);border:1px solid #4d8e81;border-radius:13px;color:#fff1c9;min-width:0}
+.hallTile>span{font:bold 19px/1.12 Georgia}
+.hallTile small{display:block;color:#acddd2;font:700 15px/1.22 "Trebuchet MS",sans-serif;margin-top:6px}
+.hallTile.dim{background:#04191f80;border-color:#475f60}
+.hallTile.dim:not([aria-pressed=true])>i{filter:grayscale(.9) brightness(.78)}
+.hallTile.dim small{color:#aec6c5}
+.hallTile:hover{border-color:#ffdd91}
+.hallTile[aria-pressed=true]{border-color:#ffdf90;box-shadow:inset 0 0 0 1px #efad44,0 0 15px #ffb04821;background:radial-gradient(ellipse at top,#725028,#322519)}
+.hallTile[aria-pressed=true] small{color:#ffdb7d}
+.shelf0{grid-template-columns:repeat(3,1fr)}
+.shelf0 .hallTile{flex-direction:column;justify-content:center;text-align:center;gap:6px}
+.shelf0 .hallTile>span{font-size:17px}
+.shelf0 .hallTile small{display:none}
+#panel .shelf0 .portrait{width:81px;height:81px;border-width:2px}
+.shelf0 button.dim[aria-pressed=true] .portrait{filter:grayscale(.86)}
+.shelf0 button:not(.dim):after{position:absolute;content:'✦';font-size:23px;color:#ffd352;right:10px;top:5px}
+.shelf1 .hallTile{flex-direction:column;justify-content:center;text-align:center;gap:4px}
+.shelf1 .hallTile small{margin-top:3px}
+.shelf4{grid-template-columns:1fr}
+.shelf4 .fieldMeter{display:grid;grid-template-columns:33px 1fr 70px 150px;text-align:left}
+.shelf4 .fieldBar{width:100%}
+.shelf4 button{padding:0 9px;border-bottom:1px solid #8ec9bb31}
+.shelf4 button:hover{background:#ffffff0a}
+.honorHall .fieldFoot button{font-size:18px;gap:12px}
+.honorsButton{background:linear-gradient(#98642b,#804519 48%,#542606)}
+.outcome.champion .endBtns{gap:14px}
+.champion .endBtns button{padding-inline:20px;font-size:20px}
+.champion .endBtns .play{font-size:24px}
+.hallShelf .awardsGrid button:has(small){padding-inline:9px}
+.awardsGrid .hallTile:not(.dim) small{color:#ffdb85}
+#panel .hallShelf button:focus-visible{outline-offset:-3px}
+
+/* A quiet banner lets either player continue immediately. */
+.unlockBanner{display:flex;align-items:center;justify-content:center;gap:12px;color:#def5ed;padding:0 65px;height:54px;margin-top:5px;border-block:1px solid #e4bf5d73;background:linear-gradient(90deg,transparent,#083536ed 12%,#0c4947ed 86%,transparent)}
+.unlockBanner.grand{background:linear-gradient(90deg,transparent,#46220fcf 10%,#694017 45%,#411c10de 90%,transparent)}
+.unlockBanner b,.unlockBanner strong{color:var(--gold)}
+.unlockBanner strong{margin-left:12px;font:bold 19px Georgia}
+.unlockBanner .portrait{width:45px;height:45px;border-width:2px}
+.unlockBanner .icon.tiny{width:33px;height:33px;border:1px solid var(--gold);border-radius:9px}
+#panel:has(.ceremony){width:1050px;height:744px}
+.ceremony{display:grid;overflow:hidden;border-radius:17px;grid-template-rows:1fr 87px 49px;height:100%;background:#051b24}
+.ceremony .hallScene>.fieldLabel{top:43px;font-size:20px}
+.ceremony .plaque{top:70%}
+.ceremony .converge{position:relative;margin-bottom:59px;display:flex;gap:7px}
+.ceremony .converge:before{content:"";position:absolute;z-index:-1;inset:-80px -72px;background:radial-gradient(ellipse,#ffea8da1,#ffca3a40 35%,transparent 68%)}
+#panel .converge .icon{width:122px;height:122px;border-radius:26px;border:3px solid #ffdf81;box-shadow:0 6px 22px #180703ba,0 0 17px #ffdc6361}
+.findRail{position:relative;overflow:auto hidden;display:flex;align-items:center;justify-content:safe center;padding:5px 15px;gap:8px;border-block:1px solid #d3af6445;background:#072630;scrollbar-width:thin;scrollbar-color:#e7c67d #062531}
+.findTile{flex:none;display:grid;place-items:center;min-width:66px;height:62px;border:1px solid #618880;padding:4px 7px;border-radius:9px;background:#021821}
+.findTile[aria-pressed=true]{background:#594528;border:2px solid #ffcc5a}
+#panel .findTile .portrait{width:50px;height:50px;border-width:2px}
+.ceremonyFoot{display:flex;justify-content:space-between;align-items:center;padding:0 23px;color:#c0ddda;font-size:16px}
+.ceremonyFoot button{color:#ffd882;font-size:18px}
+
+/* Living menu */
+.wildScene{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.wildScene .scenery{background-position:center;background-size:cover}
+.wildScene .scenery:after{content:"";position:absolute;inset:0;background:linear-gradient(#051c2e87,transparent 44%,#0619214f 66%,#03161bf5 95%),radial-gradient(ellipse at center,#03141987 0%,transparent 68%)}
+.wildScene.ice .scenery:after{background:linear-gradient(#051c2e69,#1e284130 50%,#031621ef 95%),radial-gradient(ellipse,#06141995,transparent 72%)}
+.heroWrap .wildScene .roar{left:41px}
+.heroWrap .wildScene .roar.coral{left:auto;right:41px}
+.heroWrap .wildScene .roar .sprite{display:block}
+.heroWrap .wildScene .roar.coral .sprite{animation-delay:-1.8s}
+.heroWrap .homeGuide .journalOpen{font-size:20px;padding:10px 21px;gap:9px}
+.heroWrap .homeGuide .journalOpen svg{color:#ffda7b}
+.heroWrap #trophyRoom{background:linear-gradient(#895729,#613315 50%,#452514)}
+#trophyRoom .findCount{position:absolute;right:-7px;top:-10px;padding:2px 8px;border-radius:18px;border:1px solid #ffea9d;background:#b43323;color:white;font:900 15px/1.15 'Trebuchet MS',sans-serif}
+.motes{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.motes i{position:absolute;display:block;height:5px;width:5px;border-radius:50%;background:#fff7b3;box-shadow:0 0 7px 2px #ffc93398;bottom:-3%;opacity:0}
+.motes.ice i,.motes.arena i,.motes.oak i{top:-3%;bottom:auto;background:#e8ffff;box-shadow:0 0 4px #fff6}
+.motes.arena i,.motes.oak i{width:12px;height:6px;background:#b2d554;border-radius:100% 0 100% 0;box-shadow:0 1px 3px #0005}
+.motes.oak i{background:#ffb046}
+.motes.cinder i{background:#ffdb73;box-shadow:0 0 8px 2px #fa5a08}
+.hatchling{position:absolute;bottom:246px;left:-105px}
+@keyframes meander{0%,11%{translate:0}40%{translate:675px 0}46%{translate:685px 0}88%,100%{translate:1580px 0}}
+@keyframes scamper{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(4deg)}}
+@keyframes kindle{0%{opacity:0}19%,65%{opacity:.76}100%{opacity:0;transform:translate(var(--drift),-850px)}}
+@keyframes leafFall{0%{opacity:0}20%,70%{opacity:.8}100%{opacity:0;transform:translate(var(--drift),850px) rotate(410deg)}}
+@keyframes sealDrop{0%{transform:translateY(-70px) scale(1.36);opacity:0}62%{transform:translateY(9px) scale(.95);opacity:1}85%{transform:translateY(-4px) scale(1.04)}100%{transform:none}}
+@keyframes mergeRunes{0%{opacity:0;transform:translateX(var(--fly,0)) scale(.54) rotate(-18deg)}75%{opacity:1;transform:translateX(0) scale(1.1)}100%{transform:none}}
+@keyframes celebrateGlow{0%{opacity:0}45%{opacity:1;transform:scale(1.2)}100%{opacity:.62}}
+@media(prefers-reduced-motion:no-preference){
+ .motes i{animation-name:kindle;animation-iteration-count:infinite;animation-timing-function:linear}
+ .motes.ice i,.motes.arena i,.motes.oak i{animation-name:leafFall}
+ .hatchling{animation:meander 28s ease-in-out infinite}
+ .hatchling .sprite{animation:scamper .36s linear infinite}
+ .hallScene>.medal,.ceremony .exhibit>.emblem,.ceremony .exhibit>.medal,.ceremony .exhibitAnimal,.unlockBanner>i{animation:sealDrop .48s both}
+ .converge .icon:first-child{--fly:-210px}
+ .converge .icon:last-child{--fly:210px}
+ .converge .icon{animation:mergeRunes .59s both}
+ .converge:before{animation:celebrateGlow .59s both}
+}

@@ -1,5 +1,5 @@
 'use strict';
-const art={"armor":"./plate-armor.webp","kings":"./plate-kings.webp","heads":"./heads.webp","pangaea":"./pangaea.webp","bog":"./bog.webp","0":"./0.webp","1":"./1.webp","counters":"./counters.png","arena":"./arena.webp","cinder":"./cinder.webp","face6":"./face6.webp","face8":"./face8.webp","foes":"./foes.webp","ice":"./ice.webp","icons":"./icons.webp","oak":"./oak.webp","pack":"./pack.webp","pack2":"./pack2.webp","ring":"./ring.webp","summit":"./summit.webp","tusk":"./tusk.webp"};
+const art={"fangs":"./fangs.webp","pivot":"./pivot.webp","turn":"./turn.webp","rake":"./rake.webp","hall":"./trophy-hall.webp","medals":"./awards.webp","emblems":"./emblems.webp","armor":"./plate-armor.webp","kings":"./plate-kings.webp","heads":"./heads.webp","pangaea":"./pangaea.webp","bog":"./bog.webp","0":"./0.webp","1":"./1.webp","counters":"./counters.png","arena":"./arena.webp","cinder":"./cinder.webp","face6":"./face6.webp","face8":"./face8.webp","foes":"./foes.webp","ice":"./ice.webp","icons":"./icons.webp","oak":"./oak.webp","pack":"./pack.webp","pack2":"./pack2.webp","ring":"./ring.webp","summit":"./summit.webp","tusk":"./tusk.webp"};
 
 const cells=[[[20,79,200,172,1402,1122,[]],[273,77,226,171,1402,1122,[]],[522,67,258,184,1402,1122,[]],[798,61,282,188,1402,1122,[]],[1083,23,302,231,1402,1122,[]]],[[18,373,209,145,1402,1122,[]],[239,351,258,168,1402,1122,[[0,0],[258,0],[258,79],[251,80],[251,90],[258,91],[258,168],[0,168]]],[491,331,290,194,1402,1122,[[0,0],[290,0],[290,91],[278,92],[278,105],[290,106],[290,194],[0,194],[0,77],[6,76],[6,51],[0,50]]],[770,321,302,208,1402,1122,[[0,0],[302,0],[302,96],[285,97],[285,164],[302,165],[302,208],[0,208],[0,87],[11,86],[11,48],[0,47]]],[1056,297,335,233,1402,1122,[[0,0],[335,0],[335,233],[0,233],[0,106],[16,105],[16,64],[0,63]]]],[[18,652,187,137,1402,1122,[]],[238,631,223,158,1402,1122,[]],[481,602,268,193,1402,1122,[[0,0],[268,0],[268,116],[255,117],[255,138],[268,139],[268,193],[0,193]]],[737,584,302,219,1402,1122,[[0,0],[302,0],[302,134],[285,135],[285,158],[302,159],[302,219],[0,219],[0,117],[12,116],[12,34],[0,33]]],[1023,552,375,252,1402,1122,[[0,0],[375,0],[375,252],[0,252],[0,155],[16,154],[16,49],[0,48]]]],[[28,940,182,126,1402,1122,[]],[244,926,223,144,1402,1122,[]],[493,900,253,179,1402,1122,[]],[771,881,273,202,1402,1122,[]],[1057,850,326,239,1402,1122,[]]],[[33,119,158,110,1254,1254,[]],[240,97,186,129,1254,1254,[]],[454,73,234,153,1254,1254,[]],[697,44,262,182,1254,1254,[[0,0],[262,0],[262,106],[250,107],[250,135],[262,136],[262,182],[0,182]]],[948,16,306,210,1254,1254,[[0,0],[306,0],[306,210],[0,210],[0,131],[11,130],[11,70],[0,69]]]],[[45,391,136,88,1254,1254,[]],[248,352,160,129,1254,1254,[]],[466,321,204,162,1254,1254,[]],[704,291,224,197,1254,1254,[]],[949,251,280,239,1254,1254,[]]],[[23,616,164,113,1254,1254,[]],[220,599,200,131,1254,1254,[]],[438,578,235,163,1254,1254,[]],[679,548,260,192,1254,1254,[]],[935,514,315,244,1254,1254,[[0,0],[315,0],[315,244],[0,244],[0,113],[4,112],[4,100],[0,99]]]],[[24,848,156,89,1254,1254,[]],[223,840,199,96,1254,1254,[]],[432,832,244,105,1254,1254,[]],[681,809,263,129,1254,1254,[[0,0],[263,0],[263,79],[261,80],[261,88],[263,89],[263,129],[0,129]]],[943,767,307,171,1254,1254,[]]],[[35,1117,141,92,1254,1254,[]],[222,1096,180,113,1254,1254,[]],[427,1067,226,147,1254,1254,[]],[664,1025,262,191,1254,1254,[]],[927,960,319,264,1254,1254,[]]]];
 // Keep the two original sheets for matches started before Prehistoric.
@@ -57,9 +57,13 @@ function rect(id,n=0,foe=false){
  return [k,xs[n]/500,ys[0]/h,(xs[n+1]-xs[n])/500,(ys[1]-ys[0])/h]
 }
 function sprite(id,n,width,foe=false,cl=''){
- let [k,x,y,w,h]=rect(id,n,foe);
  const ratio=foe?1:bodyCell(id,n)[5]/bodyCell(id,n)[4];
- return `<i class="sprite ${cl}" style="${foe?'':spriteClip(id,n)}width:${width}px;height:${width*h/w*ratio}px;background-image:var(--${k});background-size:${100/w}% ${100/h}%;background-position:${100*x/(1-w)}% ${100*y/(1-h)}%"></i>`
+ return sheetSprite(rect(id,n,foe),width,ratio,cl,foe?'':spriteClip(id,n))
+}
+function sheetSprite([k,x,y,w,h],width,ratio,cl='',clip=''){
+ // A full-height cell (e.g. Swamp king Mythic) has no vertical offset.
+ const pos=(start,size)=>size===1?0:100*start/(1-size);
+ return `<i class="sprite ${cl}" style="${clip}width:${width}px;height:${width*h/w*ratio}px;background-image:var(--${k});background-size:${100/w}% ${100/h}%;background-position:${pos(x,w)}% ${pos(y,h)}%"></i>`
 }
 const newGameButton='<button class="pill dark" id="reset" onclick="resetPrompt()">New Game</button>';
 
@@ -102,6 +106,7 @@ function pickPreview(k){
  ${fits(h,k,s)&&bonus>packBonus(s.team)?'<span class="small">Pack bonus → +'+bonus+'%</span>':''}</button>`
  }).join('')}</div>
  <p class="tip">${isRare(k)?'Each rare is unique within your pack. Both rares can go on one animal.':k<8?'Two elements per animal · '+fusions.filter(f=>f[0]===k||f[1]===k).map(f=>cards[f[0]===k?f[1]:f[0]][0]+' → '+f[2]).join(' · '):'Max '+cap(k)+' per animal'+(k===8?' · A second copy increases the base hit to 126% ATK. The HP bonus keeps its cap.':'')}</p>${k===13?'<div class="linkTip">Only direct hits count. Shields, splash, poison and reflected hits do not trigger Briar Shell. Enemy defenses still apply.</div>':tipFor(k)}`)
+ fieldHints(k);
  bindChoiceTips();
 }
 const playGlyph='<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M4 2L16 9 4 16Z"/></svg>';
@@ -192,7 +197,7 @@ function callout(g,text,x,y,tint,size=21){
  g.lineJoin='round';g.strokeStyle='#201411';g.lineWidth=4;
  g.strokeText(text,x,y);g.fillStyle=tint;g.fillText(text,x,y);g.restore()
 }
-function paintUnit(g,u,foe,x,y,w,t,lean=0,hit=0){
+function paintUnit(g,u,foe,x,y,w,t,lean=0,hit=0,pose){
  const [k,sx,sy,sw,sh]=rect(u.id,u.stage,foe),img=images[k];
  if(!img.naturalWidth)return;
  const fly=foe?[2,7,15].includes(u.id):u.id===6;
@@ -203,8 +208,11 @@ function paintUnit(g,u,foe,x,y,w,t,lean=0,hit=0){
  oval(g,x,y,w*.46,w*.105,'#0a160d89',tint,2.5);
  g.translate(x,y-bounce);g.rotate(lean);
  g.shadowColor=hit>0?'#fff5c0':'#211b0cd9';g.shadowBlur=hit>0?19:6;g.shadowOffsetY=3;
- if(!foe)clipAnimal(u,w,h,g);
- g.drawImage(img,sx*img.width,sy*img.height,sw*img.width,sh*img.height,-w/2,-h,w,h);
+ if(pose)strikes.draw(g,u.id,u.stage,w,pose);
+ else{
+  if(!foe)clipAnimal(u,w,h,g);
+  g.drawImage(img,sx*img.width,sy*img.height,sw*img.width,sh*img.height,-w/2,-h,w,h);
+ }
  g.restore()
 }
 function reachGuide(g,x,r,time,flash){
@@ -320,7 +328,7 @@ function setRosterArt(classic){
 }
 function tryoutNote(id,mod){
  const tips=[
-  'The orange ring shows splash damage.', 'Ice slows the main target.', 'Lightning arcs to two more enemies.',
+  'Flames spread out from the target.', 'Ice slows the main target.', 'Lightning arcs to two more enemies.',
   'Green numbers on the boar show poison ticks.', 'The wounded ally receives the heal.', 'The baby starts with extra HP and takes smaller hits.',
   'Hit 2 is a scripted crit. The violet glow grows with crit chance.', 'The gold bars show starting shields.', 'Watch for a second slash on even hits.',
   'The baby starts wounded to show the stronger heal.', 'Faster movement and attacks are included in the stats.', 'The four spirits use basic attacks only.',
@@ -388,6 +396,7 @@ function draftRecruit(){
   </div>
   ${d===1?`<p class="hint">${skill?'Rerolling keeps your '+beasts[who][0]+'.':'Pick a species to reveal three abilities. Both steps use the same rerolls.'} &nbsp;·&nbsp; <button class="gold" onclick="rareGuide()">Rare mutations ›</button></p>`:
   '<div class="compare">'+roster(0)+roster(1)+'</div>'}</div>`
+ if(skill)fieldHints()
 }
 function recruitPreview(i){
  if(match.screen!=='pick'||!['recruit','starterAbility'].includes(s.phase)||s.options[i]===undefined)return;
@@ -455,6 +464,12 @@ function tryoutScene(id,mod,base){
   }
   return {x:Math.max(62,x),y:spirits.length?116:136,w:87};
  });
+ const visuals=[];
+ f.onVisual=(key,a,b,r)=>{
+  if(!abilityFX.life[key])return false;
+  visuals.push({key,a:units.indexOf(a),b:units.indexOf(b),at:f.t+(key==='Phoenix'?.7:0),radius:r*demoScale});
+  return true
+ };
  const record=()=>units.map(u=>({hp:u.hp,shield:u.shield}));
  const initial=record(),events=[];
  const start=id===1?1.1:.75,flight=hero.range>160?.32:.15;
@@ -511,7 +526,7 @@ function tryoutScene(id,mod,base){
   }
  }
  const drawOrder=[...units.slice(4).map((_,i)=>i+4),1,0,2,3];
- return {hero,id,mod,events,initial,units,points,drawOrder,hx,range,start,flight,duration:events.at(-1).at+1.35}
+ return {hero,id,mod,visuals,events,initial,units,points,drawOrder,hx,range,start,flight,duration:events.at(-1).at+1.35}
 }
 
 
@@ -597,9 +612,9 @@ function counterFX(g,scene,e,t){
  const reflected=id===8||mod===13;
  if(e.evade){showStatus(g,a,'Evade','#b0f7ff');return}
  if(reflected&&e.changes[1]<0){
-  bolt(g,a.x,a.y-48,b.x,b.y-35,p/.28,'#a9eb64',2);
+  if(mod!==13||minimized())bolt(g,a.x,a.y-48,b.x,b.y-35,p/.28,'#a9eb64',2);
   showStatus(g,b,'Reflected','#c6ff92');
-  if(mod===13)waveFX(g,a,97,p/.4,'#a9eb64')
+  if(mod===13&&minimized())waveFX(g,a,97,p/.4,'#a9eb64')
  }
  if(e.before[3].shield>e.after[3].shield)showStatus(g,a,'Shield','#ffe68a');
  else if(!e.lethal&&(mod===5||id===8))showStatus(g,a,'Guard','#ffd79a');
@@ -613,7 +628,12 @@ function strikeFX(g,scene,e,t){
   let from=a;
   for(const [hop,to] of e.webPath.entries()){
    const age=p<0?webHopTime*on:p+webHopTime;
-   webThread(g,from.x,from.y-from.w*.4,to.x,to.y-to.w*.4,age,hop);
+   if(!hop&&!classicArt&&!minimized()){
+    const reach=p<0?unit(1+p/.13):1-unit((p-.036)/.18);
+    g.save();g.globalAlpha*=abilityFX.opacity/100;
+    strikes.tongue(g,a.x+a.w*.36,a.y-a.w*.467,to.x,to.y-to.w*.4,reach);
+    g.restore()
+   }else webThread(g,from.x,from.y-from.w*.4,to.x,to.y-to.w*.4,age,hop);
    if(p>=hop*webHopTime&&p<hop*webHopTime+.32)webFX(g,to);
    from=to
   }
@@ -621,35 +641,39 @@ function strikeFX(g,scene,e,t){
  if(p<0){
   if(id===3)return;
   if(id===6){
-   for(const dest of [b,high,low])bolt(g,a.x+43,a.y-65,dest.x,dest.y-43,on,'#82edff',2)
-  }else swipe(g,b.x-24,b.y-50,p+flight,color);
+   if(!classicArt&&!minimized()){
+    g.save();g.globalAlpha*=abilityFX.opacity/100;
+    for(const [dest,fan] of [[b,0],[high,-1],[low,1]])strikes.feather(g,a.x+32,a.y-56,dest.x,dest.y-43,unit(1+p/.18),fan);
+    g.restore()
+   }else for(const dest of [b,high,low])bolt(g,a.x+43,a.y-65,dest.x,dest.y-43,on,'#82edff',2)
+  }else if(!strikes.artReady(id))swipe(g,b.x-24,b.y-50,p+flight,color);
   return
  }
- if(id!==3&&id!==6)swipe(g,b.x-24,b.y-50,p+flight,color);
+ if(id!==3&&id!==6&&!strikes.artReady(id))swipe(g,b.x-24,b.y-50,p+flight,color);
  if(id===0&&h===4){
   for(const q of points.slice(3))waveFX(g,q,136,p/.87,'#93e9ff');
   showStatus(g,a,'Rally +35%','#a6f6ff')
  }
  if(id===2&&h%4===1)waveFX(g,b,137*demoScale,p/.7,'#ffce50');
- if(id===4&&h%3===0)waveFX(g,a,173*demoScale,p/.69,'#ffdb76');
+ if(minimized()&&id===4&&h%3===0)waveFX(g,a,173*demoScale,p/.69,'#ffdb76');
  if(id===9&&h%3===1){waveFX(g,b,70,p/.5,'#ff8240');showStatus(g,b,'Cracked','#ffba80')}
  if(id===10&&h===1)showStatus(g,b,'Pounce','#9eeaff');
  if(id===11&&h%3===1)for(const q of points.slice(3,5))if(e.after[points.indexOf(q)].shield>e.before[points.indexOf(q)].shield)waveFX(g,q,86,p/.6,'#74ffbb');
- if(id===5&&h%3===0){
+ if(minimized()&&id===5&&h%3===0){
   for(let i=0;i<3;i++)oval(g,b.x,b.y-26-i*12,37+6*Math.sin(p*9),9,null,'#78ffb3',3)
  }
- if(mod===0)waveFX(g,b,105*demoScale,p/.6,'#ff7d26');
+ if(minimized()&&mod===0)waveFX(g,b,105*demoScale,p/.6,'#ff7d26');
  if(mod===2&&p<.58){
   chain(g,b,low,unit(p/.51),'#ffde46');
   if(p>.07)chain(g,low,high,unit((p-.07)/.51),'#ffde46')
  }
- if(mod===8&&h%2===0)swipe(g,b.x+8,b.y-53,p-.14,'#cad7ff');
+ if(minimized()&&mod===8&&h%2===0)swipe(g,b.x+8,b.y-53,p-.14,'#cad7ff');
  if(mod===12&&p<.4)for(const [i,q] of points.slice(0,3).entries()){
   if(e.before[i].hp>0)drawStarPulse(g,q.x,q.y-40,p/.4);
  }
  if(mod===15&&h%3===0)for(const q of [low,high])bolt(g,a.x+40,a.y-45,q.x,q.y-39,p/.28,color,2);
  if(mod===6&&h===2)sparks(g,b.x,b.y-55,p/.6,'#c97aff',25);
- if(mod===10)for(let i=0;i<4;i++)beam(g,a.x-85,a.y-37-i*13,a.x-42,a.y-37-i*13,'#8aeaff',2);
+ if(minimized()&&mod===10)for(let i=0;i<4;i++)beam(g,a.x-85,a.y-37-i*13,a.x-42,a.y-37-i*13,'#8aeaff',2);
  for(let j=0;j<3;j++){
   const q=points[j];
   const sinceHit=p-webDelay(e,q);
@@ -663,7 +687,7 @@ function strikeFX(g,scene,e,t){
   else if(id===3&&e.webPath.includes(q))showStatus(g,q,'Slowed','#efe6ff');
   else if(id===1&&!j)showStatus(g,q,'2× hit','#ffdd96')
  }
- for(let j=3;j<points.length;j++)if(e.changes[j]>0){
+ for(let j=3;j<points.length;j++)if(e.changes[j]>0&&(minimized()||mod!==4&&mod!==9)){
   const dest=points[j];
   const f=unit(p/.38);
   if(f<1)glow(g,mix(b.x,dest.x,f),mix(b.y,dest.y,f)-54-45*Math.sin(f*Math.PI),20,'#73ff90');
@@ -693,7 +717,8 @@ function drawTryout(g,scene,t){
  $('trait')?.classList.toggle('lit',stealth||id===8||!!innateOn&&elapsed<.75||!!reaction?.evade&&react<.6);
  $('gift')?.classList.toggle('lit',passive||!!giftOn&&elapsed<.68||react<.7&&mod===13||!!reborn);
  const entry=clamp((start-t)*(stealth?115:hero.speed)*demoScale,0,Math.min(hx-78,145));
- const jump=Math.sin(unit((elapsed+flight)/(flight+.24))*Math.PI);
+ const motion=down?null:strikes.demo(id,t,events);
+ const jump=strikes.artReady(id)?0:Math.sin(unit((elapsed+flight)/(flight+.24))*Math.PI);
  g.clearRect(0,0,960,352);g.save();
  g.globalAlpha=Math.min(1,(duration-t)*5,t*5+.2);
  const anchor=hx-entry;
@@ -717,11 +742,12 @@ function drawTryout(g,scene,t){
    sparks(g,a.x,a.y-42,react/.68,'#ffd95a',28);
   }
  }
- if(mod===7||mod===5)for(let j=3;j<points.length;j++){
+ if(mod===7||mod===5&&minimized())for(let j=3;j<points.length;j++){
   if(mod===7&&!health[j].shield)continue;
   const q=points[j],x=j===3?anchor:q.x;
   oval(g,x,q.y-q.w*.41,q.w*.57,q.w*.57,mod===7?'#ffd75839':'#cf853628',cards[mod][3],3)
  }
+ abilityFX.draft(g,scene,t,true);
  for(const j of scene.drawOrder){
   const q=points[j];if(!q)continue;
   const u=units[j],v=latest&&t<latest.at+webDelay(latest,q)?latest.before[j]:health[j];
@@ -731,6 +757,12 @@ function drawTryout(g,scene,t){
   const fall=!v.hp?unit(age/.4):0;
   if(fall>=1)continue;
   let x=q.x+(j===3?-entry+jump*(id===2?46:hero.range>160?9:23)-knock:knock);
+  if(j===3&&motion&&id!==3&&id!==6){
+   // Bridge the gap to the front foe without moving the range marker.
+   const gap=points[0].x-q.x-q.w*(id===9?.68:.74)-points[0].w*.29;
+   const u=unit(1-Math.abs(motion.t)/(id===1?.12:.19));
+   x+=clamp(gap,0,62)*u*u*(3-2*u)
+  }
   let y=q.y-(j===3?jump*11+Math.abs(Math.sin(16*t))*(entry>0?7:0):0);
   if(j===3&&reaction?.evade)y-=Math.sin(unit(react/.4)*Math.PI)*31;
   if(j===3&&reborn)y-=Math.sin(unit(react/.66)*Math.PI)*20;
@@ -738,7 +770,7 @@ function drawTryout(g,scene,t){
   if(j===3&&reborn)g.globalAlpha*=unit(react/.22);
   if(j===3&&stealth)g.globalAlpha*=.5;
   if(j===3&&mod===6)drawShadowAura(g,x,y,q.w,q.w*.9,shadowPercent(1,t),t,minimized());
-  paintUnit(g,u,j<3,x,y,q.w,t,j===3?jump*.1-fall*.65:flash*.12+fall*.9,flash);
+  paintUnit(g,u,j<3,x,y,q.w,t,j===3?jump*.1-fall*.65:flash*.12+fall*.9,flash,j===3&&motion);
   if(v.hp>0){
    const w=q.w*.56;
    g.fillStyle='#102324';g.fillRect(x-w/2-2,y+6,w+4,9);
@@ -748,6 +780,7 @@ function drawTryout(g,scene,t){
   }
   g.restore()
  }
+ abilityFX.draft(g,scene,t,false);
  if(stealth){
   oval(g,anchor,groundY,76,19,'#88ebff20','#a8f4ff',2);
   callout(g,'Stealth',anchor,groundY-124,'#a8f4ff',18)
@@ -1071,6 +1104,11 @@ function eventFX(k,a,b,c,crit,hop=0){
  if(effects.length>400)effects.shift();
  let text=k==='call'||k==='text',down=k==='down',len=k==='star'?.4:text?(k==='call'?1.1:.72):down?.45:k==='ring'?.36:k==='web'?.55:.24;
  let x=a.x,y=a.y-a.size*.39;
+ if(!classicArt&&!landscape.still&&a.ally&&!hop){
+  const face=Math.sign(b?.x-a.x)||a.face;
+  if(k==='web'&&a.id===3){x+=face*.36*a.size;y-=.077*a.size}
+  if(k==='shot'&&a.id===6&&c!=='#73ffe9'){x+=face*.2*a.size;y-=25}
+ }
  if(text&&k!=='call'&&!crit&&this.enemies.length>22&&!a.ally&&effects.filter(e=>e.k==='text').length>18)return;
  effects.push({k,x,y,endX:b?.x,endY:b?.y-b?.size*.38,x2:rnd(40)-20,age:0,len,b,c,crit,hop,actor:down?a:null,foe:!a.ally,source:a.id,boss:a.boss,seed:Math.random()*6});
  if(!hop)sfx.combat(k,a,b,c,crit);
@@ -1089,7 +1127,8 @@ function drawAnimal(a,dead=0){
  let [k,sx,sy,sw,sh]=rect(a.id,a.stage,!a.ally),img=images[k];if(!img?.naturalWidth)return;
  let w=a.size,h=Math.min(w*1.04,w*sh*img.height/(sw*img.width)),x=a.x,y=a.y,fly=a.ally?a.id===6:a.id===2||a.id===7||a.id===15;
  let beat=Math.sin(a.move*17+a.seed),bop=fly?25+8*Math.sin(fight.t*6+a.seed):a.moving?Math.abs(beat)*7:2*Math.sin(fight.t*4+a.seed);
- let jump=dead?0:Math.sin(Math.max(0,a.jump)/.3*Math.PI),direction=a.face;
+ const motion=!dead&&a.motion;
+ let jump=dead||motion?0:Math.sin(Math.max(0,a.jump)/.3*Math.PI),direction=a.face;
  if(!dead){
   if(a.ally&&a.stacks?.[6]&&!a.stealth){
    const pct=shadowPercent(a.stacks[6],fight.t,fight.sides[a.side].legacyShadow);
@@ -1110,14 +1149,15 @@ function drawAnimal(a,dead=0){
  ctx.save();
  ctx.translate(x+direction*(jump*10+dead*52),y-bop-14*jump-(dead?Math.sin(dead*Math.PI)*58:0));
  ctx.scale(direction*(a.ally?1:-1),1);
- ctx.rotate((a.moving?beat*.046:0)+jump*.095+dead*1.5);
+ ctx.rotate((a.moving&&!motion?beat*.046:0)+jump*.095+dead*1.5);
  ctx.globalAlpha=(a.spiritUntil?.53:a.stealth?.49:a.ghost?.67:1)*(1-dead);
  if(a.stealth){
   ctx.shadowColor='#56edff';ctx.shadowBlur=19;
  }else if(a.ally||a.frozen>0||a.ward||a.boss){
   ctx.shadowBlur=a.ally?8+a.stage*6:7;ctx.shadowColor=a.spiritUntil?'#ff9ed4':a.frozen>0?'cyan':a.ward?'#ad51ff':a.ghost?'#bf93ff':a.color||'#ff5311';
  }
- if(a.ally&&(a.element!=null||bodyCell(a.id,a.stage)[6].length)){
+ if(motion)strikes.draw(ctx,a.id,a.stage,w,motion,a.element!=null?a.color:null);
+ else if(a.ally&&(a.element!=null||bodyCell(a.id,a.stage)[6].length)){
   // Cut out the silhouette first so the glow can extend past the atlas crop.
   const key=k+'-'+a.id+'-'+a.stage+'-'+a.element;
   if(!skins.has(key)){
@@ -1156,12 +1196,15 @@ function drawAnimal(a,dead=0){
   ctx.beginPath();ctx.arc(x,y-bop-h*.45,w*.52,0,Math.PI*2);ctx.fillStyle=col+'22';ctx.fill();ctx.stroke()
  }
  if(a.flash>0){
-  ctx.save();ctx.globalAlpha=a.flash*5;ellipse(x,y-bop-h*.48,w*.19,w*.19,'#fffde6');ctx.restore()
+  ctx.save();ctx.globalAlpha=a.flash*5*abilityFX.opacity/100;ellipse(x,y-bop-h*.48,w*.19,w*.19,'#fffde6');ctx.restore()
  }
  if(a.boss)return;
- if(a.woundUntil>fight.t)ellipse(x,top-11,5,6,"#fa4964");
  if(!a.ally&&!a.boss&&(a.hp===a.max||fight.enemies.length>20&&a.flash<-.25&&a.hp>a.max*.25))return;
  let bw=a.ally?w*.68:w*.49,bh=a.ally||a.boss?8:5;
+ return {a,x,top,bw,bh}
+}
+function healthBar({a,x,top,bw,bh}){
+ if(a.woundUntil>fight.t)ellipse(x,top-11,5,6,"#fa4964");
  ctx.fillStyle='#1c1011';ctx.fillRect(x-bw/2-2,top-2,bw+4,bh+4);
  ctx.fillStyle=a.side?'#ff765a':'#41ffd0';ctx.fillRect(x-bw/2,top,bw*a.hp/a.max,bh);
  if(a.shield>0){ctx.fillStyle='#8aefff';ctx.fillRect(x-bw/2,top-3,bw*Math.min(a.shield/a.max,1),3)}
@@ -1169,20 +1212,43 @@ function drawAnimal(a,dead=0){
   for(let i=0;i<a.stage;i++)ellipse(x+9*(i-(a.stage-1)/2),top-8,3,3,'#ffdb72')
  }
 }
+// Place the newest numbers near the source bar, with room above for older
+// numbers to rise. Keep a lane once chosen so simultaneous hits don't swap.
+function battleLabels(bars){
+ const blocked=bars.map(({x,top,bw})=>({x,y:top,w:bw/2+4,h:10}));
+ const labels=effects.filter(e=>e.k==='text'||e.k==='call'&&!e.boss);
+ for(const e of labels){
+  const r=e.age/e.len,size=e.k==='call'?24:e.crit?29:18;
+  const text=e.crit?'Crit! '+e.b:e.b;
+  ctx.font='900 '+size+'px Trebuchet MS, sans-serif';
+  const w=ctx.measureText(text).width*.5+3,h=size*.51+2;
+  let y=e.y-38-52*r-h;
+  const x=e.x+e.x2;
+  let lift=e.lane||0;
+  for(let i=0;i<6;i++){
+   const other=blocked.find(p=>Math.abs(p.x-x)<w+p.w&&Math.abs(p.y-(y-lift))<h+p.h);
+   if(!other)break;
+   lift=y-other.y+h+other.h+2
+  }
+  e.lane=Math.min(122,lift);
+  y-=e.lane;
+  blocked.push({x,y,w,h});
+  ctx.save();ctx.globalAlpha=1-r*r;lettering(text,x,y+h*.64,e.c,size);ctx.restore()
+ }
+}
 function renderFX(e){
  let {k,x,y,endX:X,endY:Y,b,c,crit,actor,age,len,seed}=e,r=age/len;
  if(k==='down'){if(!e.boss||landscape.still)drawAnimal(actor,r);return}
- if(k==='call'&&e.boss)return
- ctx.save();ctx.globalAlpha=1-r*r;
- if(k==='text'||k==='call'){
-  lettering(crit?'Crit! '+b:b,x+e.x2,y-38-60*r,c,k==='call'?25:crit?32:19);
- }else if(k==='star'){drawStarPulse(ctx,x,y,r)}else if(k==='ring'){
+ ctx.save();ctx.globalAlpha=(1-r*r)*abilityFX.opacity/100;
+ if(k==='star'){drawStarPulse(ctx,x,y,r)}else if(k==='ring'){
   let rad=c*(.22+.78*r);
   ctx.lineWidth=6*(1-r);ctx.strokeStyle=b;
   ctx.beginPath();ctx.ellipse(x,y,rad,rad*.61,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle=b+'30';ctx.fill();
   for(let i=0;i<11;i++)ellipse(x+Math.cos(seed+i*2.4)*rad,y+Math.sin(seed+i*2.4)*rad*.61,4,4,'#fff8d4')
  }else if(k==='web'){
-  webThread(ctx,x,y,X,Y,age,e.hop)
+  if(!e.hop&&!classicArt&&!landscape.still&&!e.foe&&e.source===3){
+   strikes.tongue(ctx,x,y,X,Y,age<webHopTime?age/webHopTime:1-unit((age-.13)/.17))
+  }else webThread(ctx,x,y,X,Y,age,e.hop)
  }else if(k==='bolt'){
   ctx.shadowColor=c;ctx.shadowBlur=9;
   let px=x,py=y;
@@ -1193,7 +1259,9 @@ function renderFX(e){
   }
  }else if(k==='shot'){
   const tone=e.foe?({2:'#ffc44d',5:'#d571ff',9:'#b9ed51',15:'#ff642d'})[e.source]||c:c;
-  if(!landscape.still&&fight.enemies.length<24)bolt(ctx,x,y,X,Y,Math.min(1,r*1.35),tone,e.foe?e.source:2);
+  if(!landscape.still&&!classicArt&&!e.foe&&e.source===6&&c!=='#73ffe9'){
+   strikes.feather(ctx,x,y,X,Y,Math.min(1,r*1.35),c==='#77efff'?Math.sign(Y-y):0)
+  }else if(!landscape.still&&fight.enemies.length<24)bolt(ctx,x,y,X,Y,Math.min(1,r*1.35),tone,e.foe?e.source:2);
   else{let t=Math.min(r*1.55,1),dx=X-x,dy=Y-y;
    line(x+dx*(t-.21),y+dy*(t-.21),x+dx*t,y+dy*t,tone,5);ellipse(x+dx*t,y+dy*t,7,7,'#fff7d8')}
  }else if(k==='hit'){
@@ -1422,9 +1490,10 @@ function render(){
 }
 function lobby(){
  const resume=match&&match.days.length<FINAL;
- camp.innerHTML=`<div class="heroWrap"><div class="roar jade">${sprite(9,4,470)}</div><div class="roar coral">${sprite(10,4,470)}</div>
+ camp.innerHTML=`<div class="heroWrap">${livingLobby()}
  <div class="brand"><div class="wings">WILDPACK</div><h1>Rivals</h1><span class="epoch">Prehistoric</span><p>Twelve species · Fifteen days · One crown</p>
- <button class="pill journalOpen" id="collection" onclick="journalOpen()">Field guide &amp; collection ${journalBadge()}<span>›</span></button></div>
+ <div class="homeGuide row"><button class="pill journalOpen" id="collection" aria-label="Field guide and collection" onclick="journalOpen()">${book} Field Guide</button>
+ <button class="pill journalOpen" id="trophyRoom" onclick="trophyRoom()">${fieldIcon('cup')} Trophy room${findBadge()}</button></div></div>
  <div class="lobbyBox">${resume?'<button class="play resume" onclick="home=false;render()">Resume Day '+match.day+' · '+match.score.join(' – ')+'</button>':''}
  <div class="modes">
  <button class="frame mode" id="ai" onclick="chooseAI()">${face(4,2)}<span><b>Play vs AI</b><small>Choose one of six rivals</small></span><strong>›</strong></button>
@@ -1497,6 +1566,9 @@ function guide(tab=0){
   tabs.forEach((b,k)=>{b.classList.toggle('dark',k!==i);b.setAttribute('aria-pressed',String(k===i))})
  }
  tabs.forEach((b,i)=>b.onclick=()=>select(i));
+ if(!classicArt&&!home&&match.screen==='pick'){
+  panel.querySelector('.guideTabs').insertAdjacentHTML('beforeend','<button class="pill dark" onclick="openPinnedGoal()">Field Guide ›</button>')
+ }
  select(tab)
 }
 function inspectAnimal(side,index){
@@ -1535,6 +1607,7 @@ function draftDay(){
  ${rerollButton('upgrades')}
  <button class="pill dark" onclick="guide(2)">Synergies</button><button class="pill dark" onclick="guide(3)">Counters</button></div>
  <div class="compare">${roster(0)}${roster(1)}</div></div>`
+ fieldHints()
 }
 function swap(){if(match.mode==='online')return net.action('roll');if(match.screen==='pick'&&reroll(s)){sfx.ui('shuffle');render()}}
 
@@ -1567,16 +1640,17 @@ function recap(){
  const options=match.days.map((d,j)=>'<option value="'+j+'">Day '+d.wave+' · '+(d.winner<0?'Draw':playerName(d.winner)+' +'+stake(d.wave))+'</option>').reverse().join('');
  const picker=totals?'<label class="scoreView">Battle history<select id="scoreView" aria-label="Results to show"><option value="-1">Match totals · '+(last+1)+' days</option>'+options+'</select></label>':'';
  const next=match.day+1;
- const hint=final?'Share your ghost to challenge a friend to all 15 days.':
+ const hint=final?(totals&&!match.classic?mvpHighlight():'Share your ghost to challenge a friend to all 15 days.'):
   (match.day%2===0?'<b class="gold">+1 reroll each</b>　·　':'')+'Both packs heal fully. Tomorrow’s duel is worth '+points(next)+'.';
  const celebrate=final?champion:match.days[last].winner;
  camp.innerHTML=`<div class="outcome ${final?'champion':''}">${picker}<div id="verdict"></div>
  <div class="twoSides"></div>
  <div class="row endBtns"><button class="pill dark" id="replayDay"></button>
  ${match.classic?'':'<button class="pill dark" onclick="journalOpen()">Collection ›</button>'}
+ ${final&&totals&&!match.classic?'<button class="pill honorsButton" id="awards" onclick="matchAwards()">'+fieldIcon('cup')+' Awards</button>':''}
  ${final?'<button class="play" id="share" onclick="share()">Share ghost</button><button class="pill" onclick="menu()">New match</button>':
  '<button class="play" id="next" onclick="passDay()">Day '+next+' · '+(isRecruitDay(next)?'Recruit':rareDay(next)?'Rare mutation':'Upgrade')+' ›</button>'}</div>
- <p class="hint">${hint}</p>${match.classic||match.practice?'':rewardNotice()}</div>
+ <p class="hint">${hint}</p>${match.classic||match.practice?'':findNotice(final)}</div>
  ${celebrate<0||minimized()?'':seq(final?65:24,i=>'<i class="paper" style="left:'+fleck(i)*100+'%;background:'+['#ffe285','#fff5e3','#ff7653','#68ffd8'][i%4]+';animation-delay:-'+fleck(80+i)*4+'s"></i>')}`;
  function paint(pos){
   const total=pos<0,d=match.days[total?last:pos],full=total&&final;
@@ -2204,6 +2278,7 @@ function trackAim(a,b,attacking){
  let state=aim.get(a);
  if(!state){state={};aim.set(a,state)}
  state.target=b;
+ strikes.aimAt(state,a,attacking,fight.t);
  if(attacking)state.strike=b
 }
 // Bigger forms are purely presentation. Collision, aiming and melee distance
@@ -2313,7 +2388,9 @@ function spaceSprites(units,elapsed){
    const dx=target.x+(offsets.get(target)?.x||0)-(a.x+o.x);
    if(dx&&(a.jump>0||Math.abs(dx)>7||!o.face))o.face=Math.sign(dx)
   }
-  return screenAnimal(a)
+  const body=screenAnimal(a);
+  if(!landscape.still&&a.ally)body.motion=strikes.battle(a,state,fight.t+(resultAge||0),fight.done);
+  return body
  })
 }
 function drawControl(a){
@@ -2362,7 +2439,13 @@ function drawStarPulse(g,x,y,t){
  }
  g.restore()
 }
+const shieldFlashes=new WeakMap();
 function battleEvent(k,a,b,c,crit,hop){
+ // Multiple damage packets can land on one shield on the same frame.
+ if(k==='ring'&&b==='#82eaff'&&c===31){
+  if(this.t-shieldFlashes.get(a)<.23)return;
+  shieldFlashes.set(a,this.t)
+ }
  if(k==='link')c={...c,target:screenAnimal(c.target)};
  eventFX.call(this,k,screenAnimal(a),screenAnimal(b),c,crit,hop)
 }
@@ -2379,7 +2462,7 @@ function startBattle(replay=false,snapshot=match.days.at(-1)){
    record?(record.webSlow??.7):undefined,!!record&&!record.spiritPack,!!record&&!record.shedSkin,
    !!record&&!record.turtleRebalanced,!!record&&!record.rareRebalanced,!!record&&!record.packRareBuffs,
    !!record&&!record.bouncingWebs,!!record&&!record.predatorRebalanced,!!record&&!record.readyAttacks);
- for(const side of fight.sides)side.onAim=trackAim;
+ for(const side of fight.sides){side.onAim=trackAim;side.onVisual=abilityFX.cue}
  arena.style.cssText=arenaStyle(day);
  landscape={day,still:minimized(),age:0,index:regionIndex(day),theme:region(day),cx:720,cy:407,zoom:1};
  header();
@@ -2389,7 +2472,7 @@ function startBattle(replay=false,snapshot=match.days.at(-1)){
 }
 function finishFast(){
  if(!fight||fight.done)return;
- for(const p of fight.sides)p.emit=()=>{};
+ for(const p of fight.sides){p.emit=()=>{};p.onVisual=null}
  while(!fight.done)fight.tick();
  effects=[];paused=false
 }
@@ -2455,16 +2538,21 @@ function frame(now){
   ctx.save();ctx.shadowColor='#ff5a11';ctx.shadowBlur=12;
   ellipse(zone.x,zone.y,115,72,'#ed4a0959');ctx.restore()
  }
+ abilityFX.battle(ctx,true);
+ const bars=[];
  for(const a of units){
   if(fight.done){
    // Relax the surviving pose using display time, leaving the combat state alone.
    const t=resultAge||0;
    a.flash-=t;a.jump=Math.max(0,a.jump-t);a.moving=false
   }
-  drawAnimal(a)
+  const bar=drawAnimal(a);
+  if(bar)bars.push(bar)
  }
- for(const e of effects)if(!['text','call','link'].includes(e.k))renderFX(e);
- for(const e of effects)if(e.k==='text'||e.k==='call')renderFX(e);
+ abilityFX.battle(ctx,false);
+ for(const e of effects)if(!['text','call','link','ability'].includes(e.k))renderFX(e);
+ for(const bar of bars)healthBar(bar);
+ battleLabels(bars);
  const labels=[];
  for(const e of effects)if(e.k==='link')drawSynergy(e,e.age/e.len,labels);
  if(!fight.done)for(const a of units)if(a.frozen>0&&a.hp>0)drawControl(a);
@@ -2665,6 +2753,7 @@ function rareDraft(group=null){
  <div class="hand">${groups?rareThemes.map((_,i)=>groupCard(i,random)).join(''):pool.map(rareCard).join('')}</div>
  <div class="row draftActions">${group===null?'':'<button class="pill" onclick="rareDraft()">‹ Themes</button>'}<button class="pill dark" onclick="rareGuide()">All mutations</button><button class="pill dark" onclick="guide(2)">Synergies</button></div>
  <div class="compare">${roster(0)}${roster(1)}</div></div>`
+ fieldHints()
 }
 
 
