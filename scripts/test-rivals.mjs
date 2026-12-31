@@ -712,6 +712,48 @@ for(const detailed of [true,false]){
   assert.deepEqual([...parseGhost(code)],picks);
 }
 
+// The two Plasma blasts share a set of victims for one attack only.
+for(const detailed of [true,false])for(const legacy of [false,true]){
+  const teams=[
+    [{id:3,mods:[0,2]},{id:6,mods:[0,2]}],
+    [{id:4,mods:[]},{id:2,mods:[]},{id:7,mods:[]}]
+  ];
+  const [p,q]=new Duel(teams,7,25,undefined,detailed,false,false,false,.3,false,false,false,false,false,false,false,false,legacy).sides;
+  const [frog,bird]=p.heroes,[front,second,third]=q.heroes;
+  for(const u of p.heroes)u.atk=100;
+  q.heroes.forEach((h,i)=>{h.x=600+i*40;h.y=400;h.hp=h.max=2000});
+  const hit=a=>{
+    const before=q.heroes.map(h=>h.hp);
+    p.attack(a,front);
+    return q.heroes.map((h,i)=>before[i]-h.hp);
+  };
+  assert.deepEqual(hit(frog),legacy?[158,138,118]:[138,118,98]);
+  assert.deepEqual(hit(bird),legacy?[158,143,143]:[138,123,123]);
+  if(detailed)for(const log of p.log.members){
+    assert.equal(log.damage.Plasma,legacy?120:60);
+    assert.equal(log.hits.Plasma,legacy?6:3);
+    assert.equal(log.uses.Plasma,2);
+    assert.equal(log.damage.Lightning,70);
+    assert.equal(log.damage.Fire,54);
+  }
+  // The first blast counts even when a shield fully absorbs it.
+  front.shield=138;
+  assert.equal(hit(bird)[0],legacy?20:0);
+  // A separate arc outside the first blast still deals full splash.
+  second.x=715;third.x=830;
+  assert.deepEqual(hit(frog),[118,100,80]);
+}
+
+// Treat each summon as a different enemy, including when all four have the same owner.
+{
+  const [p,q]=new Duel([[{id:0,mods:[0,2]}],[{id:4,mods:[11]}]],7,19).sides;
+  const a=p.heroes[0];
+  for(const u of q.allies){u.x=650;u.y=400}
+  p.attack(a,q.heroes[0]);
+  assert.equal(p.log.members[0].hits.Plasma,5);
+  assert(Math.abs(p.log.members[0].damage.Plasma-a.atk)<1e-8);
+}
+
 // Two casters, three possible victims. Rotate the primary target so that
 // the chains hit one new target and one still on cooldown.
 {
@@ -938,6 +980,7 @@ for (let game = 0; game < 20; game++) {
     assert.equal(state.days.at(-1).bouncingWebs,true);
     assert.equal(state.days.at(-1).predatorRebalanced,true);
     assert.equal(state.days.at(-1).readyAttacks,true);
+    assert.equal(state.days.at(-1).singleHitPlasma,true);
     assert.deepEqual(view(room,b).match.days,state.days);
     const replay=new Duel(state.players.map(p=>p.team),day,state.seed);
     while(!replay.done)replay.tick();
@@ -945,12 +988,93 @@ for (let game = 0; game < 20; game++) {
     assert.equal(replay.t,state.days.at(-1).time);
     const stale=command(a,"next");
     assert(change(room,a,stale));assert(!change(room,a,stale));
+    if (day < 15) {
+      assert.equal(view(room,a).match.screen, "pick");
+      assert.equal(view(room,a).match.day, day + 1);
+      assert.equal(view(room,b).match.screen, "recap");
+      assert.equal(view(room,b).match.day, day);
+    } else {
+      assert.equal(view(room,a).match.screen, "recap");
+      assert.deepEqual(view(room,b).ready, [true,false]);
+    }
     assert(call(b,"next"));assert(!change(room,a,stale));
     room=JSON.parse(JSON.stringify(room));
   }
   assert.equal(room.series,2);
   assert.equal(room.match.players[0].tokens,2);
   assert.deepEqual(room.match.score,[0,0]);
+}
+// Alternate who leaves first. Let the early player finish the entire draft
+// before their opponent even loads the previous fight from the server.
+{
+  let room = newRoom("host");
+  change(room, "guest", {op:"join"});
+  const reload = () => { room = JSON.parse(JSON.stringify(room)); };
+  const hand = key => view(room, key).match.players[room.seats.indexOf(key)];
+  const send = (key, op, choice) => {
+    const {wave:day, phase, tokens} = hand(key);
+    return change(room, key, {op, choice, day, phase, tokens, series:1});
+  };
+  const lock = key => {
+    if (hand(key).phase === "recruit") {
+      assert(send(key, "species", hand(key).options[0].id));
+      reload();
+    }
+    const choice = actions(hand(key))[0];
+    assert(send(key, "pick", choice));
+    return choice;
+  };
+  room.seats.forEach(lock);
+  // Rooms persisted by the previous release can have one ready seat.
+  for (const reconnect of [false, true]) {
+    const previous = structuredClone(room);
+    previous.ready[0] = true;
+    if (reconnect) {
+      assert(change(previous, "host", {op:"join"}));
+      assert.equal(view(previous, "host").match.day, 2);
+      assert.equal(view(previous, "guest").match.day, 1);
+    }
+    assert(change(previous, "guest", {op:"next", day:1, series:1}));
+    for (const key of previous.seats) assert.equal(view(previous, key).match.day, 2);
+    assert.deepEqual(previous.ready, [false, false]);
+  }
+  for (let day = 1; day < 15; day++) {
+    const early = day % 2, late = 1 - early;
+    const fast = room.seats[early], slow = room.seats[late];
+    const recap = structuredClone(view(room, slow).match);
+    assert(send(fast, "next"));
+    assert.equal(hand(fast).wave, day + 1);
+    assert.equal(hand(slow).wave, day);
+    if (day === 1) assert(send(fast, "roll"));
+    const pick = lock(fast);
+    reload();
+    assert.deepEqual(view(room, slow).match, recap);
+    assert.equal(view(room, fast).match.seed, null);
+    assert.deepEqual(view(room, fast).match.locked[early], pick);
+    const {phase,tokens} = room.match.players[late];
+    assert(!change(room, slow, {op:"roll", day:day+1, phase, tokens, series:1}));
+    assert(!change(room, fast, {op:"next", day, series:1}));
+    const draft = structuredClone(room.match);
+    assert(send(slow, "next"));
+    assert(!send(slow, "next"));
+    assert.deepEqual(room.match, draft);
+    const waiting = view(room, slow).match;
+    assert.equal(waiting.locked[early], null);
+    assert.equal(waiting.players[early].options, undefined);
+    assert.equal(waiting.players[early].pendingSpecies, undefined);
+    assert.equal(waiting.seed, null);
+    assert.deepEqual(waiting.players[early].team, recap.players[early].team);
+    lock(slow);
+    assert.equal(room.match.days.length, day + 1);
+    assert.equal(room.match.screen, "recap");
+    assert.deepEqual(room.match.days.at(-1).picks[early], pick);
+  }
+  assert(send("guest", "next"));
+  assert(!change(room, "guest", {op:"join"}));
+  assert.equal(room.series, 1);
+  assert(send("host", "next"));
+  assert.equal(room.series, 2);
+  console.log("Independent recaps, early lock-in, reconnects, hidden drafts and mutual rematch verified.");
 }
 // Historic recaps retain the original single twin with the owner's innate.
 for(const legacyDraft of [true,false]){

@@ -516,7 +516,7 @@ function abilityShow(tour=false){
   ['Storms',[
    ['Magma',8,2,'cinder','Erupt around yourself every third hit.'],
    ['Blizzard',6,9,'oak','Chain lightning freezes up to two targets.'],
-   ['Plasma',3,0,'cinder','Each lightning jump explodes on impact.']]],
+   ['Plasma',3,0,'cinder','Arcs explode. Each foe can take one blast per attack.']]],
   ['Instincts',[
    ['Stomp',4,0,'arena','Every third hit stuns nearby enemies for '+mammothStomp.stun+'s.'],
    ['Constrict',5,2,'oak','Every third hit binds for 1s and deals 2.4× damage.']]]

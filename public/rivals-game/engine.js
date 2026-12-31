@@ -220,7 +220,7 @@ counterIds.forEach((k,i)=>{cards[k]=counterCards[i]});
 rareIds.forEach((k,i)=>{cards[k]=[...rareCards[i],0,rareColors[themeOf(k)]]});
 const blizzardCooldown=1.5;
 const fusions=[
- [0,2,'Plasma','Lightning arcs burst for 20% splash damage.'],
+ [0,2,'Plasma','Lightning arcs deal 20% splash damage, at most once per enemy per attack.'],
  [0,3,'Combustion','Striking poisoned foes causes a blast for 130% ATK.'],
  [0,5,'Magma','Every third hit erupts around you for 130% ATK.'],
  [1,2,'Blizzard',`Chained lightning freezes up to two enemies for 0.6s. Each target can freeze once every ${blizzardCooldown}s.`],
@@ -881,10 +881,12 @@ class Fight{
   }
   return true
  }
- blast(a,p,r,d,c,stun=0,depth=0,source='Splash'){
+ blast(a,p,r,d,c,stun=0,depth=0,source='Splash',hitTargets){
   this.log?.use(a,source);
   if(!this.onVisual?.(source,a,p,r))this.emit('ring',p,c,r);
   for(let b of this.enemies)if(b.hp>0&&distance(p,b)<r){
+   if(hitTargets?.has(b))continue;
+   hitTargets?.add(b);
    const duration=controlTime(b,stun*(b.boss?.25:1));
    if(duration>0&&duration>b.frozen&&!this.resists(b,'Stunned')){b.frozen=duration;b.control='Stunned'}
    this.hurt(a,b,d,c,false,true,depth,false,source)
@@ -1008,6 +1010,8 @@ class Fight{
   if(m[12])starburst(this,a);
   if(m[0])this.blast(a,b,105,power*.18*m[0],'#ff7228',0,0,'Fire');
   if(m[2]){
+   // Share hits only across this attack's arc explosions. A shielded hit counts too.
+   const plasma=a.has(0),plasmaHits=plasma&&!this.legacyPlasma?new Set():undefined;
    let last=b,link=0;
    for(let e of others.filter(e=>e.hp>0).slice(0,2+(a.has(6)&&crit?3:0))){
     const bolt=link++<2?'Lightning':'Phantom';
@@ -1023,7 +1027,7 @@ class Fight{
     }
     const arc=this.hurt(a,e,power*.35*m[2],'#fff28a',false,false,0,false,bolt);last=e;
     if(arc>0&&this.shatter)this.surge(0,a,e);
-    if(a.has(0))this.blast(a,e,104,power*.20,'#ff8b39',0,0,'Plasma');
+    if(plasma)this.blast(a,e,104,power*.20,'#ff8b39',0,0,'Plasma',plasmaHits);
    }
   }
   if(m[8]&&a.hits%2===0){
@@ -1520,7 +1524,7 @@ class Duel {
  constructor(teams,day,seed,emit=()=>{},detailed=true,legacyShadow=false,legacyDraft=false,
              legacyBlizzard=legacyDraft,webDuration=legacyBlizzard ? .7 : webSlow,legacyTwin=legacyDraft,
              legacyPurity=legacyTwin,legacyTurtle=legacyPurity,legacyRares=legacyTurtle,legacyPackRares=legacyRares,
-             legacyVolley=legacyPackRares,legacyPredator=legacyVolley,legacySpacing=legacyPredator){
+             legacyVolley=legacyPackRares,legacyPredator=legacyVolley,legacySpacing=legacyPredator,legacyPlasma=legacySpacing){
   this.roll=duelRoll(seed);
   this.sides=teams.map((t,i)=>new RivalPack(t,day,i,this.roll,emit,detailed,legacyDraft,legacyTwin));
   this.reactions=[];
@@ -1534,6 +1538,7 @@ class Duel {
    p.legacyVolley=legacyVolley;
    p.legacyPredator=legacyPredator;
    p.legacySpacing=legacySpacing;
+   p.legacyPlasma=legacyPlasma;
    p.shell=legacyTurtle?previousShell:turtleShell;
    if(legacyTurtle&&p.heroes.some(h=>h.id===8))p.guard=1-p.shell.guard;
    if(legacyPurity)for(const u of p.allies)u.legacyPurity=true
@@ -1793,6 +1798,7 @@ function settle(m,f){
   bouncingWebs:!f.sides[0].legacyVolley,
   predatorRebalanced:!f.sides[0].legacyPredator,
   readyAttacks:!f.sides[0].legacySpacing,
+  singleHitPlasma:!f.sides[0].legacyPlasma,
   time:f.t,timeout:f.timeout,winner,score:m.score.slice(),
   teams:m.players.map(p=>copyTeam(p.team)),reports:f.sides.map(p=>({report:p.log?.members,stats:p.stats,synergies:p.linkStats,
    narrowEscapes:p.heroes.map(a=>a.hp>0&&a.hp<a.max*.05),hp:p.heroes.map(a=>Math.ceil(a.hp))}))};

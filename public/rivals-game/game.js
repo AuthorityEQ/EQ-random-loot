@@ -2461,7 +2461,8 @@ function startBattle(replay=false,snapshot=match.days.at(-1)){
    !!record&&!record.shadowRamp,!!record&&!record.splitDraft,!!record&&!record.blizzardCooldown,
    record?(record.webSlow??.7):undefined,!!record&&!record.spiritPack,!!record&&!record.shedSkin,
    !!record&&!record.turtleRebalanced,!!record&&!record.rareRebalanced,!!record&&!record.packRareBuffs,
-   !!record&&!record.bouncingWebs,!!record&&!record.predatorRebalanced,!!record&&!record.readyAttacks);
+   !!record&&!record.bouncingWebs,!!record&&!record.predatorRebalanced,!!record&&!record.readyAttacks,
+   !!record&&!record.singleHitPlasma);
  for(const side of fight.sides){side.onAim=trackAim;side.onVisual=abilityFX.cue}
  arena.style.cssText=arenaStyle(day);
  landscape={day,still:minimized(),age:0,index:regionIndex(day),theme:region(day),cx:720,cy:407,zoom:1};
