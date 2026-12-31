@@ -178,10 +178,11 @@ assert.equal(strike(1,30,.23), 1);
   assert.equal(raptor.slow,.15);
   assert.equal(path.at(-1)[1],2);
 }
-// Directed attacks and chains skip stealth. Splash, including Overflow, still reaches it.
-for(const id of [3,6]){
+// Old replays allowed Overflow and other splash through stealth. Both rules
+// still skip hidden animals when selecting direct hits, bounces and chains.
+for(const id of [3,6])for(const legacy of [false,true]){
   const teams=[[{id,mods:[1,2,8,15,25,26]}],[{id:4,mods:[]},{id:1,mods:[]}]];
-  const [p,q]=new Duel(teams,11,7).sides;
+  const [p,q]=new Duel(teams,11,7,undefined,true,false,false,false,.3,false,false,false,false,false,false,false,false,false,legacy).sides;
   const [a]=p.heroes,[front,hidden]=q.heroes;
   hidden.x=front.x;hidden.y=front.y;
   p.attack(a,hidden);
@@ -191,12 +192,43 @@ for(const id of [3,6]){
   assert.equal(hidden.hp,hidden.max);assert.equal(hidden.frozen+hidden.slow,0);
   a.landed=2;
   p.attack(a,front);
-  assert(hidden.hp<hidden.max&&hidden.stealth);
+  assert(hidden.stealth);
+  assert.equal(hidden.hp<hidden.max,legacy);
   const hp=hidden.hp;
   p.blast(a,front,60,5,'#fff');
-  assert.equal(hidden.hp,hp-5);
+  assert.equal(hidden.hp,legacy?hp-5:hp);
   p.hurt(a,front,1e4);
   assert(!hidden.stealth);
+  assert.equal(p.hurt(a,hidden,5),5);
+}
+// Damage immunity protects HP and shields without triggering damage reactions.
+// A hidden animal can take damage again as soon as it makes its opening attack.
+for(const detailed of [true,false])for(const [id,mods] of [[1,[]],[10,[]],[0,[ambushId]]]){
+  const teams=[[{id:3,mods:[0,2,12,bloodWaterId]}],[{id:4,mods:[]},{id:2,mods:[]},{id,mods}]];
+  const stars=[];
+  const [p,q]=new Duel(teams,11,7,(k,u)=>{if(k==='star')stars.push(u)},detailed).sides;
+  const [frog]=p.heroes,[front,other,hidden]=q.heroes;
+  for(const u of q.heroes){u.x=650;u.y=400}
+  hidden.shield=4;
+  p.attack(frog,front);
+  assert.deepEqual(stars,[front,other]);
+  assert(hidden.stealth&&hidden.hp===hidden.max);
+  assert.equal(hidden.shield,4);
+  for(const source of ['Poison','Last Gift','Shatter','Burning Ground','Stomp','Thorns']){
+    assert.equal(p.hurt(frog,hidden,hidden.max*.75,null,false,true,0,false,source),0);
+  }
+  assert.equal(p.reactions.length,0);
+  assert.equal(q.stats[2].shielded,0);
+  assert.equal(q.stats[2].poisonTaken,0);
+  if(detailed){
+    assert.equal(q.log.members[2].taken,0);
+    for(const effect of ['Fire','Starburst','Plasma'])assert.equal(p.log.members[0].hits[effect],2);
+  }
+  q.attack(hidden,frog);
+  assert(!hidden.stealth);
+  p.attack(frog,front);
+  assert(stars.includes(hidden)&&hidden.hp<hidden.max);
+  assert.equal(hidden.shield,0);
 }
 // A real heal refreshes the three-second window without stacking. Old replays retain +70%.
 for(const old of [false,true]){
@@ -485,7 +517,9 @@ for(const legacy of [false,true]){
   assert.equal(q.hurt(foe,wolf,5),5);
   foe.hp=.55*foe.max;
   assert.equal(q.hurt(foe,wolf,5),legacy?5:9);
+  p.attack(raptor,foe); // Reveal before testing Phoenix and Cannibalize.
   q.hurt(foe,raptor,1000);
+  assert(raptor.revived);
   assert.equal(wolf.atk,base);
   q.hurt(foe,mammoth,1000);
   assert(Math.abs(wolf.atk-1.6*base)<1e-7);
@@ -647,6 +681,7 @@ for(const detailed of [true,false]){
   const [a,b,c]=q.heroes,spirit=p.allies.find(u=>u.mini),other=p.allies.find(u=>u.mini&&u.owner===1);
   for(const u of [a,b,c,spirit,other]){u.x=500;u.y=400}
   b.x+=229;c.x+=231;
+  q.attack(b,p.heroes[1]); // The in-range raptor has left stealth.
   // The source may be dead. The spirit's remaining HP, Enrage and Overkill don't scale damage.
   p.heroes[0].hp=0;
   spirit.hp=1;
@@ -981,6 +1016,7 @@ for (let game = 0; game < 20; game++) {
     assert.equal(state.days.at(-1).predatorRebalanced,true);
     assert.equal(state.days.at(-1).readyAttacks,true);
     assert.equal(state.days.at(-1).singleHitPlasma,true);
+    assert.equal(state.days.at(-1).stealthImmunity,true);
     assert.deepEqual(view(room,b).match.days,state.days);
     const replay=new Duel(state.players.map(p=>p.team),day,state.seed);
     while(!replay.done)replay.tick();

@@ -16,12 +16,14 @@ function shadowText(copies){
 }
 const thornsRate=.30,briarRate=.40;
 const burstRate=.15,hunterShot=.40,hunterBonus=.30;
+// Damage immunity ends with stealth. Archived rounds allowed splash through it.
+const stealthImmune=(pack,target)=>target.stealth&&!pack.legacyStealth;
 // One pulse per connected basic attack. The tryout and the duel use the same
 // attack path. Damage from a pulse cannot start another pulse.
 function starburst(pack,a){
  const amount=a.atk*burstRate*a.m[12],color=cards[12][3];
  pack.log?.use(a,'Starburst');
- for(const foe of pack.enemies)if(foe.hp>0){
+ for(const foe of pack.enemies)if(foe.hp>0&&!stealthImmune(pack,foe)){
   pack.emit('star',foe,a,color);
   pack.hurt(a,foe,amount,color,false,true,0,false,'Starburst')
  }
@@ -129,7 +131,7 @@ function spiritCopy(hero){
 const innateId=a=>a.mini?-1:a.id;
 const beasts=[
  ['Dire Wolf','Pack leader','Every fourth bite boosts the pack’s attack and movement speed by 35% for 2s.',160,16,.84,65,152],
- ['Velociraptor','Assassin','With allies, avoids targeting and chains until its first bite. Area damage still hits. Double damage at ≤50% enemy HP.',130,13,.59,60,198],
+ ['Velociraptor','Assassin','With allies, starts hidden and immune to damage until its first bite. Double damage to foes at half HP or less.',130,13,.59,60,198],
  ['Triceratops','Vanguard','Charges on hits 1, 5, 9 and so on, dealing 75% ATK in an area.',202,19,1.23,78,126],
  ['Devil Frog','Marsh hunter',`Tongue bounces twice within ${webReach} range per hop. Damage 100% → 45% → 25%. Slow ${webSlow}s → 0.15s → 0.075s.`,98,11,.93,345,114],
  ['Mammoth','Guardian',`Draws melee foes. Every third hit deals ${Math.round(100*mammothStomp.power)}% ATK nearby and stuns for ${mammothStomp.stun}s.`,238,15,1.39,85,104],
@@ -138,7 +140,7 @@ const beasts=[
  ['Ancient Croc','Bruiser','Prefers foes with high HP. Heals for 20% of direct bite damage.',182,22,1.21,72,128],
  ['Ankylosaurus','Defender',`Reflects ${turtleShell.reflection*100}% of HP lost to direct hits and reduces damage to the pack by ${turtleShell.guard*100}%.`,212,15,1.17,76,91],
  ['T. rex','Armor breaker','First bite and every third bite after it crack the target for 2.5s. Your pack’s direct hits deal 20% more damage to it.',196,27,1.58,87,110],
- ['Smilodon','Ambusher','With allies, starts hidden and stalks ranged enemies. First hit on each target adds 90% ATK.',145,15,.85,67,178],
+ ['Smilodon','Ambusher','With allies, starts hidden and immune to damage until it attacks. Hunts ranged foes. First hit per foe adds 90% ATK.',145,15,.85,67,178],
  ['Brachiosaurus','Protector','First hit and every third hit after it shield the weakest pack member for 8% of Brachiosaurus’s max HP.',230,15,1.38,135,98]
 ];
 const stages=['Baby','Juvenile','Adult','Alpha','Mythic'];
@@ -181,7 +183,7 @@ const rareCards=[
  ['Last Gift',`When this animal’s summons die, each deals ${100*lastGiftRate}% of its own max HP to all enemies within ${lastGiftRange} range.`],
  ['Mending Paws',`Each summon’s basic hit heals the ally with the lowest HP percentage for ${100*mendingPawsRate}% of that ally’s max HP.`],
  ['Hive Mind',`Gain ${hiveMindRate*100}% attack speed per living allied summon, up to ${hiveMindCap*hiveMindRate*100}%.`],
- ['Ambush','Start hidden. Your first hit stuns for 1s. Your first 3 hits each add 50% of starting ATK.'],
+ ['Ambush','Start hidden and take no damage in stealth. Your first hit stuns for 1s. Your first 3 hits each add 50% of starting ATK.'],
  ['Smoke Bomb',`Once per fight at half HP or less, clear debuffs and restore ${100*smokeHeal}% of max HP.`],
  ['Distracted',`Deal ${100*distractedRate}% more damage to enemies targeting another teammate.`],
  ['Gigantism',`Gain ${100*giantHealth}% max HP and grow ${100*giantSize}% larger without taking up extra space in combat.`],
@@ -211,7 +213,7 @@ const cards=[
  ['Bloodlust','Direct hits heal 30% ATK, doubled below half HP.',5,'#ff6c81'],
  ['Gale','Attack 32% faster and move 25% faster.',4,'#59caff'],
  ['Spirit Pack',`Summon ${spiritPack.count} mini copies with ${spiritPack.hp*100}% of your max HP and ${spiritPack.atk*100}% of your ATK each. Basic attacks only.`,7,'#c583ff'],
- ['Starburst','Each basic hit deals an extra '+(100*burstRate)+'% ATK to every enemy.',5,'#ff7bdd'],
+ ['Starburst','Each basic hit deals an extra '+(100*burstRate)+'% ATK to every visible enemy.',5,'#ff7bdd'],
  ['Briar Shell','Return '+(100*briarRate)+'% of HP lost to direct hits to the attacker.',4,'#a9e95d'],
  ['Phoenix','Revive once per battle with 40% health.',6,'#ff9543'],
  ['Echo','Every third attack hits two more foes for 75% ATK, or the lone target.',5,'#73ffe9']
@@ -814,7 +816,7 @@ class Fight{
   if(v>=3)this.emit('text',b,'+'+Math.round(v),'#91ff90');
  }
  hurt(a,b,n,c='#ffed97',crit=false,quiet=false,depth=0,special=false,source='Basic attack'){
-  if(!b||b.hp<=0||n<=0)return 0;
+  if(!b||b.hp<=0||n<=0||stealthImmune(this,b))return 0;
   let pulse=null;
   if(!b.ally&&b.ward){b.ward=0;this.emit('ring',b,'#e3afff',40);return 0}
   if(b.ally){
@@ -953,7 +955,7 @@ class Fight{
   const slowed=(m[1]||sp===3)&&!this.resists(b,'Slow');
   if(slowed&&m[1]){b.slow=controlTime(b,1.4);this.onVisual?.('Ice',a,b)}
   else if(slowed)b.slow=Math.max(b.slow,controlTime(b,slowSeconds));
-  // Splash still reaches hidden units. Every directed follow-up needs a visible target.
+  // Directed follow-ups require a visible target. Splash checks immunity at impact.
   const nearby=this.enemies.filter(e=>e!==b&&e.hp>0).sort((x,y)=>distance(b,x)-distance(b,y));
   const others=this.legacyVolley?nearby:nearby.filter(e=>!e.stealth);
   if(sp===3&&!this.legacyVolley){
@@ -1253,7 +1255,7 @@ class RivalPack extends Fight{
  }
  // Armor, shields, revives and prevention belong to the defender. Credit kills and damage to the source.
  hurt(a,b,n,c='#ffed97',crit=false,quiet=false,depth=0,special=false,source='Basic attack'){
-  if(!b||b.hp<=0||!(n>0))return 0;
+  if(!b||b.hp<=0||!(n>0)||stealthImmune(this,b))return 0;
   const defender=this.other,log=defender.log;
   const target=defender.focus.get(b);
   const flanking=target&&target!==a&&target.hp>0&&!target.stealth&&this.heroes.includes(target);
@@ -1524,7 +1526,8 @@ class Duel {
  constructor(teams,day,seed,emit=()=>{},detailed=true,legacyShadow=false,legacyDraft=false,
              legacyBlizzard=legacyDraft,webDuration=legacyBlizzard ? .7 : webSlow,legacyTwin=legacyDraft,
              legacyPurity=legacyTwin,legacyTurtle=legacyPurity,legacyRares=legacyTurtle,legacyPackRares=legacyRares,
-             legacyVolley=legacyPackRares,legacyPredator=legacyVolley,legacySpacing=legacyPredator,legacyPlasma=legacySpacing){
+             legacyVolley=legacyPackRares,legacyPredator=legacyVolley,legacySpacing=legacyPredator,
+             legacyPlasma=legacySpacing,legacyStealth=legacyPlasma){
   this.roll=duelRoll(seed);
   this.sides=teams.map((t,i)=>new RivalPack(t,day,i,this.roll,emit,detailed,legacyDraft,legacyTwin));
   this.reactions=[];
@@ -1539,6 +1542,7 @@ class Duel {
    p.legacyPredator=legacyPredator;
    p.legacySpacing=legacySpacing;
    p.legacyPlasma=legacyPlasma;
+   p.legacyStealth=legacyStealth;
    p.shell=legacyTurtle?previousShell:turtleShell;
    if(legacyTurtle&&p.heroes.some(h=>h.id===8))p.guard=1-p.shell.guard;
    if(legacyPurity)for(const u of p.allies)u.legacyPurity=true
@@ -1799,6 +1803,7 @@ function settle(m,f){
   predatorRebalanced:!f.sides[0].legacyPredator,
   readyAttacks:!f.sides[0].legacySpacing,
   singleHitPlasma:!f.sides[0].legacyPlasma,
+  stealthImmunity:!f.sides[0].legacyStealth,
   time:f.t,timeout:f.timeout,winner,score:m.score.slice(),
   teams:m.players.map(p=>copyTeam(p.team)),reports:f.sides.map(p=>({report:p.log?.members,stats:p.stats,synergies:p.linkStats,
    narrowEscapes:p.heroes.map(a=>a.hp>0&&a.hp<a.max*.05),hp:p.heroes.map(a=>Math.ceil(a.hp))}))};

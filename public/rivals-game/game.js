@@ -332,7 +332,7 @@ function tryoutNote(id,mod){
   'Green numbers on the boar show poison ticks.', 'The wounded ally receives the heal.', 'The baby starts with extra HP and takes smaller hits.',
   'Hit 2 is a scripted crit. The violet glow grows with crit chance.', 'The gold bars show starting shields.', 'Watch for a second slash on even hits.',
   'The baby starts wounded to show the stronger heal.', 'Faster movement and attacks are included in the stats.', 'The four spirits use basic attacks only.',
-  'Pink stars hit all enemies on every basic hit.', 'The Hornet takes damage when it attacks.', 'Second sting is lethal. Revive shown in slow motion.', 'The third strike echoes to both nearby enemies.'
+  'Pink stars hit every visible enemy on each basic hit.', 'The Hornet takes damage when it attacks.', 'Second sting is lethal. Revive shown in slow motion.', 'The third strike echoes to both nearby enemies.'
  ];
  return 'Sample fight · '+tips[mod]+(id===6?' The first sting is a scripted dodge.':'')
 }
@@ -704,7 +704,7 @@ function drawTryout(g,scene,t){
  const [title,gift,innateOn,giftOn]=tryoutStatus(scene,cast);
  let label=title+(gift?' · '+gift:'');
  const stealth=(id===1||id===10)&&t<start+flight;
- if(stealth)label='Stealth · Hidden until the first bite';
+ if(stealth)label='Stealth · No damage until the first bite';
  const down=!!reaction?.lethal,reborn=reaction?.reborn&&react<1.02;
  if(down)label='Lethal hit · 0 HP';
  else if(reborn)label='Phoenix · Reborn at 40% HP';
@@ -1310,7 +1310,7 @@ function skillText(k,n=1){
  case 8:return 'Every other hit adds '+v+' ATK + 3% of enemy max HP (HP bonus capped at 60% ATK).';
  case 9:return 'Direct hits heal '+v+' of ATK, or '+b+' below half HP.';
  case 10:return 'Attack '+v+' faster and move '+b+' faster.';
- case 12:return 'Each basic hit deals an extra '+v+' ATK to every enemy.';
+ case 12:return 'Each basic hit deals an extra '+v+' ATK to every visible enemy.';
  case 13:return 'Return '+v+' of HP lost to direct hits to the attacker.';
  case 15:return 'Every third hit deals '+v+' ATK to two other foes or the lone target.';
  default:return cards[k][1]
@@ -2115,7 +2115,7 @@ const reportHints={
  Lightning:'Damage from the first two arcs of a lightning chain. Additional arcs count toward Phantom.',
  Poison:'Damage dealt as poison ticks. Uses count applications, even when a target dies before a tick.',
  Nightshade:'The extra poison tick damage and executions from this fusion.',
- Starburst:'Each basic hit sends one pulse through every living enemy. Hits count enemies damaged by the pulse.',
+ Starburst:'Each basic hit sends one pulse through every visible enemy. Hits count enemies damaged by the pulse.',
  Phantom:'Damage from extra arcs beyond the first two bolts of a critical lightning chain.',
  'Falling Star':'Bonus damage on every fifth primary hit.',
  'Double Claw':'Damage dealt by the second swing, including its bonus against high-health targets.',
@@ -2462,7 +2462,7 @@ function startBattle(replay=false,snapshot=match.days.at(-1)){
    record?(record.webSlow??.7):undefined,!!record&&!record.spiritPack,!!record&&!record.shedSkin,
    !!record&&!record.turtleRebalanced,!!record&&!record.rareRebalanced,!!record&&!record.packRareBuffs,
    !!record&&!record.bouncingWebs,!!record&&!record.predatorRebalanced,!!record&&!record.readyAttacks,
-   !!record&&!record.singleHitPlasma);
+   !!record&&!record.singleHitPlasma,!!record&&!record.stealthImmunity);
  for(const side of fight.sides){side.onAim=trackAim;side.onVisual=abilityFX.cue}
  arena.style.cssText=arenaStyle(day);
  landscape={day,still:minimized(),age:0,index:regionIndex(day),theme:region(day),cx:720,cy:407,zoom:1};
