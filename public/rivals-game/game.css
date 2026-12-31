@@ -904,7 +904,6 @@ button.resultRow>span:nth-child(2){width:83%;margin:auto;color:var(--team);font-
 .rareCard small{line-height:1.12}
 
 .splitTitle{height:50px;display:flex;align-items:center;justify-content:center;gap:12px}
-.splitTitle .portrait{height:49px;width:49px;box-shadow:0 2px 9px #001c21}
 .splitBoard .steps{display:flex;justify-content:center;gap:10px;align-items:center;font-size:16px;color:#d2e2db;line-height:24px;text-shadow:0 2px 4px #011}
 .splitBoard .steps .current{color:#ffda71}
 .splitBoard .steps .done{color:#8cf5cb}
@@ -933,6 +932,22 @@ button.resultRow>span:nth-child(2){width:83%;margin:auto;color:var(--team);font-
 .splitBoard.first .splitCard .projection{margin:5px auto 3px}
 .splitBoard.first .splitCard .statLine{margin-bottom:7px}
 .splitBoard.first .splitCard .takeDraft{min-height:44px}
+/* A selected recruit stays beside the three ability choices. */
+.splitBoard.skills .hand{gap:18px}
+.splitBoard.skills .splitCard{width:322px}
+.splitBoard.skills .splitCard .takeDraft{min-width:260px}
+.recruitRecipient{width:326px;margin-right:14px;position:relative;isolation:isolate;overflow:hidden;border-radius:24px;border:1px solid #94efd1;box-shadow:0 5px 16px #01171abb;background:#05252b;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 14px}
+.recruitRecipient .scenery{z-index:-2;opacity:.68}
+.recruitRecipient:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#032127dc,transparent 35%,#032c30f5 64%,#031a23)}
+.recruitRecipient .tag{color:#abffde;letter-spacing:2.4px}
+.recruitMedallion{position:relative;margin:13px 0 9px}
+.recruitMedallion .portrait{display:block;width:166px;height:166px;box-shadow:0 0 0 4px #073334,0 0 0 5px #aeffdcad,0 0 29px #76ffc888}
+.first .recruitMedallion .portrait{width:214px;height:214px}
+.recruitMedallion span{display:grid;place-items:center;position:absolute;right:3%;bottom:3%;width:39px;height:39px;border-radius:50%;color:#dbfff0;background:linear-gradient(#22ab80,#055349);border:2px solid #ffde82;box-shadow:0 2px 5px #012}
+.recruitRecipient h2{font-size:29px;color:#ffdf95}
+.recruitRole{color:#bbddd9;font-size:16px}
+.recruitRecipient .innate{width:100%;font-size:16px;line-height:1.18;text-wrap:balance;color:#e8f5ee;margin-top:9px}
+.first .recruitRecipient .innate{font-size:17px}
 .draftActions .splitRoll{height:51px;padding:4px 24px;gap:11px;min-width:270px;display:inline-flex;align-items:center;justify-content:center}
 .splitRoll small{display:block;font:600 14px/1.1 'Trebuchet MS',sans-serif;color:#afffe5;text-shadow:0 1px 1px #04343c}
 .draftActions .splitRoll:disabled{filter:saturate(.4) brightness(.9)}

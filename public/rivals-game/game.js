@@ -364,6 +364,17 @@ function openerTip(id){
  const tip=({1:'No stealth solo',3:'Fragile solo',5:'Strong solo',6:'Fragile solo',8:'Strong solo',10:'No stealth solo'})[id];
  return tip?'<span class="openerTip">'+tip+'</span>':''
 }
+// The selected baby stays separate from the previous pack until lock-in.
+function recruitRecipient(id){
+ const [name,role,innate]=beasts[id];
+ return `<aside class="recruitRecipient" aria-label="New companion">
+  ${scenery(habitats[id])}
+  <div class="tag">New companion</div>
+  <div class="recruitMedallion">${face(id)}<span aria-hidden="true">${fieldIcon('tick',24)}</span></div>
+  <h2>${name}</h2><div class="recruitRole">${role}</div>
+  <div class="innate"><span>${innateNames[id]}</span>${innate}</div>
+ </aside>`
+}
 function draftRecruit(){
  const d=match.day,skill=s.phase==='starterAbility',who=s.pendingSpecies;
  const title=skill?`Choose ${beasts[who][0]}’s first ability`:d===1?'Choose your starter':d===2?'Choose your second companion':'Complete your pack';
@@ -381,14 +392,14 @@ function draftRecruit(){
     ${skill?`<div class="abilityText">${desc}</div><div class="projection">With ${name}</div>${statLine(a)}`:
       `${statLine(a)}<div class="innate"><span>${innateNames[id]}</span>${desc}</div>`}
    </button>
-   <button class="pill takeDraft" data-choose="${i}" onclick="join(${i})">${skill?'Take':'Choose'} ${name} ›</button>
+   <button class="pill takeDraft" data-choose="${i}" onclick="join(${i})" ${skill?`aria-label="Give ${name} to ${a.name}"`:''}>${skill?'Give to '+a.name:'Choose '+name} ›</button>
   </div>`
  };
  camp.innerHTML=`<div class="draftBoard petsDraft splitBoard ${skill?'skills':'species'} ${d===1?'first':''}">
   <div class="tag">${turn}Day ${d} · ${points(d)} at stake</div>
-  <div class="splitTitle">${skill?face(who):''}<h1>${title}</h1></div>
+  <div class="splitTitle"><h1>${title}</h1></div>
   <div class="steps"><b class="${skill?'done':'current'}">${skill?'✓':'1'} &nbsp;Species</b><span></span><b class="${skill?'current':''}">2 &nbsp;First ability</b></div>
-  <div class="hand">${s.options.map(choice).join('')}</div>
+  <div class="hand">${skill?recruitRecipient(who):''}${s.options.map(choice).join('')}</div>
   <div class="row draftActions">
    <button class="pill dark" onclick="guide(1)">Fusions</button>
    ${rerollButton(skill?'abilities':'species')}
@@ -422,7 +433,7 @@ function recruitPreview(i){
  ${skill?`<section id="gift" style="--tone:${cards[mod][3]}">${icon(mod)}<div><div class="abilityLabel">Ability · ${cards[mod][0]}</div>${cards[mod][1]}</div></section>`:''}
  </div>
  ${skill?synergyNote(newPartners(mod,s.team.length,id)):''}
- <div class="babyActions">${options}<button id="join" class="play" onclick="join(${i})">${skill?'Lock in pick':'Choose species'}</button></div>
+ <div class="babyActions">${options}<button id="join" class="play" onclick="join(${i})">${skill?'Give to '+a.name:'Choose species'}</button></div>
  </div>`);
  const scene=tryoutScene(id,mod,a);
  playDemo(scene,drawTryout,paused,rate);
@@ -1382,10 +1393,10 @@ function stageRail(id,at=-1,large=false){
  return '<div class="tier stages">'+seq(5,n=>'<div style="--glow:'+tierColors[n]+'" class="'+(n===at?'current':'')+'">'+sprite(id,n,(large?[113,152,188,221,266]:[76,105,135,156,183])[n]*growthScale(id,n))+'<span>'+stages[n]+'</span><small>'+(n===0?'Recruit':milestones[n]+' upgrades')+'</small></div>')+'</div>'
 }
 function showStages(i){
- const {id}=recruitOffer(i);
+ const {id,mod}=recruitOffer(i);
  modal('<div class="tag">Evolution path</div><h2>'+beasts[id][0]+'</h2>'+stageRail(id,0)+
  '<p>The first skill counts. Evolve at 3, 5, 7 and 9 skills. Each stage adds health, attack and range.</p>'+
- '<div class="row"><button class="pill dark" onclick="recruitPreview('+i+')">← Attack preview</button><button class="pill" onclick="join('+i+')">'+(s.phase==='recruit'?'Choose species':'Lock in pick')+'</button></div>',true,()=>recruitPreview(i))
+ '<div class="row"><button class="pill dark" onclick="recruitPreview('+i+')">← Attack preview</button><button class="pill" onclick="join('+i+')">'+(mod===null?'Choose species':'Give '+cards[mod][0]+' to '+beasts[id][0])+'</button></div>',true,()=>recruitPreview(i))
 }
 function progressLabel(n){
  const level=stageOf(n);
